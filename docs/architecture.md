@@ -152,13 +152,15 @@ Initial source priority: one reliable source or alert feed plus manual URL/text 
 ## 8. Hybrid deployment
 
 ### Local development
-Docker Compose runs:
+The target local stack is:
 - `frontend`
 - `api`
 - `worker`
 - `scheduler`
 - `postgres`
 - `redis`
+
+Sprint 2 Compose starts only the services this sprint needs: `frontend`, `api` and `postgres`. Redis, Celery workers and the scheduler remain pending.
 
 The developer may run frontend/backend processes outside Docker during active development if that improves iteration, but the documented Compose setup must remain functional.
 

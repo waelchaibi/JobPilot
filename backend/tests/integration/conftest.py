@@ -5,8 +5,11 @@ from sqlalchemy import text
 from app.core.db import SessionLocal, engine
 from app.main import app
 from app.modules.profile.service import get_or_create_profile
+from app.modules.sources.service import get_or_create_manual_source
 
 TABLES = (
+    "jobs",
+    "job_sources",
     "candidate_evidence",
     "candidate_skills",
     "candidate_preferences",
@@ -26,6 +29,7 @@ def clean_database() -> None:
     db = SessionLocal()
     try:
         get_or_create_profile(db)
+        get_or_create_manual_source(db)
     finally:
         db.close()
 

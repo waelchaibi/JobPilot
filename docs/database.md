@@ -150,6 +150,18 @@ Evidence supporting candidate claims.
 
 Deduplication should use source/external ID when available, canonical URL, and a cautious normalized fingerprint across sources. Do not merge two listings solely because their titles are similar.
 
+Sprint 2 implementation notes:
+- `job_sources` and `jobs` are created by migration `0002_jobs_and_sources`.
+- Manual imports attach to the seeded `Manual import` source.
+- `canonical_url` is stored after URL canonicalization and is unique when present.
+- `(source_id, external_id)` is unique. PostgreSQL allows multiple rows when `external_id` is null.
+- Text-only imports without a URL or external ID deduplicate on exact `description_hash` for the same source.
+- `original_description` stores the pasted text or the readable source text from a permitted fetch. Duplicate import does not overwrite it.
+- `source_metadata` records import method, original URL, fetch provenance and that the content is untrusted.
+- Job `status` values in this sprint are `new`, `shortlisted` and `dismissed`.
+- `dismiss_reason` stores the optional candidate-provided reason.
+- Cross-source fuzzy fingerprinting is deferred; listings are not merged on similar titles.
+
 #### `job_requirements`
 - `id`
 - `job_id`

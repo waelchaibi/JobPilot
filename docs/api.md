@@ -42,26 +42,42 @@ Suggested error format:
 
 ## 3. Jobs
 
+Implemented in Sprint 2. All routes below are under `/api/v1`.
+
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/jobs` | List, filter and paginate jobs |
 | GET | `/jobs/{job_id}` | Get full job record |
 | POST | `/jobs/import` | Manually import URL or text |
-| POST | `/jobs/{job_id}/analyze` | Queue analysis |
-| PATCH | `/jobs/{job_id}` | Update permitted fields |
+| PATCH | `/jobs/{job_id}` | Update permitted listing fields |
 | POST | `/jobs/{job_id}/shortlist` | Add to shortlist |
 | POST | `/jobs/{job_id}/dismiss` | Dismiss with optional reason |
 
-Example filters:
+`POST /jobs/{job_id}/analyze` remains pending until Sprint 3.
+
+Import accepts `url`, `text`, or both. At least one is required. Optional fields such as `title`, `company_name` and `location_text` are stored only when supplied by the candidate or present in fetched source content. Missing values stay unknown. The original description is preserved and is never replaced on duplicate import.
+
+Import responses include `created`. A new record returns HTTP 201. A duplicate match returns HTTP 200 and the existing job.
+
+Job statuses used in this sprint: `new`, `shortlisted`, `dismissed`.
+
+Allowlisted list filters:
 - `country`
 - `location`
 - `role`
 - `contract_type`
 - `seniority`
-- `minimum_score`
 - `source_id`
 - `published_after`
 - `status`
+
+`minimum_score` is reserved for Sprint 4 matching and is not applied yet.
+
+Allowlisted sort fields: `first_seen_at`, `published_at`, `title`, `company_name`, `last_seen_at`. Default sort is `first_seen_at` descending.
+
+PATCH may update listing metadata such as title, company, location, country, work arrangement, contract type, seniority, salary fields and language requirements. It cannot replace `original_description`, provenance fields, or status. Use shortlist and dismiss for status changes.
+
+Dismiss accepts an optional JSON body: `{ "reason": "..." }`.
 
 ## 4. Matching
 

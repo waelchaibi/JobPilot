@@ -127,7 +127,7 @@ The project should eventually support:
 docker compose up --build
 ```
 
-Sprint 0 and Sprint 1 implement the backend foundation. Docker Compose currently starts only the required development services: the FastAPI API and PostgreSQL with pgvector. Frontend, Redis, Celery, and later modules remain pending.
+Sprint 0 through Sprint 2 are implemented. Docker Compose currently starts the required development services: the FastAPI API, PostgreSQL with pgvector, and the React/Vite job explorer. Redis, Celery, workers, and later modules remain pending.
 
 ### Local setup
 
@@ -137,11 +137,13 @@ cp .env.example .env
 docker compose up --build
 ```
 
-The API container applies Alembic migrations on startup, then serves on `http://127.0.0.1:8000`.
+The API container applies Alembic migrations on startup, then serves on `http://127.0.0.1:8000`. The job explorer is served on `http://127.0.0.1:5173`.
 
 - Liveness: `GET /api/v1/health`
 - Readiness: `GET /api/v1/ready`
 - Empty candidate profile: `GET /api/v1/profile`
+- Job list: `GET /api/v1/jobs`
+- Manual import: `POST /api/v1/jobs/import`
 
 To apply migrations against a clean database without relying on container startup:
 
@@ -163,6 +165,15 @@ pip install -e ".[dev]"
 alembic upgrade head
 pytest
 ruff check app tests
+```
+
+Frontend tests:
+
+```bash
+cd frontend
+npm ci
+npm test
+npm run build
 ```
 
 This local stack is unauthenticated and bound to localhost. Do not expose it beyond local development. Authentication belongs to a later roadmap sprint.

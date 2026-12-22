@@ -5,7 +5,9 @@ from sqlalchemy import engine_from_config, pool
 
 from app.config import get_settings
 from app.core.db import Base
+from app.modules.jobs import models as _job_models  # noqa: F401
 from app.modules.profile import models as _profile_models  # noqa: F401
+from app.modules.sources import models as _source_models  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None:

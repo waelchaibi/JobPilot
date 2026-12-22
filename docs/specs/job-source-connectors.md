@@ -55,8 +55,8 @@ Do not merge solely on similar job titles.
 
 ## Initial implementation order
 
-1. Manual pasted-text import.
-2. Manual URL import, subject to permitted retrieval.
+1. Manual pasted-text import. Implemented in Sprint 2.
+2. Manual URL import, subject to permitted retrieval. Implemented in Sprint 2. Fetches are limited to public http/https hosts, with size and timeout limits. If retrieval is not possible, the candidate pastes the original text.
 3. One source with a documented permitted API/feed/alert method.
 4. Additional sources only after validating access method and reliability.
 

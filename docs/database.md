@@ -1,0 +1,340 @@
+# JobPilot — Database Design
+
+**Status:** Initial logical model  
+**Version:** 1.0
+
+This document describes the initial relational model. Use SQLAlchemy 2 models and Alembic migrations. Exact column types and constraints should be finalized during implementation.
+
+## 1. Design principles
+
+- PostgreSQL is the source of truth.
+- Use UUID primary keys for domain entities.
+- Use timezone-aware timestamps, stored in UTC.
+- Use foreign keys and database constraints for integrity.
+- Keep original job-source content separate from AI-extracted fields.
+- Keep candidate facts and AI-generated text separate.
+- Version documents and extraction outputs.
+- Store embeddings with model/version metadata.
+- Avoid duplicating derived data unless there is a clear performance or audit reason.
+
+## 2. Entity groups
+
+### Candidate profile
+
+#### `candidate_profile`
+Single candidate record.
+
+Suggested fields:
+- `id`
+- `full_name`
+- `email` (optional; protect as personal data)
+- `phone` (optional; protect as personal data)
+- `location`
+- `professional_summary`
+- `created_at`
+- `updated_at`
+
+#### `candidate_preferences`
+- `id`
+- `candidate_id`
+- `target_roles` (JSONB or normalized related table)
+- `target_countries`
+- `contract_types`
+- `work_arrangements`
+- `seniority_levels`
+- `salary_min`
+- `salary_max`
+- `salary_currency`
+- `languages`
+- `matching_weights` (JSONB)
+- `created_at`
+- `updated_at`
+
+Preferences must be editable through the UI.
+
+#### `candidate_skills`
+- `id`
+- `candidate_id`
+- `name`
+- `normalized_name`
+- `proficiency` (self-assessed or evidence-based; label its meaning)
+- `experience_level` (optional)
+- `created_at`
+- `updated_at`
+
+Do not imply that a self-assessed proficiency is objectively verified.
+
+#### `candidate_evidence`
+Evidence supporting candidate claims.
+- `id`
+- `candidate_id`
+- `skill_id` (nullable)
+- `evidence_type` (project, employment, education, certification, other)
+- `title`
+- `description`
+- `source_document_id` (nullable)
+- `verified_by_candidate`
+- `created_at`
+- `updated_at`
+
+#### `experience`
+- `id`
+- `candidate_id`
+- `company`
+- `job_title`
+- `location`
+- `start_date`
+- `end_date`
+- `description`
+- `created_at`
+- `updated_at`
+
+#### `education`
+- `id`
+- `candidate_id`
+- `institution`
+- `degree`
+- `field_of_study`
+- `start_date`
+- `end_date`
+- `description`
+
+#### `projects`
+- `id`
+- `candidate_id`
+- `name`
+- `description`
+- `technologies` (JSONB or related table)
+- `url` (nullable)
+- `outcomes` (text/JSONB; only verified claims)
+- `created_at`
+- `updated_at`
+
+### Job discovery
+
+#### `job_sources`
+- `id`
+- `name`
+- `source_type` (api, feed, email_alert, company_page, manual)
+- `enabled`
+- `configuration` (JSONB; never store secrets in plaintext configuration)
+- `created_at`
+- `updated_at`
+
+#### `jobs`
+- `id`
+- `source_id` (nullable for manual imports)
+- `external_id` (nullable)
+- `canonical_url`
+- `title`
+- `company_name`
+- `location_text`
+- `country`
+- `work_arrangement`
+- `contract_type`
+- `seniority`
+- `salary_min`
+- `salary_max`
+- `salary_currency`
+- `salary_period`
+- `language_requirements` (JSONB)
+- `original_description`
+- `description_hash`
+- `published_at` (nullable)
+- `first_seen_at`
+- `last_seen_at`
+- `source_metadata` (JSONB)
+- `status`
+- `created_at`
+- `updated_at`
+
+Deduplication should use source/external ID when available, canonical URL, and a cautious normalized fingerprint across sources. Do not merge two listings solely because their titles are similar.
+
+#### `job_requirements`
+- `id`
+- `job_id`
+- `name`
+- `normalized_name`
+- `requirement_type` (required, preferred, inferred)
+- `category` (technical, language, experience, education, other)
+- `importance` (optional)
+- `evidence_text`
+- `confidence`
+- `extraction_version`
+
+An inferred requirement must be labelled as inferred, not presented as an explicit employer requirement.
+
+#### `job_embeddings`
+- `id`
+- `job_id`
+- `embedding`
+- `model_name`
+- `model_version`
+- `content_hash`
+- `created_at`
+
+Use the pgvector dimension that matches the selected embedding model. Do not hardcode a dimension until the model is selected.
+
+### Matching
+
+#### `job_matches`
+- `id`
+- `job_id`
+- `candidate_id`
+- `overall_score`
+- `score_breakdown` (JSONB)
+- `strengths` (JSONB)
+- `gaps` (JSONB)
+- `concerns` (JSONB)
+- `recommendation`
+- `scoring_version`
+- `profile_snapshot_version` (or profile hash)
+- `created_at`
+
+Store match history rather than silently overwriting old scores. A current-match view/query can select the latest applicable result.
+
+#### `candidate_embeddings`
+- `id`
+- `candidate_id`
+- `evidence_id` (nullable)
+- `content_type`
+- `embedding`
+- `model_name`
+- `model_version`
+- `content_hash`
+- `created_at`
+
+### Applications and documents
+
+#### `applications`
+- `id`
+- `job_id`
+- `candidate_id`
+- `status`
+- `applied_at` (nullable)
+- `next_follow_up_at` (nullable)
+- `last_activity_at`
+- `notes`
+- `created_at`
+- `updated_at`
+
+Suggested statuses:
+`shortlisted`, `preparing`, `ready_for_review`, `applied`, `screening`, `interview`, `assessment`, `offer`, `rejected`, `withdrawn`, `archived`.
+
+Use explicit state-transition validation in the service layer.
+
+#### `application_events`
+- `id`
+- `application_id`
+- `event_type`
+- `description`
+- `event_at`
+- `metadata` (JSONB)
+- `created_at`
+
+This provides a timeline of recruiter replies, interviews, status changes and follow-ups.
+
+#### `documents`
+- `id`
+- `candidate_id`
+- `application_id` (nullable)
+- `document_type` (base_cv, tailored_cv, cover_letter, portfolio, other)
+- `title`
+- `storage_key`
+- `mime_type`
+- `version`
+- `generated_by_ai`
+- `approval_status`
+- `created_at`
+
+Never overwrite a document version that has already been submitted.
+
+#### `document_claims` (recommended)
+- `id`
+- `document_id`
+- `claim_text`
+- `evidence_id` (nullable)
+- `validation_status`
+- `created_at`
+
+Use this to flag generated claims that lack candidate evidence. Candidate review remains mandatory.
+
+### Agent operations
+
+#### `agent_runs`
+- `id`
+- `workflow_name`
+- `status`
+- `trigger_type` (scheduled, manual, event)
+- `started_at`
+- `completed_at`
+- `input_references` (JSONB)
+- `output_references` (JSONB)
+- `error_code`
+- `error_summary`
+- `model_metadata` (JSONB)
+- `created_at`
+
+#### `notifications`
+- `id`
+- `notification_type`
+- `title`
+- `message`
+- `related_entity_type`
+- `related_entity_id`
+- `read_at`
+- `created_at`
+
+#### `source_fetch_runs`
+- `id`
+- `source_id`
+- `status`
+- `started_at`
+- `completed_at`
+- `fetched_count`
+- `created_count`
+- `updated_count`
+- `error_summary`
+
+## 3. Relationships
+
+```mermaid
+erDiagram
+    CANDIDATE_PROFILE ||--o{ CANDIDATE_SKILLS : has
+    CANDIDATE_PROFILE ||--o{ CANDIDATE_EVIDENCE : supports
+    CANDIDATE_PROFILE ||--o{ EXPERIENCE : has
+    CANDIDATE_PROFILE ||--o{ EDUCATION : has
+    CANDIDATE_PROFILE ||--o{ PROJECTS : has
+    JOB_SOURCES ||--o{ JOBS : supplies
+    JOBS ||--o{ JOB_REQUIREMENTS : contains
+    JOBS ||--o{ JOB_MATCHES : evaluated_by
+    CANDIDATE_PROFILE ||--o{ JOB_MATCHES : receives
+    JOBS ||--o{ APPLICATIONS : receives
+    APPLICATIONS ||--o{ APPLICATION_EVENTS : records
+    APPLICATIONS ||--o{ DOCUMENTS : uses
+    CANDIDATE_PROFILE ||--o{ DOCUMENTS : owns
+    CANDIDATE_PROFILE ||--o{ AGENT_RUNS : initiates
+```
+
+The diagram is conceptual; adjust relationships as implementation details become clear.
+
+## 4. Indexes and constraints
+
+Recommended:
+- Unique `(source_id, external_id)` when external ID is non-null.
+- Index `jobs.first_seen_at`, `jobs.published_at`, `jobs.country`, `jobs.status`.
+- Index `job_matches(candidate_id, overall_score DESC)`.
+- Index `applications(candidate_id, status)`.
+- Index `applications(next_follow_up_at)`.
+- Index `agent_runs(status, started_at)`.
+- GIN indexes for JSONB fields only where actual query patterns justify them.
+- Vector indexes only after selecting dimensions and measuring query volume.
+
+## 5. Data retention and privacy
+
+- Keep personal profile data private.
+- Do not log full CV contents or secrets.
+- Provide a way to delete imported files and related derived data.
+- Keep source URLs and provenance.
+- Define retention for stale job listings and old agent logs.
+- Back up the database and test restoration.

@@ -1,0 +1,72 @@
+# Job Source Connectors — Initial Specification
+
+## Purpose
+
+Ingest job listings from permitted sources through a common interface.
+
+## Supported source categories
+
+- Official job-board APIs.
+- Permitted RSS/Atom feeds.
+- Authorized integrations.
+- Job-alert emails where the user has connected an inbox.
+- Company career pages where access and automated retrieval are permitted.
+- Manual URL or pasted-text imports.
+
+Do not assume that a website permits scraping just because its pages are publicly viewable. Check terms, robots guidance, rate limits and applicable restrictions before implementing a connector. Do not bypass authentication, CAPTCHAs, paywalls or anti-bot controls.
+
+## Connector responsibilities
+
+A connector:
+1. Fetches listings using an allowed method.
+2. Maps source-specific fields into a normalized schema.
+3. Returns source metadata and original content.
+4. Reports pagination and fetch errors.
+5. Respects rate limits.
+6. Does not directly modify unrelated domain records.
+
+## Normalized input
+
+```json
+{
+  "source_name": "example_source",
+  "external_id": "source-specific-id",
+  "url": "https://example.com/job/123",
+  "title": "Data Engineer",
+  "company_name": "Example Company",
+  "location_text": "Montpellier, France",
+  "description": "Original job description...",
+  "published_at": null,
+  "fetched_at": "2026-12-23T08:00:00Z",
+  "metadata": {}
+}
+```
+
+All fields except source name, URL and fetched timestamp may be unknown depending on the source. Never fabricate missing values.
+
+## Deduplication
+
+Use, in order:
+1. Source + external ID.
+2. Canonical URL.
+3. Conservative cross-source fingerprint using normalized company, title, location and description similarity.
+
+Do not merge solely on similar job titles.
+
+## Initial implementation order
+
+1. Manual pasted-text import.
+2. Manual URL import, subject to permitted retrieval.
+3. One source with a documented permitted API/feed/alert method.
+4. Additional sources only after validating access method and reliability.
+
+## Operational requirements
+
+- Per-source enable/disable.
+- Per-source fetch schedule.
+- Rate-limit handling.
+- Retry with backoff for transient errors.
+- Source fetch run history.
+- Last successful fetch timestamp.
+- Connector-specific error visibility.
+- Idempotent ingestion.

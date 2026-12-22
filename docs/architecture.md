@@ -1,0 +1,202 @@
+# JobPilot — System Architecture
+
+**Status:** Approved baseline  
+**Version:** 1.0
+
+## 1. Architecture decision
+
+Use a **modular monolith** for the backend, a separate React frontend, and asynchronous workers for background tasks.
+
+Do not start with microservices. JobPilot is a single-user system with a manageable workload. Clear modules, interfaces, and database boundaries provide sufficient separation without distributed-system overhead.
+
+## 2. Logical architecture
+
+```mermaid
+flowchart TD
+    U[Candidate] --> FE[React + TypeScript Web UI]
+    FE --> API[FastAPI Application]
+    API --> MOD[Domain Modules]
+    MOD --> DB[(PostgreSQL + pgvector)]
+    API --> REDIS[(Redis)]
+    REDIS --> WORKER[Celery Workers]
+    WORKER --> SOURCES[Job Source Connectors]
+    WORKER --> AI[AI Services / LangGraph Workflows]
+    AI --> LLM[LLM Provider]
+    WORKER --> DB
+    API --> DB
+```
+
+### Components
+
+- **Frontend:** dashboards, job exploration, profile editing, document review, application pipeline, agent-run history, settings.
+- **FastAPI:** REST API, validation, authorization for the single-user deployment, domain-service entry points.
+- **Domain modules:** profile, jobs, sources, matching, applications, documents, notifications, analytics.
+- **PostgreSQL:** canonical persistent data.
+- **pgvector:** semantic embeddings linked to source records.
+- **Redis:** Celery broker and optional result backend; do not use it as the system of record.
+- **Celery:** scheduled and asynchronous work.
+- **AI layer:** provider abstraction, prompt templates, structured extraction, evaluation and selected LangGraph workflows.
+- **Source connectors:** isolated integrations for job boards, company career pages, alerts and manual imports.
+
+## 3. Request and task boundaries
+
+Use synchronous HTTP requests for quick operations:
+- Read or update profile.
+- List/filter jobs.
+- View a match.
+- Change shortlist state.
+- Create or update an application.
+- Request a background workflow and receive its run ID.
+
+Use background tasks for:
+- Fetching listings.
+- Parsing long descriptions.
+- Embedding documents.
+- Matching batches of jobs.
+- Generating application drafts.
+- Email monitoring.
+- Scheduled reminders and reports.
+
+Do not keep an HTTP request open while a long-running workflow executes. Return a task/run identifier and expose status endpoints.
+
+## 4. Backend module responsibilities
+
+### `profile`
+Owns candidate profile, preferences, experience, education, projects, languages, skills, and evidence. It is the authoritative source for candidate facts.
+
+### `jobs`
+Owns normalized job listings, original source content, source metadata, job status, and job requirements.
+
+### `sources`
+Owns connector interfaces, source registry, source-specific parsing and ingestion. Connectors must return normalized input objects and must not write arbitrary database records directly.
+
+### `matching`
+Owns deterministic scoring, semantic similarity, match explanations, score configuration and match history. Matching must not be presented as a probability of hiring.
+
+### `applications`
+Owns application records, pipeline status, dates, notes, recruiter interactions, interviews and outcomes.
+
+### `documents`
+Owns document metadata, versions, storage references, generated drafts and approval status. Binary files should be stored in a private local or object-storage location, not as large database blobs.
+
+### `notifications`
+Owns in-app notifications, delivery preferences and reminder scheduling.
+
+### `analytics`
+Owns aggregate reporting: discovery volume, match distribution, application conversion, follow-up workload and observed skill demand.
+
+### `ai`
+Owns provider interfaces, prompt templates, structured extraction, evidence retrieval, workflow definitions and evaluation. It should call domain services through explicit interfaces rather than bypassing them.
+
+### `workers`
+Owns Celery configuration, task definitions, schedules, retries and task routing.
+
+## 5. AI orchestration strategy
+
+Do not build a collection of unconstrained autonomous agents.
+
+Use:
+- Deterministic Python functions for calculations and business rules.
+- Typed service interfaces for database and external operations.
+- LLM calls for extraction, semantic interpretation and drafting.
+- LangGraph for workflows that need state, branching, checkpoints or human approval.
+
+Initial workflows:
+1. `process_job`: normalize → extract → validate → match → persist → notify.
+2. `prepare_application`: retrieve job and candidate evidence → select relevant experience → draft documents → validate claims → await approval.
+3. `prepare_interview`: retrieve job, candidate profile and submitted documents → generate a role-specific preparation pack.
+
+Workflow state must be persisted or checkpointed. Every run needs a unique ID, status, timestamps, input references, output references and error information. Avoid storing secrets or unnecessary personal data in logs.
+
+## 6. Provider abstraction
+
+Create an interface for LLM and embedding providers so that application/domain code does not depend directly on one vendor's SDK.
+
+The provider interface should support:
+- Structured text generation.
+- Plain text generation where needed.
+- Embedding generation.
+- Model and prompt version metadata.
+- Usage/cost metadata where available.
+- Timeouts and retry policy.
+
+Keep model selection configurable. Use lower-cost models for routine extraction and stronger models only when evaluation shows a benefit.
+
+## 7. Job source connector contract
+
+Each connector should implement a common interface, conceptually:
+
+```python
+class JobSource:
+    source_name: str
+
+    async def fetch_jobs(self, filters) -> list:
+        ...
+
+    async def fetch_job_details(self, external_id: str):
+        ...
+```
+
+The actual implementation should use typed protocols/abstract classes and explicit Pydantic schemas.
+
+Connector rules:
+- Use official APIs, permitted feeds, authorized integrations, email alerts, or manual imports.
+- Respect source terms, rate limits and robots/access restrictions.
+- Do not bypass authentication, paywalls, CAPTCHAs or technical restrictions.
+- Persist source URL, external ID, fetched timestamp and original content.
+- Handle source failures independently; one failing connector must not stop all discovery.
+- Make ingestion idempotent.
+
+Initial source priority: one reliable source or alert feed plus manual URL/text import. Add other connectors only after validating their permitted access methods.
+
+## 8. Hybrid deployment
+
+### Local development
+Docker Compose runs:
+- `frontend`
+- `api`
+- `worker`
+- `scheduler`
+- `postgres`
+- `redis`
+
+The developer may run frontend/backend processes outside Docker during active development if that improves iteration, but the documented Compose setup must remain functional.
+
+### Cloud deployment
+When stable, deploy the same application images to a cloud VM:
+- Reverse proxy with HTTPS.
+- API container.
+- Worker and scheduler containers.
+- PostgreSQL with persistent volume and backups.
+- Redis.
+- Private document storage.
+- Monitoring and log rotation.
+
+Do not expose PostgreSQL or Redis publicly. Use firewall rules and private container networking.
+
+## 9. Reliability and observability
+
+Every background task must have:
+- Unique task/run identifier.
+- Idempotency strategy.
+- Timeout.
+- Retry policy appropriate to the operation.
+- Structured logs.
+- Terminal success/failure state.
+
+Do not automatically retry non-idempotent external actions. Human-approved application submission and outbound messages must never be retried blindly.
+
+Track AI model, prompt version, extraction schema version and source provenance so that incorrect outputs can be investigated.
+
+## 10. Architecture non-goals
+
+Not in v1:
+- Microservices.
+- Kubernetes.
+- Multi-tenancy.
+- Billing/subscriptions.
+- Public account registration.
+- Autonomous mass applications.
+- Fully autonomous recruiter communication.
+- Mobile app.
+- Predictive hiring probability model.

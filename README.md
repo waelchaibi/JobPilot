@@ -1,1 +1,186 @@
 # JobPilot
+
+**Personal AI-assisted job hunting system**  
+Technical documentation package — v1.0
+
+JobPilot is a single-user application that continuously discovers relevant job opportunities, structures and evaluates them against a candidate profile, prepares tailored application materials, and tracks recruitment activity.
+
+The system is designed for personal use first. It is not a SaaS product and does not include multi-tenancy, billing, or public user registration.
+
+## Product principles
+
+1. **Autonomous research, human-controlled commitments.** The system may search, analyze, rank, draft, organize, and remind. It must not submit applications, send recruiter messages, accept offers, or make commitments without explicit approval.
+2. **Evidence before claims.** Candidate facts must come from the candidate's profile, documents, or explicitly confirmed information. The AI must not invent experience, skills, achievements, dates, qualifications, or language levels.
+3. **Deterministic software where possible.** Use conventional code for ingestion, normalization, deduplication, persistence, scheduling, scoring arithmetic, and state transitions. Use LLMs for language understanding, extraction, semantic interpretation, and drafting.
+4. **Observable automation.** Every background task and AI workflow must be logged, traceable, retryable where safe, and inspectable.
+5. **Source traceability.** Preserve original job descriptions, source URLs, timestamps, and extraction provenance.
+6. **Modular monolith first.** Keep a single backend application with clear domain boundaries. Do not introduce microservices without a demonstrated need.
+
+## Initial candidate-search configuration
+
+The initial configuration is intentionally broad and editable:
+
+- Target roles: AI Engineer, Machine Learning Engineer, Data Engineer, Analytics Engineer, MLOps Engineer, Python Backend Engineer, LLM/RAG Engineer.
+- Geography: France first, Luxembourg second; additional European countries may be enabled later.
+- Seniority: junior, graduate, entry-level.
+- Contract: primarily CDI; configurable.
+- Work arrangement: on-site, hybrid, remote.
+- Languages: French and English.
+- Salary: extract where available and apply configurable preferences; do not assume a salary if none is stated.
+
+These are initial defaults, not permanent constraints. All search filters and role preferences must be editable in the application.
+
+## Technology choices
+
+| Area | Technology |
+|---|---|
+| Frontend | React, TypeScript, Vite |
+| UI styling | Tailwind CSS |
+| Backend | Python 3.12+, FastAPI |
+| Validation | Pydantic |
+| ORM | SQLAlchemy 2 |
+| Migrations | Alembic |
+| Database | PostgreSQL with pgvector |
+| Background tasks | Celery |
+| Broker | Redis |
+| Stateful AI workflows | LangGraph, introduced only where useful |
+| LLM integration | Provider abstraction; OpenAI initially |
+| Testing | Pytest, Vitest |
+| Local infrastructure | Docker Compose |
+| Deployment | Cloud VM using Docker Compose, when ready |
+
+Pin compatible dependency versions during implementation. Do not blindly install the newest major versions without checking compatibility.
+
+## Repository layout
+
+```text
+jobpilot/
+├── backend/
+│   ├── app/
+│   │   ├── main.py
+│   │   ├── config.py
+│   │   ├── dependencies.py
+│   │   ├── api/v1/
+│   │   │   ├── router.py
+│   │   │   └── endpoints/
+│   │   ├── core/
+│   │   ├── modules/
+│   │   │   ├── profile/
+│   │   │   ├── jobs/
+│   │   │   ├── sources/
+│   │   │   ├── matching/
+│   │   │   ├── applications/
+│   │   │   ├── documents/
+│   │   │   ├── notifications/
+│   │   │   └── analytics/
+│   │   ├── ai/
+│   │   │   ├── providers/
+│   │   │   ├── prompts/
+│   │   │   ├── extraction/
+│   │   │   ├── evaluation/
+│   │   │   └── workflows/
+│   │   └── workers/
+│   ├── migrations/
+│   ├── tests/
+│   ├── pyproject.toml
+│   └── Dockerfile
+├── frontend/
+│   ├── src/
+│   │   ├── api/
+│   │   ├── components/
+│   │   ├── features/
+│   │   ├── hooks/
+│   │   ├── layouts/
+│   │   ├── pages/
+│   │   └── types/
+│   ├── package.json
+│   └── Dockerfile
+├── infrastructure/
+│   ├── docker/
+│   ├── nginx/
+│   └── scripts/
+├── docs/
+│   ├── architecture.md
+│   ├── database.md
+│   ├── api.md
+│   ├── workflows.md
+│   ├── roadmap.md
+│   ├── security.md
+│   ├── grok_build_brief.md
+│   └── decisions/
+├── data/
+│   ├── imports/
+│   └── documents/
+├── docker-compose.yml
+├── .env.example
+├── .gitignore
+└── README.md
+```
+
+The structure may be adjusted if implementation reveals a simpler arrangement, but preserve the domain boundaries and responsibilities.
+
+## Quick-start expectations
+
+The project should eventually support:
+
+```bash
+docker compose up --build
+```
+
+Sprint 0 and Sprint 1 implement the backend foundation. Docker Compose currently starts only the required development services: the FastAPI API and PostgreSQL with pgvector. Frontend, Redis, Celery, and later modules remain pending.
+
+### Local setup
+
+```bash
+cp .env.example .env
+# Edit .env and replace POSTGRES_PASSWORD / DATABASE_URL placeholders.
+docker compose up --build
+```
+
+The API container applies Alembic migrations on startup, then serves on `http://127.0.0.1:8000`.
+
+- Liveness: `GET /api/v1/health`
+- Readiness: `GET /api/v1/ready`
+- Empty candidate profile: `GET /api/v1/profile`
+
+To apply migrations against a clean database without relying on container startup:
+
+```bash
+docker compose up -d postgres
+docker compose run --rm api alembic upgrade head
+```
+
+From the host, point `DATABASE_URL` at `localhost` instead of `postgres`.
+
+### Tests
+
+```bash
+cd backend
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+# Requires PostgreSQL with pgvector and DATABASE_URL
+alembic upgrade head
+pytest
+ruff check app tests
+```
+
+This local stack is unauthenticated and bound to localhost. Do not expose it beyond local development. Authentication belongs to a later roadmap sprint.
+
+Never commit real API keys, passwords, tokens, private CVs, or other sensitive personal data. `.env` and local candidate documents must be excluded from Git.
+
+## MVP acceptance criteria
+
+The first usable MVP must:
+
+1. Allow the candidate to create and edit a professional profile.
+2. Import job listings from at least one permitted source and support manual URL/text import.
+3. Store the original job description and source metadata.
+4. Deduplicate listings.
+5. Extract structured job requirements with validated output.
+6. Compare jobs against the candidate profile using explainable scoring.
+7. Display ranked opportunities in a web dashboard.
+8. Log ingestion and analysis runs, including failures.
+9. Allow the candidate to shortlist, dismiss, and track opportunities.
+
+Application generation and advanced autonomous workflows come after this foundation works reliably.

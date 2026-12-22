@@ -1,0 +1,36 @@
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+
+from app.core.db import SessionLocal, engine
+from app.main import app
+from app.modules.profile.service import get_or_create_profile
+
+TABLES = (
+    "candidate_evidence",
+    "candidate_skills",
+    "candidate_preferences",
+    "experience",
+    "education",
+    "projects",
+    "candidate_profile",
+)
+
+
+@pytest.fixture(autouse=True)
+def clean_database() -> None:
+    with engine.begin() as connection:
+        connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+        for table in TABLES:
+            connection.execute(text(f"TRUNCATE TABLE {table} CASCADE"))
+    db = SessionLocal()
+    try:
+        get_or_create_profile(db)
+    finally:
+        db.close()
+
+
+@pytest.fixture
+def client() -> TestClient:
+    with TestClient(app) as test_client:
+        yield test_client

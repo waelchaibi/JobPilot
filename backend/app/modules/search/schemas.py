@@ -137,6 +137,7 @@ class SearchResultItem(BaseModel):
     seniority: str | None
     work_arrangement: str | None
     canonical_url: str | None
+    source_urls: list[str] = Field(default_factory=list)
     source_name: str | None
     attribution: list[str] = Field(default_factory=list)
     score_disclaimer: str

@@ -67,11 +67,17 @@ def build_market_report(
     countries = Counter((job.country or "unknown") for job in jobs)
     seniority = Counter((job.seniority or "unknown") for job in jobs)
     arrangements = Counter((job.work_arrangement or "unknown") for job in jobs)
-    salaries = [
-        job.salary_min or job.salary_max
-        for job in jobs
-        if job.salary_min is not None or job.salary_max is not None
-    ]
+    salaries: list[int] = []
+    salary_jobs = 0
+    for job in jobs:
+        amounts = [
+            amount
+            for amount in (job.salary_min, job.salary_max)
+            if amount is not None and amount > 0
+        ]
+        if amounts:
+            salary_jobs += 1
+            salaries.extend(amounts)
     junior_count = sum(1 for job in jobs if is_junior_listing(job))
     succeeded = [row for row in source_rows if row.get("status") == "succeeded"]
     failed = [row for row in source_rows if row.get("status") == "failed"]
@@ -90,9 +96,9 @@ def build_market_report(
             {"name": name, "count": count} for name, count in arrangements.most_common()
         ],
         "skills": _observed_skills(db, jobs),
-        "salary_sample_size": len(salaries),
-        "salary_coverage_count": len(salaries),
-        "salary_unknown_count": max(0, len(jobs) - len(salaries)),
+        "salary_sample_size": salary_jobs,
+        "salary_coverage_count": salary_jobs,
+        "salary_unknown_count": max(0, len(jobs) - salary_jobs),
         "salary_observed_min": min(salaries) if salaries else None,
         "salary_observed_max": max(salaries) if salaries else None,
     }

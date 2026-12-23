@@ -349,11 +349,13 @@ export function SearchPage() {
                 {selected.company_name || "Unknown company"} · {selected.location_text || "Unknown"}
               </p>
               <p>Attribution: {selected.attribution.join(", ") || selected.source_name || "Unknown"}</p>
-              {selected.canonical_url ? (
-                <a className="text-slate-900 underline" href={selected.canonical_url} target="_blank" rel="noreferrer">
-                  Original listing
-                </a>
-              ) : null}
+              {(selected.source_urls?.length ? selected.source_urls : selected.canonical_url ? [selected.canonical_url] : []).map(
+                (url) => (
+                  <a key={url} className="text-slate-900 underline" href={url} target="_blank" rel="noreferrer">
+                    Original listing
+                  </a>
+                ),
+              )}
               <p data-testid="search-score-disclaimer">{selected.score_disclaimer}</p>
               <p>
                 Score {selected.overall_score === null ? "unknown" : selected.overall_score.toFixed(1)}

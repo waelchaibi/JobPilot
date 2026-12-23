@@ -69,6 +69,7 @@ export type SearchResultItem = {
   seniority: string | null;
   work_arrangement: string | null;
   canonical_url: string | null;
+  source_urls: string[];
   source_name: string | null;
   attribution: string[];
   score_disclaimer: string;

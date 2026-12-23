@@ -25,6 +25,7 @@ from app.modules.matching.engine import SCORE_DISCLAIMER
 from app.modules.matching.models import JobMatch
 from app.modules.matching.service import match_job_now
 from app.modules.notifications.models import Notification
+from app.modules.search.dedup import consolidate_jobs
 from app.modules.search.filters import job_matches_query
 from app.modules.search.market import build_market_report
 from app.modules.search.models import (
@@ -336,13 +337,8 @@ def execute_search_run(run_id: UUID) -> SearchRun | None:
         db.commit()
         _set_progress(db, run, "normalized", normalized_count=len(jobs))
 
-        unique_ids = []
-        seen_ids: set[UUID] = set()
-        for job in jobs:
-            if job.id in seen_ids:
-                continue
-            seen_ids.add(job.id)
-            unique_ids.append(job.id)
+        jobs = consolidate_jobs(db, jobs)
+        unique_ids = [job.id for job in jobs]
         duplicate_count = max(0, discovered - len(unique_ids))
         run.duplicate_count = duplicate_count
         db.commit()

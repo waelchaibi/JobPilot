@@ -2,6 +2,7 @@ from datetime import UTC, datetime
 from types import SimpleNamespace
 from uuid import uuid4
 
+from app.modules.search.dedup import same_vacancy_records
 from app.modules.search.filters import is_senior_listing, job_matches_query, role_matches_text
 from app.modules.search.locations import infer_country, location_matches
 from app.modules.search.normalize import (
@@ -130,6 +131,42 @@ def test_location_matching_accepts_countries_cities_and_remote_europe() -> None:
         location_text="Berlin, Germany",
         country="DE",
     )
+    assert not location_matches(
+        requested=["France", "Luxembourg"],
+        location_text="US Only",
+        country=None,
+        work_arrangement="remote",
+    )
+    assert not location_matches(
+        requested=["France", "Luxembourg"],
+        location_text="Canada, UK, USA",
+        country=None,
+        work_arrangement="remote",
+    )
+    assert not location_matches(
+        requested=["France", "Luxembourg"],
+        location_text="North America",
+        country=None,
+        work_arrangement="remote",
+    )
+    assert location_matches(
+        requested=["France", "Luxembourg"],
+        location_text="Remote",
+        country=None,
+        work_arrangement="remote",
+    )
+    assert location_matches(
+        requested=["France"],
+        location_text="Canada, Europe, USA",
+        country=None,
+        work_arrangement="remote",
+    )
+    assert location_matches(
+        requested=["France", "Luxembourg"],
+        location_text="Austria, Belgium, France, Luxembourg",
+        country=None,
+        work_arrangement="remote",
+    )
 
 
 def test_normalization_and_fingerprint_do_not_invent_fields() -> None:
@@ -150,6 +187,20 @@ def test_normalization_and_fingerprint_do_not_invent_fields() -> None:
     )
     assert similar == 1
     assert listing.salary_min is None
+    zero_pay = normalize_listing(
+        NormalizedJobListing(
+            source_name="remoteok",
+            external_id="zero",
+            url="https://jobs.example.test/zero",
+            title="AI Engineer",
+            salary_min=0,
+            salary_max=0,
+            description="Python required.",
+            fetched_at=datetime.now(UTC),
+        )
+    )
+    assert zero_pay.salary_min is None
+    assert zero_pay.salary_max is None
 
 
 def test_normalize_clips_fields_to_column_limits() -> None:
@@ -188,6 +239,40 @@ def test_normalize_clips_fields_to_column_limits() -> None:
         )
     )
     assert multi.country is None
+
+
+def test_same_vacancy_merges_cross_source_copies_but_not_other_cities() -> None:
+    description = "Python required for this forward deployed engineering role in Europe."
+    assert same_vacancy_records(
+        company_a="Tailscale",
+        title_a="Senior Forward-Deployed Engineer",
+        location_a="Canada, UK, USA",
+        description_a=description,
+        company_b="Tailscale",
+        title_b="Senior Forward-Deployed Engineer",
+        location_b="Austria, Belgium, France, Luxembourg",
+        description_b=description,
+    )
+    assert not same_vacancy_records(
+        company_a="Tailscale",
+        title_a="Senior Forward-Deployed Engineer",
+        location_a="Paris, France",
+        description_a=description,
+        company_b="Tailscale",
+        title_b="Senior Forward-Deployed Engineer",
+        location_b="Luxembourg",
+        description_b=description,
+    )
+    assert not same_vacancy_records(
+        company_a="Tailscale",
+        title_a="Senior Forward-Deployed Engineer",
+        location_a="Paris, France",
+        description_a=description,
+        company_b="Tailscale",
+        title_b="Enterprise Account Executive",
+        location_b="Paris, France",
+        description_b=description,
+    )
 
 
 def test_fixture_search_listings_include_a_duplicate_only_when_searching() -> None:

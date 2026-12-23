@@ -91,6 +91,8 @@ def normalize_listing(listing: NormalizedJobListing) -> NormalizedJobListing:
     if country:
         country = country.upper()[:8]
     location_text = listing.location_text.strip() if listing.location_text else None
+    salary_min = listing.salary_min if listing.salary_min and listing.salary_min > 0 else None
+    salary_max = listing.salary_max if listing.salary_max and listing.salary_max > 0 else None
     return listing.model_copy(
         update={
             "title": _clip(listing.title, 500),
@@ -100,6 +102,8 @@ def normalize_listing(listing: NormalizedJobListing) -> NormalizedJobListing:
             "work_arrangement": _clip(listing.work_arrangement, 50),
             "contract_type": _clip(listing.contract_type, 50),
             "seniority": _clip(listing.seniority, 50),
+            "salary_min": salary_min,
+            "salary_max": salary_max,
             "salary_currency": _clip(listing.salary_currency, 3),
             "salary_period": _clip(listing.salary_period, 20),
             "external_id": _clip(listing.external_id, 255),

@@ -34,6 +34,13 @@ COUNTRY_ALIASES: dict[str, str] = {
     "poland": "PL",
     "at": "AT",
     "austria": "AT",
+    "us": "US",
+    "usa": "US",
+    "united states": "US",
+    "ca": "CA",
+    "canada": "CA",
+    "mx": "MX",
+    "mexico": "MX",
 }
 
 COUNTRY_NAMES = {
@@ -50,6 +57,9 @@ COUNTRY_NAMES = {
     "PT": "Portugal",
     "PL": "Poland",
     "AT": "Austria",
+    "US": "United States",
+    "CA": "Canada",
+    "MX": "Mexico",
 }
 
 CITY_TO_COUNTRY = {
@@ -82,6 +92,39 @@ REMOTE_ELIGIBILITY = {
     "remote",
     "eea",
 }
+EUROPE_CODES = {
+    "FR",
+    "LU",
+    "DE",
+    "BE",
+    "CH",
+    "NL",
+    "GB",
+    "ES",
+    "IT",
+    "IE",
+    "PT",
+    "PL",
+    "AT",
+}
+REGION_CODES = {
+    "europe": EUROPE_CODES,
+    "eu": EUROPE_CODES,
+    "eea": EUROPE_CODES,
+    "emea": EUROPE_CODES,
+    "worldwide": None,
+    "anywhere": None,
+}
+EXCLUSIVE_REGIONS = {
+    "north america",
+    "latam",
+    "latin america",
+    "apac",
+    "asia",
+    "united states only",
+    "us only",
+    "usa only",
+}
 
 _TOKEN = re.compile(r"[a-z0-9]+")
 
@@ -101,19 +144,47 @@ def country_code(value: str | None) -> str | None:
     return COUNTRY_ALIASES.get(key)
 
 
+def _alias_in(blob: str, alias: str) -> bool:
+    if not blob or not alias:
+        return False
+    return re.search(rf"(?<![a-z0-9]){re.escape(alias)}(?![a-z0-9])", blob) is not None
+
+
+def mentioned_countries(location_text: str | None, country: str | None = None) -> set[str]:
+    found: set[str] = set()
+    coded = country_code(country)
+    if coded:
+        found.add(coded)
+    blob = normalize_text(location_text)
+    if not blob:
+        return found
+    for alias, code in sorted(COUNTRY_ALIASES.items(), key=lambda item: -len(item[0])):
+        if _alias_in(blob, alias):
+            found.add(code)
+    for city, code in CITY_TO_COUNTRY.items():
+        if _alias_in(blob, city):
+            found.add(code)
+    return found
+
+
+def mentioned_regions(location_text: str | None) -> set[str]:
+    blob = normalize_text(location_text)
+    found: set[str] = set()
+    if not blob:
+        return found
+    for region in list(REGION_CODES) + list(EXCLUSIVE_REGIONS) + ["remote"]:
+        if _alias_in(blob, region):
+            found.add(region)
+    return found
+
+
 def infer_country(location_text: str | None, country: str | None = None) -> str | None:
     coded = country_code(country) or country_code(location_text)
     if coded:
         return coded
-    blob = normalize_text(location_text)
-    if not blob:
-        return None
-    for city, code in CITY_TO_COUNTRY.items():
-        if city in blob:
-            return code
-    for alias, code in COUNTRY_ALIASES.items():
-        if len(alias) > 2 and alias in blob:
-            return code
+    found = mentioned_countries(location_text, country)
+    if len(found) == 1:
+        return next(iter(found))
     return None
 
 
@@ -131,6 +202,13 @@ def parse_location_token(raw: str) -> dict[str, str | None]:
     return {"kind": "region", "value": text, "country": inferred}
 
 
+def _region_covers(region: str, country: str | None) -> bool:
+    if region in {"worldwide", "anywhere"}:
+        return True
+    covered = REGION_CODES.get(region)
+    return bool(country and covered and country in covered)
+
+
 def location_matches(
     *,
     requested: list[str],
@@ -140,24 +218,47 @@ def location_matches(
 ) -> bool:
     if not requested:
         return True
-    inferred = infer_country(location_text, country)
     blob = normalize_text(" ".join(part for part in [location_text or "", country or ""] if part))
-    remote_ok = any(term in blob for term in REMOTE_ELIGIBILITY) or (
-        (work_arrangement or "").lower() == "remote" and not inferred
-    )
+    mentioned = mentioned_countries(location_text, country)
+    regions = mentioned_regions(location_text)
+    exclusive = bool(mentioned) or bool(regions & EXCLUSIVE_REGIONS)
+    unrestricted_remote = (
+        (work_arrangement or "").lower() == "remote" or "remote" in regions
+    ) and not exclusive
     for item in requested:
         parsed = parse_location_token(item)
         target_country = parsed.get("country")
         target_value = normalize_text(str(parsed.get("value") or item))
-        if parsed["kind"] == "country" and inferred == target_country:
+        if parsed["kind"] == "city":
+            if target_value and _alias_in(blob, target_value):
+                return True
+            if unrestricted_remote:
+                return True
+            continue
+        if target_country and target_country in mentioned:
             return True
-        if target_value and target_value in blob:
+        if target_value and _alias_in(blob, target_value):
             return True
-        if target_country and remote_ok and target_country in {"FR", "LU"}:
+        if target_country and any(_region_covers(region, target_country) for region in regions):
             return True
-        if target_country and inferred is None and remote_ok:
+        if unrestricted_remote:
             return True
     return False
+
+
+def merge_location_text(left: str | None, right: str | None) -> str | None:
+    if not left:
+        return right
+    if not right or left == right:
+        return left
+    codes = mentioned_countries(left) | mentioned_countries(right)
+    if not codes:
+        return left if len(left) >= len(right) else right
+    names = [COUNTRY_NAMES[code] for code in codes if code in COUNTRY_NAMES]
+    preferred = [name for name in ("France", "Luxembourg") if name in names]
+    rest = sorted(name for name in names if name not in preferred)
+    merged = ", ".join(preferred + rest)
+    return merged[:255] if merged else left
 
 
 def search_countries(locations: list[str]) -> list[str]:

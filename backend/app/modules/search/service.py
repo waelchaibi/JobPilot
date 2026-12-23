@@ -166,10 +166,15 @@ def list_search_results(db: Session, run_id: UUID) -> list[dict]:
         source = db.get(JobSource, job.source_id) if job.source_id else None
         provenance = list(db.scalars(select(JobProvenance).where(JobProvenance.job_id == job.id)))
         attribution = []
+        source_urls = []
         for item in provenance:
             label = item.attribution or (source.name if source else None)
             if label and label not in attribution:
                 attribution.append(label)
+            if item.url and item.url not in source_urls:
+                source_urls.append(item.url)
+        if job.canonical_url and job.canonical_url not in source_urls:
+            source_urls.append(job.canonical_url)
         items.append(
             {
                 "job_id": job.id,
@@ -185,6 +190,7 @@ def list_search_results(db: Session, run_id: UUID) -> list[dict]:
                 "seniority": job.seniority,
                 "work_arrangement": job.work_arrangement,
                 "canonical_url": job.canonical_url,
+                "source_urls": source_urls,
                 "source_name": source.name if source else None,
                 "attribution": attribution,
                 "score_disclaimer": SCORE_DISCLAIMER,

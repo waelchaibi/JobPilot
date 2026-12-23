@@ -41,6 +41,16 @@ def ingest_listing(db: Session, source: JobSource, listing: NormalizedJobListing
         existing.updated_at = _now()
         if existing.fingerprint is None:
             existing.fingerprint = listing_fingerprint(listing)
+        if listing.location_text and listing.location_text != existing.location_text:
+            from app.modules.search.locations import merge_location_text
+
+            existing.location_text = merge_location_text(
+                existing.location_text, listing.location_text
+            )
+        if existing.salary_min is not None and existing.salary_min <= 0:
+            existing.salary_min = None
+        if existing.salary_max is not None and existing.salary_max <= 0:
+            existing.salary_max = None
         record_provenance(db, existing, source, listing, canonical_url)
         db.commit()
         return "updated"

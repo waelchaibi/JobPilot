@@ -180,6 +180,7 @@ function stubSearchApis(url: string, init?: RequestInit): Response | null {
           seniority: "junior",
           work_arrangement: null,
           canonical_url: "https://jobs.example.test/ai-engineer",
+          source_urls: ["https://jobs.example.test/ai-engineer"],
           source_name: "Fixture success",
           attribution: ["Fixture success"],
           score_disclaimer: match.score_disclaimer,

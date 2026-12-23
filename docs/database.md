@@ -389,3 +389,5 @@ Recommended:
 - Keep source URLs and provenance.
 - Define retention for stale job listings and old agent logs.
 - Back up the database and test restoration.
+
+Sprint 8 stores backups outside Git on the `backups_data` volume. Each backup contains `database.dump`, `documents.tar.gz` and `SHA256SUMS`. `infrastructure/scripts/restore.sh` restores both the database and private documents. Retention defaults to 14 days.

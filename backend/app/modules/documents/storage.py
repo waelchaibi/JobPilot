@@ -27,6 +27,10 @@ def storage_root() -> Path:
         repo_root = Path(__file__).resolve().parents[4]
         root = repo_root / configured
     root.mkdir(parents=True, exist_ok=True)
+    try:
+        root.chmod(0o700)
+    except OSError:
+        pass
     return root.resolve()
 
 
@@ -98,6 +102,10 @@ def write_bytes(storage_key: str, payload: bytes) -> Path:
         raise AppError(500, "INVALID_STORAGE_KEY", "The document storage key is invalid.")
     path = storage_root() / storage_key
     path.write_bytes(payload)
+    try:
+        path.chmod(0o600)
+    except OSError:
+        pass
     return path
 
 

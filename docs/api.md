@@ -2,7 +2,7 @@
 
 Base path: `/api/v1`
 
-The API is private to the single-user installation. Protect it even if initially exposed only on a local network. For cloud deployment, add authentication and HTTPS before public access.
+The API is private to the single-user installation. Protect it even if initially exposed only on a local network. Cloud deployment requires authentication and HTTPS before public access. When `AUTH_ENABLED=true`, every `/api/v1` route except health, readiness, sign-in status and login requires a valid session cookie.
 
 ## 1. Conventions
 
@@ -230,7 +230,21 @@ Implemented in Sprint 7. All routes below are under `/api/v1`.
 
 `GET /analytics/weekly` returns the report for the current UTC week and regenerates the stored snapshot from current pipeline data. Optional query `week_start` selects another Monday. The weekly Celery task also regenerates the current week. The payload includes discovery volume, match distribution, application conversion, follow-up workload and observed skill demand. Match scores remain a prioritization aid, not a hiring probability.
 
-## 10. Health and readiness
+## 10. Authentication
+
+Implemented in Sprint 8. All routes below are under `/api/v1`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/auth/status` | Report whether sign-in is required and whether the current session is valid |
+| POST | `/auth/login` | Sign in the single owner account and set an HttpOnly session cookie |
+| POST | `/auth/logout` | Clear the session cookie |
+
+`POST /auth/login` accepts `{ "username": "...", "password": "..." }`. Failed attempts return a generic invalid-credentials error. Repeated failures are rate limited. There is no public registration.
+
+The local development stack keeps `AUTH_ENABLED=false`. The production Compose stack sets `AUTH_ENABLED=true` and `COOKIE_SECURE=true`.
+
+## 11. Health and readiness
 
 All routes, including health and readiness, live under `/api/v1`.
 
@@ -239,4 +253,4 @@ All routes, including health and readiness, live under `/api/v1`.
 | GET | `/api/v1/health` | Process liveness |
 | GET | `/api/v1/ready` | Database, pgvector, and Redis readiness |
 
-Do not expose detailed secrets, internal paths or stack traces in public error responses.
+Health and readiness stay unauthenticated so the reverse proxy, container health checks and monitor can probe them. Do not expose detailed secrets, internal paths or stack traces in public error responses.

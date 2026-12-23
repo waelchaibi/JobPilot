@@ -179,16 +179,16 @@ Sprint 5 Compose starts `frontend`, `api`, `postgres`, `redis`, `worker` and `sc
 The developer may run frontend/backend processes outside Docker during active development if that improves iteration, but the documented Compose setup must remain functional.
 
 ### Cloud deployment
-When stable, deploy the same application images to a cloud VM:
-- Reverse proxy with HTTPS.
-- API container.
-- Worker and scheduler containers.
-- PostgreSQL with persistent volume and backups.
-- Redis.
-- Private document storage.
-- Monitoring and log rotation.
+Sprint 8 deploys the same application images with `docker-compose.prod.yml`:
+- HTTPS reverse proxy (`proxy`) terminating TLS and serving the UI plus `/api/v1`.
+- Production frontend static build.
+- API, worker and scheduler containers.
+- PostgreSQL with a persistent volume and scheduled backups.
+- Redis on the private Compose network only.
+- Private document storage on a named volume shared by the API, worker and backup job.
+- A monitor process with rotating logs, plus Docker `json-file` log rotation.
 
-Do not expose PostgreSQL or Redis publicly. Use firewall rules and private container networking.
+PostgreSQL and Redis publish no host ports. The development Compose file remains the local stack and stays usable without the production proxy. Self-signed certificates are generated for hosts without a public DNS name. A public certificate authority can replace those files later when a domain is available.
 
 ## 9. Reliability and observability
 

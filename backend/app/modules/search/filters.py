@@ -47,6 +47,12 @@ def _option_in_blob(blob: str, option: str) -> bool:
     return re.search(rf"(?<![a-z0-9]){re.escape(option)}(?![a-z0-9])", blob) is not None
 
 
+def _marker_in(text: str, marker: str) -> bool:
+    if not text or not marker:
+        return False
+    return re.search(rf"(?<![a-z0-9]){re.escape(marker)}(?![a-z0-9])", text) is not None
+
+
 def role_matches_text(blob: str, role: str | None) -> bool:
     if not role or not role.strip():
         return True
@@ -78,11 +84,21 @@ def role_matches_job(job: Job, role: str | None) -> bool:
 def is_junior_listing(job: Job) -> bool:
     seniority = (job.seniority or "").lower()
     title = (job.title or "").lower()
-    if any(marker in seniority for marker in ("junior", "graduate", "entry", "intern")):
+    if any(_marker_in(seniority, marker) for marker in ("junior", "graduate", "entry", "intern")):
         return True
-    if any(marker in title for marker in JUNIOR_MARKERS):
+    if any(_marker_in(title, marker) for marker in JUNIOR_MARKERS):
         return True
     return False
+
+
+def is_senior_listing(job: Job) -> bool:
+    if is_junior_listing(job):
+        return False
+    seniority = (job.seniority or "").lower()
+    title = (job.title or "").lower()
+    return any(
+        _marker_in(seniority, marker) or _marker_in(title, marker) for marker in SENIOR_MARKERS
+    )
 
 
 def _contains_any(blob: str, values: list[str]) -> bool:

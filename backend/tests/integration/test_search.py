@@ -85,6 +85,8 @@ def test_search_run_deduplicates_ranks_and_writes_a_market_report(client) -> Non
     market = report.json()["payload"]
     assert market["coverage"]["sources_queried"] >= 2
     assert market["observed"]["result_count"] == payload["total"]
+    assert market["observed"]["analyzed_count"] >= 1
+    assert market["candidate_insights"]
     assert market["estimates"][0]["label"] == "estimate"
     assert market["recommendations"]
     assert "not hiring advice" in market["recommendation_disclaimer"]

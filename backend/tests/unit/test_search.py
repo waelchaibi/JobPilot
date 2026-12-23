@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 from types import SimpleNamespace
 from uuid import uuid4
 
-from app.modules.search.filters import job_matches_query, role_matches_text
+from app.modules.search.filters import is_senior_listing, job_matches_query, role_matches_text
 from app.modules.search.locations import infer_country, location_matches
 from app.modules.search.normalize import (
     description_similarity,
@@ -10,7 +10,7 @@ from app.modules.search.normalize import (
     normalize_listing,
     plain_text,
 )
-from app.modules.search.ranking import junior_priority, sort_key
+from app.modules.search.ranking import compatibility_score, junior_priority, sort_key
 from app.modules.sources.connectors.fixture import FixtureSuccessConnector
 from app.modules.sources.protocol import NormalizedJobListing
 
@@ -80,6 +80,28 @@ def test_junior_priority_changes_order_without_changing_scores() -> None:
     assert ranked[0][0] is junior
     assert ranked[0][1] == 70.0
     assert ranked[1][1] == 90.0
+    unspecified = _job(title="AI Engineer", seniority=None)
+    assert is_senior_listing(senior) is True
+    assert is_senior_listing(junior) is False
+    assert is_senior_listing(_job(title="Internal Tools AI Engineer", seniority=None)) is False
+    assert junior_priority(_job(title="Internal Tools AI Engineer", seniority=None), query) is False
+    ordered = sorted(
+        [(senior, 100.0), (unspecified, 40.0), (junior, 20.0)],
+        key=lambda item: sort_key(item[0], item[1], query),
+    )
+    assert [item[0].title for item in ordered] == [
+        "Junior AI Engineer",
+        "AI Engineer",
+        "Senior AI Engineer",
+    ]
+    assert compatibility_score(SimpleNamespace(overall_score=100.0), []) is None
+    assert (
+        compatibility_score(
+            SimpleNamespace(overall_score=64.0),
+            [SimpleNamespace(category="technical")],
+        )
+        == 64.0
+    )
 
 
 def test_location_matching_accepts_countries_cities_and_remote_europe() -> None:

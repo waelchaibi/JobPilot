@@ -138,6 +138,33 @@ def test_factory_defaults_to_fixture_provider() -> None:
     assert provider.name == "fixture"
 
 
+def test_fixture_provider_extracts_only_stated_skills() -> None:
+    provider = FixtureProvider()
+    stated, _metadata = extract_job_requirements(
+        provider,
+        "Python is required for this AI Engineer role. Salary is not listed.",
+    )
+    names = {item.normalized_name for item in stated.requirements}
+    assert "python" in names
+    assert stated.requirements[0].evidence_text
+    assert stated.salary_min is None
+    assert "sql" not in names
+
+    silent, _metadata = extract_job_requirements(
+        provider,
+        "The team builds internal tools for operations people.",
+    )
+    assert silent.requirements == []
+    assert silent.seniority is None
+    assert silent.salary_min is None
+
+    staffed, _metadata = extract_job_requirements(
+        provider,
+        "The team builds internal tools for operations staff.",
+    )
+    assert staffed.seniority is None
+
+
 def test_openai_provider_requires_api_key() -> None:
     provider = OpenAIProvider(
         api_key=None,

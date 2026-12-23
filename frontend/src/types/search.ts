@@ -97,8 +97,25 @@ export type MarketReport = {
       sources_unavailable?: number;
       sources?: Array<Record<string, unknown>>;
     };
-    observed?: Record<string, unknown>;
+    observed?: {
+      result_count?: number;
+      discovered_count?: number;
+      analyzed_count?: number;
+      duplicates_removed?: number;
+      junior_or_graduate_listings?: number;
+      companies?: Array<{ name: string; count: number }>;
+      locations?: Array<{ name: string; count: number }>;
+      countries?: Array<{ name: string; count: number }>;
+      seniority?: Array<{ name: string; count: number }>;
+      work_arrangements?: Array<{ name: string; count: number }>;
+      skills?: Array<{ name: string; count: number; source?: string }>;
+      salary_coverage_count?: number;
+      salary_unknown_count?: number;
+      salary_observed_min?: number | null;
+      salary_observed_max?: number | null;
+    };
     estimates?: Array<{ label: string; text: string }>;
+    candidate_insights?: string[];
     recommendations?: string[];
     recommendation_disclaimer?: string;
     score_disclaimer?: string;

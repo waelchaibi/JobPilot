@@ -201,7 +201,20 @@ function stubSearchApis(url: string, init?: RequestInit): Response | null {
       search_run_id: searchRun.id,
       payload: {
         coverage: { sources_queried: 1, sources_succeeded: 1, sources_failed: 0 },
-        observed: { result_count: 1 },
+        observed: {
+          result_count: 1,
+          discovered_count: 3,
+          analyzed_count: 1,
+          duplicates_removed: 1,
+          junior_or_graduate_listings: 1,
+          skills: [{ name: "python", count: 1, source: "extracted" }],
+          seniority: [{ name: "junior", count: 1 }],
+          countries: [{ name: "FR", count: 1 }],
+          locations: [{ name: "Paris, France", count: 1 }],
+          salary_coverage_count: 0,
+          salary_unknown_count: 1,
+        },
+        candidate_insights: ["python appears in 1 ranked listings and is recorded on the candidate profile."],
         estimates: [{ label: "estimate", text: "No salaries were listed in this result set." }],
         recommendations: ["Use match explanations to decide what to shortlist."],
         recommendation_disclaimer:
@@ -887,6 +900,9 @@ describe("Search", () => {
     expect(await screen.findByText("Required skill Python is a exact match.")).toBeInTheDocument();
     expect(screen.getByTestId("market-report")).toBeInTheDocument();
     expect(screen.getByText(/Sources queried 1/)).toBeInTheDocument();
+    expect(screen.getByText("Analyzed listings: 1")).toBeInTheDocument();
+    expect(screen.getByText("python: 1")).toBeInTheDocument();
+    expect(screen.queryByText(/"result_count"/)).not.toBeInTheDocument();
     expect(screen.getByText("estimate: No salaries were listed in this result set.")).toBeInTheDocument();
     expect(screen.getByTestId("search-score-disclaimer").textContent).toMatch(/not a probability/i);
   });

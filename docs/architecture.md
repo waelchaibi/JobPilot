@@ -91,7 +91,7 @@ Owns aggregate reporting: discovery volume, match distribution, application conv
 ### `ai`
 Owns provider interfaces, prompt templates, structured extraction, evidence retrieval, workflow definitions and evaluation. It should call domain services through explicit interfaces rather than bypassing them.
 
-Sprint 3 implements the provider abstraction, versioned extraction prompts, the Pydantic extraction schema, evaluation fixtures, and OpenAI as the first live provider. The default local provider is a deterministic fixture provider so development and CI do not require an API key. LangGraph workflows and embedding generation remain pending.
+Sprint 3 implements the provider abstraction, versioned extraction prompts, the Pydantic extraction schema, evaluation fixtures, and OpenAI as the first live provider. The default local provider is a deterministic fixture provider so development and CI do not require an API key. For ordinary listings it records only skills and other facts that the job text states. Unstated fields stay unknown. LangGraph workflows and embedding generation remain pending.
 
 Sprint 4 implements deterministic matching in `modules/matching`. Scoring version 1.0 uses documented synonym and related-skill tables rather than embeddings. Semantic matching with pgvector stays pending until an embedding model is selected.
 

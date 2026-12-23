@@ -17,6 +17,21 @@ import type { MarketReport, SavedSearch, SearchResultItem, SearchRun } from "../
 
 const TERMINAL = new Set(["succeeded", "failed", "partial"]);
 
+function CountList({ items }: { items?: Array<{ name: string; count: number }> }) {
+  if (!items || items.length === 0) {
+    return <p className="mt-2 text-sm text-slate-500">None observed.</p>;
+  }
+  return (
+    <ul className="mt-2 grid gap-1 text-sm">
+      {items.map((item) => (
+        <li key={item.name}>
+          {item.name}: {item.count}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function splitList(value: string): string[] {
   return value
     .split(",")
@@ -337,12 +352,13 @@ export function SearchPage() {
                 </a>
               ) : null}
               <p data-testid="search-score-disclaimer">{selected.score_disclaimer}</p>
-              {match ? (
-                <p>
-                  Score {match.overall_score === null ? "unknown" : match.overall_score.toFixed(1)} · coverage{" "}
-                  {match.coverage.toFixed(0)}%. Unknown dimensions are excluded from the score.
-                </p>
-              ) : null}
+              <p>
+                Score {selected.overall_score === null ? "unknown" : selected.overall_score.toFixed(1)}
+                {match ? ` · coverage ${match.coverage.toFixed(0)}%` : ""}.
+                {selected.overall_score === null
+                  ? " Technical requirements were not extracted, so this is not a strong match."
+                  : " Unknown dimensions are excluded from the score."}
+              </p>
               {match || selected.strengths.length ? (
                 <div>
                   <h3 className="mt-2 font-semibold">Match explanation</h3>
@@ -380,10 +396,36 @@ export function SearchPage() {
             {report.payload.coverage?.sources_succeeded ?? 0} · failed{" "}
             {report.payload.coverage?.sources_failed ?? 0}
           </p>
-          <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-slate-500">Observed data</h3>
-          <pre className="mt-2 overflow-auto rounded-xl bg-slate-50 p-3 text-xs">
-            {JSON.stringify(report.payload.observed ?? {}, null, 2)}
-          </pre>
+          <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-slate-500">Overview</h3>
+          <ul className="mt-2 grid gap-1 text-sm">
+            <li>Discovered listings: {report.payload.observed?.discovered_count ?? 0}</li>
+            <li>Analyzed listings: {report.payload.observed?.analyzed_count ?? 0}</li>
+            <li>Ranked listings: {report.payload.observed?.result_count ?? 0}</li>
+            <li>Duplicates removed: {report.payload.observed?.duplicates_removed ?? 0}</li>
+            <li>Junior or graduate listings: {report.payload.observed?.junior_or_graduate_listings ?? 0}</li>
+          </ul>
+          <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-slate-500">Skills</h3>
+          <CountList items={report.payload.observed?.skills} />
+          <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-slate-500">Experience</h3>
+          <CountList items={report.payload.observed?.seniority} />
+          <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-slate-500">Geography</h3>
+          <CountList items={report.payload.observed?.countries} />
+          <CountList items={report.payload.observed?.locations} />
+          <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-slate-500">Salary coverage</h3>
+          <p className="mt-2 text-sm">
+            Listed on {report.payload.observed?.salary_coverage_count ?? 0} ranked listings. Unknown on{" "}
+            {report.payload.observed?.salary_unknown_count ?? 0}.
+            {report.payload.observed?.salary_observed_min != null &&
+            report.payload.observed?.salary_observed_max != null
+              ? ` Observed listed range ${report.payload.observed.salary_observed_min} to ${report.payload.observed.salary_observed_max}.`
+              : " No listed salary range."}
+          </p>
+          <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-slate-500">Candidate insights</h3>
+          <ul className="mt-2 grid gap-1 text-sm">
+            {(report.payload.candidate_insights ?? []).map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
           <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-slate-500">Estimates</h3>
           <ul className="mt-2 grid gap-1 text-sm">
             {(report.payload.estimates ?? []).map((item) => (

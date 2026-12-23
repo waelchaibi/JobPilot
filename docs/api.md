@@ -268,7 +268,7 @@ All routes below are under `/api/v1`.
 
 Each source row records `status` (`succeeded`, `failed`, `unavailable`, or `skipped`), counts, attribution, timestamps, and a safe error summary. One failed source does not stop the others. Cross-source duplicates keep provenance and are not merged when company, title, location, or description indicate different vacancies.
 
-Match scores remain a prioritization aid. Junior ranking changes order only and does not inflate `overall_score`. The market report separates `coverage`, `observed` listing counts, labeled `estimates`, and `recommendations`.
+Match scores remain a prioritization aid. Junior ranking changes order only and does not inflate `overall_score`. When the search asks for junior or graduate roles, a senior-only title ranks after matching junior listings and after listings that do not state a senior level. If technical requirements were not extracted, the search score stays unknown rather than treating a partial location match as a strong score. The default fixture provider extracts only skills and other facts that the listing text states. The market report separates `coverage`, `observed` listing counts, labeled `estimates`, candidate insights, and `recommendations`.
 
 Extracted CV facts stay unverified until `POST /profile/cv/extractions/{run_id}/verify` with `confirm: true`. Unverified extraction does not change the candidate profile.
 

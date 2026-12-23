@@ -11,11 +11,13 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from app.ai.prompts.loader import EXTRACT_JOB_PROMPT_VERSION
 from app.config import get_settings
 from app.core.db import SessionLocal
 from app.modules.jobs.analysis import (
     _latest_successful_run,
     execute_extraction_run,
+    get_current_requirements,
     queue_job_analysis,
 )
 from app.modules.jobs.models import Job
@@ -34,7 +36,7 @@ from app.modules.search.models import (
     SearchRunSource,
 )
 from app.modules.search.normalize import normalize_listing
-from app.modules.search.ranking import junior_priority, sort_key
+from app.modules.search.ranking import compatibility_score, junior_priority, sort_key
 from app.modules.sources.discovery import _min_interval, queue_source_fetch
 from app.modules.sources.ingest import ingest_listing
 from app.modules.sources.models import JobSource, SourceFetchRun
@@ -355,7 +357,11 @@ def execute_search_run(run_id: UUID) -> SearchRun | None:
         max_analyze = settings.search_max_jobs_to_analyze
         for job in matched_jobs[:max_analyze]:
             latest = _latest_successful_run(db, job.id)
-            if latest is not None and latest.input_content_hash == job.description_hash:
+            if (
+                latest is not None
+                and latest.input_content_hash == job.description_hash
+                and latest.prompt_version == EXTRACT_JOB_PROMPT_VERSION
+            ):
                 analyzed += 1
                 continue
             extraction, should_enqueue = queue_job_analysis(db, job.id)
@@ -369,14 +375,15 @@ def execute_search_run(run_id: UUID) -> SearchRun | None:
         db.commit()
         _set_progress(db, run, "analyzed", analyzed_count=analyzed)
 
-        scored_rows: list[tuple[Job, JobMatch | None]] = []
+        scored_rows: list[tuple[Job, JobMatch | None, float | None]] = []
         for job in matched_jobs[:max_analyze]:
             try:
                 match = match_job_now(db, job.id, trigger_type="search")
             except Exception:
                 logger.exception("Matching failed for job %s during search %s", job.id, run_id)
                 match = None
-            scored_rows.append((job, match))
+            _run, requirements = get_current_requirements(db, job.id)
+            scored_rows.append((job, match, compatibility_score(match, requirements)))
         run = db.get(SearchRun, run_id)
         if run is None:
             return None
@@ -384,10 +391,8 @@ def execute_search_run(run_id: UUID) -> SearchRun | None:
         db.commit()
         _set_progress(db, run, "scored", scored_count=run.scored_count)
 
-        scored_rows.sort(
-            key=lambda item: sort_key(item[0], item[1].overall_score if item[1] else None, query)
-        )
-        for index, (job, match) in enumerate(scored_rows, start=1):
+        scored_rows.sort(key=lambda item: sort_key(item[0], item[2], query))
+        for index, (job, match, score) in enumerate(scored_rows, start=1):
             db.add(
                 SearchRunJob(
                     search_run_id=run.id,
@@ -395,7 +400,7 @@ def execute_search_run(run_id: UUID) -> SearchRun | None:
                     match_id=match.id if match is not None else None,
                     rank=index,
                     junior_priority=junior_priority(job, query),
-                    overall_score=match.overall_score if match is not None else None,
+                    overall_score=score,
                 )
             )
         run.result_count = len(scored_rows)
@@ -426,6 +431,7 @@ def execute_search_run(run_id: UUID) -> SearchRun | None:
             source_rows=source_payload,
             discovered_count=discovered,
             duplicate_count=duplicate_count,
+            analyzed_count=analyzed,
         )
         db.add(MarketReport(search_run_id=run.id, payload=payload))
 

@@ -1,7 +1,7 @@
 from pathlib import Path
 
 EXTRACT_JOB_PROMPT_NAME = "extract_job_requirements"
-EXTRACT_JOB_PROMPT_VERSION = "v1"
+EXTRACT_JOB_PROMPT_VERSION = "v2"
 DRAFT_APPLICATION_PROMPT_NAME = "draft_application"
 DRAFT_APPLICATION_PROMPT_VERSION = "v1"
 PREPARE_INTERVIEW_PROMPT_NAME = "prepare_interview"

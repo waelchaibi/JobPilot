@@ -138,6 +138,14 @@ def execute_source_fetch(run_id: UUID) -> SourceFetchRun | None:
             db.commit()
             return run
 
+        if not result.listings and result.errors:
+            run.status = "failed"
+            run.error_code = "FETCH_FAILED"
+            run.error_summary = _safe_error("; ".join(result.errors))
+            run.completed_at = _now()
+            db.commit()
+            return run
+
         created = updated = skipped = 0
         for listing in result.listings:
             outcome = ingest_listing(db, source, listing)

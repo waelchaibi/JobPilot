@@ -92,7 +92,7 @@ Acceptance:
 - Source limits and terms are respected.
 
 Sprint 5 implementation notes:
-- The first permitted source is Jobicy's official public Jobs API, fetched for France and Luxembourg by default.
+- The first permitted source is Jobicy's official public Jobs API, fetched for France and Europe by default. Jobicy has no Luxembourg geo slug.
 - Discovery is scheduled daily at 06:17 UTC and can also be queued with `POST /api/v1/sources/discover`.
 - Extraction and match recalculation keep the same HTTP contracts and now run on Celery.
 

@@ -14,7 +14,7 @@ from app.modules.sources.protocol import (
 JOBICY_API_URL = "https://jobicy.com/api/jobs"
 JOBICY_ALLOWED_HOSTS = {"jobicy.com", "www.jobicy.com"}
 JOBICY_ATTRIBUTION = "Jobicy"
-DEFAULT_GEOS = ("france", "luxembourg")
+DEFAULT_GEOS = ("france", "europe")
 DEFAULT_COUNT = 50
 DEFAULT_MAX_PAGES = 1
 MAX_COUNT = 100
@@ -157,11 +157,15 @@ class JobicyConnector:
                 if cursor:
                     params["cursor"] = cursor
                 url = f"{JOBICY_API_URL}?{urlencode(params)}"
-                payload = fetch_json(
-                    url,
-                    allowed_hosts=JOBICY_ALLOWED_HOSTS,
-                    client=self._client,
-                )
+                try:
+                    payload = fetch_json(
+                        url,
+                        allowed_hosts=JOBICY_ALLOWED_HOSTS,
+                        client=self._client,
+                    )
+                except ConnectorError as exc:
+                    errors.append(f"Jobicy geo {geo_slug} failed: {exc.message}")
+                    break
                 pages_fetched += 1
                 if not isinstance(payload, dict):
                     raise ConnectorError(

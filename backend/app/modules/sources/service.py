@@ -70,14 +70,14 @@ def get_or_create_manual_source(db: Session) -> JobSource:
 
 def ensure_default_sources(db: Session) -> None:
     get_or_create_manual_source(db)
-    _get_or_create_source(
+    jobicy = _get_or_create_source(
         db,
         name=JOBICY_SOURCE_NAME,
         source_type="api",
         enabled=True,
         configuration={
             "connector": "jobicy",
-            "geos": ["france", "luxembourg"],
+            "geos": ["france", "europe"],
             "count": 50,
             "max_pages": 1,
             "min_interval_seconds": 3600,
@@ -85,6 +85,13 @@ def ensure_default_sources(db: Session) -> None:
             "permitted_method": "official_api",
         },
     )
+    geos = list((jobicy.configuration or {}).get("geos") or [])
+    if "luxembourg" in geos:
+        jobicy.configuration = {
+            **jobicy.configuration,
+            "geos": ["europe" if item == "luxembourg" else item for item in geos],
+        }
+        db.commit()
     _get_or_create_source(
         db,
         name=FIXTURE_SUCCESS_NAME,

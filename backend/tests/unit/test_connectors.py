@@ -83,6 +83,23 @@ def test_jobicy_connector_maps_api_payload() -> None:
     assert result.listings[0].company_name == "Grafana Labs"
 
 
+def test_jobicy_connector_keeps_listings_when_one_geo_fails() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.params.get("geo") == "not-a-geo":
+            return httpx.Response(400, json={"success": False, "error": "Invalid geo"})
+        return httpx.Response(
+            200,
+            json={"jobs": [JOBICY_JOB], "hasMore": False, "nextCursor": None},
+        )
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    connector = JobicyConnector(client=client)
+    result = connector.fetch_jobs({"geos": ["france", "not-a-geo"], "count": 1, "max_pages": 1})
+    assert len(result.listings) == 1
+    assert result.errors
+    assert "not-a-geo" in result.errors[0]
+
+
 def test_fixture_success_connector_returns_listings() -> None:
     result = FixtureSuccessConnector().fetch_jobs({})
     assert len(result.listings) == 2

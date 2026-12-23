@@ -328,6 +328,9 @@ export function SearchPage() {
                     <span className="mt-1 block text-sm text-slate-600">
                       {item.company_name || "Unknown company"} · {item.location_text || "Unknown location"} ·
                       score {item.overall_score === null ? "Unknown" : item.overall_score.toFixed(1)}
+                      {item.coverage === null || item.coverage === undefined
+                        ? ""
+                        : ` · coverage ${item.coverage.toFixed(0)}%`}
                       {item.junior_priority ? " · junior priority" : ""}
                     </span>
                   </button>
@@ -356,7 +359,7 @@ export function SearchPage() {
                 Score {selected.overall_score === null ? "unknown" : selected.overall_score.toFixed(1)}
                 {match ? ` · coverage ${match.coverage.toFixed(0)}%` : ""}.
                 {selected.overall_score === null
-                  ? " Technical requirements were not extracted, so this is not a strong match."
+                  ? " Technical fit was not scored, so this is not a strong match."
                   : " Unknown dimensions are excluded from the score."}
               </p>
               {match || selected.strengths.length ? (

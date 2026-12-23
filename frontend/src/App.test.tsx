@@ -172,6 +172,7 @@ function stubSearchApis(url: string, init?: RequestInit): Response | null {
           rank: 1,
           junior_priority: true,
           overall_score: 82.5,
+          coverage: 50,
           title: "Junior AI Engineer",
           company_name: "Example Analytics",
           location_text: "Paris, France",

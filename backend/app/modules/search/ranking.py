@@ -44,6 +44,9 @@ def compatibility_score(match: JobMatch | None, requirements: list[JobRequiremen
         return None
     if not any(item.category == "technical" for item in requirements):
         return None
+    breakdown = match.score_breakdown or {}
+    if breakdown.get("technical_skills") is None:
+        return None
     return match.overall_score
 
 

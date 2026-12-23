@@ -129,6 +129,7 @@ class SearchResultItem(BaseModel):
     rank: int
     junior_priority: bool
     overall_score: float | None
+    coverage: float | None = None
     title: str | None
     company_name: str | None
     location_text: str | None

@@ -61,6 +61,7 @@ export type SearchResultItem = {
   rank: number;
   junior_priority: boolean;
   overall_score: number | null;
+  coverage: number | null;
   title: string | null;
   company_name: string | null;
   location_text: string | null;

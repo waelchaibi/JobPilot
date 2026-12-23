@@ -94,10 +94,17 @@ def test_junior_priority_changes_order_without_changing_scores() -> None:
         "AI Engineer",
         "Senior AI Engineer",
     ]
-    assert compatibility_score(SimpleNamespace(overall_score=100.0), []) is None
+    assert compatibility_score(SimpleNamespace(overall_score=100.0, score_breakdown={}), []) is None
     assert (
         compatibility_score(
-            SimpleNamespace(overall_score=64.0),
+            SimpleNamespace(overall_score=100.0, score_breakdown={"technical_skills": None}),
+            [SimpleNamespace(category="technical")],
+        )
+        is None
+    )
+    assert (
+        compatibility_score(
+            SimpleNamespace(overall_score=64.0, score_breakdown={"technical_skills": 64.0}),
             [SimpleNamespace(category="technical")],
         )
         == 64.0

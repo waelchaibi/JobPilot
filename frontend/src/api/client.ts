@@ -13,6 +13,12 @@ import type {
   MatchRunAccepted,
   MatchSettings,
 } from "../types/match";
+import type {
+  DocumentCollection,
+  DocumentDetail,
+  GenerationAccepted,
+  GenerationRun,
+} from "../types/document";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000";
 
@@ -114,5 +120,67 @@ export function updateMatchSettings(weights: Record<string, number>): Promise<Ma
   return request<MatchSettings>("/api/v1/matches/settings", {
     method: "PUT",
     body: JSON.stringify({ weights }),
+  });
+}
+
+export function listDocuments(jobId?: string): Promise<DocumentCollection> {
+  const params = new URLSearchParams({ limit: "50" });
+  if (jobId) {
+    params.set("job_id", jobId);
+  }
+  return request<DocumentCollection>(`/api/v1/documents?${params.toString()}`);
+}
+
+export function getDocument(documentId: string): Promise<DocumentDetail> {
+  return request<DocumentDetail>(`/api/v1/documents/${documentId}`);
+}
+
+export async function uploadDocument(file: File, documentType = "base_cv"): Promise<DocumentDetail> {
+  const body = new FormData();
+  body.append("file", file);
+  body.append("document_type", documentType);
+  const response = await fetch(`${API_BASE_URL}/api/v1/documents/upload`, {
+    method: "POST",
+    body,
+  });
+  if (!response.ok) {
+    let message = "The upload failed.";
+    try {
+      const payload = (await response.json()) as { detail?: { message?: string } };
+      if (payload.detail?.message) {
+        message = payload.detail.message;
+      }
+    } catch {
+      message = "The upload failed.";
+    }
+    throw new Error(message);
+  }
+  return (await response.json()) as DocumentDetail;
+}
+
+export function generateDocuments(jobId: string): Promise<GenerationAccepted> {
+  return request<GenerationAccepted>("/api/v1/documents/generate", {
+    method: "POST",
+    body: JSON.stringify({ job_id: jobId }),
+  });
+}
+
+export function getGenerationRun(runId: string): Promise<GenerationRun> {
+  return request<GenerationRun>(`/api/v1/documents/generation-runs/${runId}`);
+}
+
+export function approveDocument(
+  documentId: string,
+  acknowledgeUnsupportedClaims: boolean,
+): Promise<DocumentDetail> {
+  return request<DocumentDetail>(`/api/v1/documents/${documentId}/approve`, {
+    method: "POST",
+    body: JSON.stringify({ acknowledge_unsupported_claims: acknowledgeUnsupportedClaims }),
+  });
+}
+
+export function rejectDocument(documentId: string): Promise<DocumentDetail> {
+  return request<DocumentDetail>(`/api/v1/documents/${documentId}/reject`, {
+    method: "POST",
   });
 }

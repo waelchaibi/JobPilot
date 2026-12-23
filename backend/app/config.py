@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     celery_task_soft_time_limit: int = 540
     discovery_cron_hour: int = 6
     discovery_cron_minute: int = 17
+    document_storage_dir: str = "data/documents"
+    document_max_bytes: int = 5_242_880
 
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

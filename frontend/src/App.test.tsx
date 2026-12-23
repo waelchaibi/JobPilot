@@ -258,6 +258,9 @@ describe("Ranked dashboard", () => {
         if (url.endsWith(`/api/v1/jobs/${job.id}/matches`)) {
           return jsonResponse({ items: [match], total: 1, job_id: job.id });
         }
+        if (url.includes("/api/v1/documents")) {
+          return jsonResponse({ items: [], total: 0, skip: 0, limit: 50 });
+        }
         return jsonResponse({ detail: { message: `Unhandled ${url}` } }, 500);
       }),
     );
@@ -273,5 +276,133 @@ describe("Ranked dashboard", () => {
     expect(screen.getByText("Job salary is unknown.")).toBeInTheDocument();
     expect(screen.getByText(/skill: Python/)).toBeInTheDocument();
     expect(screen.getByText("Match history")).toBeInTheDocument();
+  });
+});
+
+describe("Document review", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("shows a generated draft with an unsupported claim flagged and does not submit", async () => {
+    const user = userEvent.setup();
+    const draft = {
+      id: "77777777-7777-7777-7777-777777777777",
+      candidate_id: "44444444-4444-4444-4444-444444444444",
+      job_id: job.id,
+      family_id: "88888888-8888-8888-8888-888888888888",
+      document_type: "cover_letter",
+      title: "Cover letter draft for Junior Data Engineer",
+      mime_type: "text/plain",
+      original_filename: "cover_letter-v1.txt",
+      size_bytes: 120,
+      version: 1,
+      generated_by_ai: true,
+      approval_status: "draft",
+      generation_run_id: "99999999-9999-9999-9999-999999999999",
+      created_at: "2026-12-23T08:00:00Z",
+      unsupported_claim_count: 1,
+      submitted_externally: false,
+      body_text:
+        "I have experience with Python.\nI have experience with Kubernetes.\nThis draft is for candidate review and has not been submitted.",
+      extracted_text: null,
+      claims: [
+        {
+          id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+          document_id: "77777777-7777-7777-7777-777777777777",
+          claim_text: "I have experience with Python.",
+          claim_kind: "skill",
+          evidence_id: null,
+          evidence_ref_type: "skill",
+          evidence_ref_id: "55555555-5555-5555-5555-555555555555",
+          validation_status: "supported",
+          created_at: "2026-12-23T08:00:00Z",
+        },
+        {
+          id: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+          document_id: "77777777-7777-7777-7777-777777777777",
+          claim_text: "I have experience with Kubernetes.",
+          claim_kind: "skill",
+          evidence_id: null,
+          evidence_ref_type: null,
+          evidence_ref_id: null,
+          validation_status: "unsupported",
+          created_at: "2026-12-23T08:00:00Z",
+        },
+      ],
+    };
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.includes("/api/v1/matches?") || url.endsWith("/api/v1/matches")) {
+          return jsonResponse({
+            items: [],
+            total: 0,
+            skip: 0,
+            limit: 50,
+            score_disclaimer: match.score_disclaimer,
+            score_is_hiring_probability: false,
+          });
+        }
+        if (url.endsWith("/api/v1/matches/settings")) {
+          return jsonResponse({
+            scoring_version: "1.0",
+            weights: match.weights_snapshot,
+            default_weights: match.weights_snapshot,
+            score_disclaimer: match.score_disclaimer,
+            score_is_hiring_probability: false,
+            semantic_matching: "Scoring version 1.0 is deterministic.",
+          });
+        }
+        if (url.includes("/api/v1/jobs?") || url.endsWith("/api/v1/jobs")) {
+          return jsonResponse({ items: [job], total: 1, skip: 0, limit: 50 });
+        }
+        if (url.includes("/api/v1/documents?") || url.endsWith("/api/v1/documents")) {
+          return jsonResponse({ items: [draft], total: 1, skip: 0, limit: 50 });
+        }
+        if (url.endsWith("/api/v1/documents/generate") && init?.method === "POST") {
+          return jsonResponse(
+            {
+              run_id: draft.generation_run_id,
+              job_id: job.id,
+              status: "queued",
+              submitted_externally: false,
+            },
+            202,
+          );
+        }
+        if (url.endsWith(`/api/v1/documents/generation-runs/${draft.generation_run_id}`)) {
+          return jsonResponse({
+            id: draft.generation_run_id,
+            job_id: job.id,
+            status: "succeeded",
+            provider: "fixture",
+            output_document_ids: [draft.id],
+            submitted_externally: false,
+            error_summary: null,
+          });
+        }
+        if (url.endsWith(`/api/v1/documents/${draft.id}`)) {
+          return jsonResponse(draft);
+        }
+        return jsonResponse({ detail: { message: `Unhandled ${url}` } }, 500);
+      }),
+    );
+
+    render(<App />);
+    await user.click(screen.getByRole("button", { name: "Document review" }));
+    expect(await screen.findByRole("heading", { name: "Document review" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Generate drafts" }));
+    expect(
+      await screen.findByText(
+        "Drafts generated for review. Preparing a draft does not submit an application or send a message.",
+      ),
+    ).toBeInTheDocument();
+    expect(await screen.findByText("Unsupported claim flagged")).toBeInTheDocument();
+    expect(screen.getByText("I have experience with Kubernetes.")).toBeInTheDocument();
+    expect(screen.getByText("Supported by profile evidence")).toBeInTheDocument();
+    expect(screen.queryByText(/application submitted/i)).not.toBeInTheDocument();
   });
 });

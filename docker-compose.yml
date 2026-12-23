@@ -45,8 +45,12 @@ services:
       CELERY_TASK_ALWAYS_EAGER: "false"
       DISCOVERY_CRON_HOUR: ${DISCOVERY_CRON_HOUR:-6}
       DISCOVERY_CRON_MINUTE: ${DISCOVERY_CRON_MINUTE:-17}
+      DOCUMENT_STORAGE_DIR: /data/documents
+      DOCUMENT_MAX_BYTES: ${DOCUMENT_MAX_BYTES:-5242880}
     ports:
       - "127.0.0.1:8000:8000"
+    volumes:
+      - ./data/documents:/data/documents
     depends_on:
       postgres:
         condition: service_healthy
@@ -76,6 +80,10 @@ services:
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/1
       CELERY_TASK_ALWAYS_EAGER: "false"
+      DOCUMENT_STORAGE_DIR: /data/documents
+      DOCUMENT_MAX_BYTES: ${DOCUMENT_MAX_BYTES:-5242880}
+    volumes:
+      - ./data/documents:/data/documents
     depends_on:
       api:
         condition: service_healthy

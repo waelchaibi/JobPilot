@@ -42,6 +42,8 @@ class StructuredGenerationRequest:
     timeout_seconds: float
     untrusted_text: str
     attempt_number: int = 1
+    purpose: str = "extract_job_requirements"
+    context: dict[str, Any] = field(default_factory=dict)
 
 
 class LLMProvider(Protocol):

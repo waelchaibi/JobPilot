@@ -8,6 +8,9 @@ from app.modules.profile.service import get_or_create_profile
 from app.modules.sources.service import ensure_default_sources
 
 TABLES = (
+    "document_claims",
+    "documents",
+    "generation_runs",
     "job_matches",
     "match_runs",
     "job_requirements",

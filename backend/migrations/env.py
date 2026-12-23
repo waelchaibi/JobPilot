@@ -5,6 +5,7 @@ from sqlalchemy import engine_from_config, pool
 
 from app.config import get_settings
 from app.core.db import Base
+from app.modules.documents import models as _document_models  # noqa: F401
 from app.modules.jobs import models as _job_models  # noqa: F401
 from app.modules.matching import models as _matching_models  # noqa: F401
 from app.modules.profile import models as _profile_models  # noqa: F401

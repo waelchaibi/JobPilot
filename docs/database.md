@@ -292,6 +292,14 @@ Never overwrite a document version that has already been submitted.
 
 Use this to flag generated claims that lack candidate evidence. Candidate review remains mandatory.
 
+Sprint 6 implementation notes:
+- Migration `0006_documents_and_generation` creates `generation_runs`, `documents` and `document_claims`.
+- Sprint 6 stores an optional `job_id` on documents. Application records remain a Sprint 7 concern, so `application_id` is not created yet.
+- Generated drafts share a `family_id`. Each generation appends a new `version` and never overwrites an earlier version.
+- Binary files live in private local storage under generated `storage_key` values. The database keeps metadata, extracted text when available, generated draft text, approval status and claims.
+- `generation_runs.submitted_externally` stays false. Draft generation and approval do not submit applications.
+- Claim `validation_status` is `supported` or `unsupported`. Unsupported claims stay visible for candidate review.
+
 ### Agent operations
 
 #### `agent_runs`

@@ -48,7 +48,7 @@ class OpenAIProvider:
             "response_format": {
                 "type": "json_schema",
                 "json_schema": {
-                    "name": "job_extraction",
+                    "name": request.schema.__name__,
                     "strict": True,
                     "schema": _openai_schema(request.schema.model_json_schema()),
                 },

@@ -110,6 +110,11 @@ Acceptance:
 - Every generated claim is supported or flagged.
 - No external submission occurs automatically.
 
+Sprint 6 implementation notes:
+- Documents are stored privately on local disk. Uploaded and generated files stay out of Git.
+- Generation uses the existing LLM provider abstraction. Without an API key, the fixture provider drafts from profile evidence and may include a job-requirement claim that the checker then flags.
+- Approval marks a draft ready for the candidate. It does not submit an application.
+
 ## Sprint 7 — Application management and interview preparation
 
 Deliverables:

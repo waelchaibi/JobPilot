@@ -149,17 +149,29 @@ Application status changes must be validated by the domain service. Do not permi
 
 ## 7. Documents
 
+Implemented in Sprint 6. All routes below are under `/api/v1`.
+
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/documents` | List documents |
 | POST | `/documents/upload` | Upload candidate document |
-| GET | `/documents/{document_id}` | Get document metadata |
+| GET | `/documents/{document_id}` | Get document metadata, draft text and claims |
 | POST | `/documents/generate` | Queue generation workflow |
+| GET | `/documents/generation-runs/{run_id}` | Get generation run status |
+| GET | `/documents/evidence` | Retrieve profile evidence for drafting |
 | POST | `/documents/{document_id}/approve` | Approve a draft |
 | POST | `/documents/{document_id}/reject` | Reject a draft |
 | GET | `/documents/{document_id}/download` | Download authorized file |
 
-Generated content must be a draft until explicitly reviewed and approved.
+`POST /documents/upload` accepts multipart form data with `file`, optional `document_type` (`base_cv`, `portfolio`, `other`) and optional `title`. Allowed files are PDF, UTF-8 plain text and Markdown, up to `DOCUMENT_MAX_BYTES`. Files are stored under generated keys in private local storage. Original filenames are sanitized. Re-uploading the same sanitized filename and type creates a new version and does not overwrite the previous file.
+
+`POST /documents/generate` accepts `{ "job_id": "..." }` and returns HTTP 202 with `run_id`, `job_id`, `status` and `submitted_externally: false`. Generation retrieves candidate profile evidence, drafts a tailored CV and cover letter, then checks every generated claim. Poll `/documents/generation-runs/{run_id}` until `status` is `succeeded` or `failed`. Each successful run creates new document versions. Earlier versions stay unchanged.
+
+Generated documents start with `approval_status` `draft`. `GET /documents/{document_id}` includes `body_text`, `claims` and `unsupported_claim_count`. A claim is `supported` only when it matches candidate profile evidence. Otherwise it is `unsupported` and flagged for review. Uploaded documents and job text are untrusted and are not treated as verified profile evidence.
+
+`POST /documents/{document_id}/approve` accepts optional `{ "acknowledge_unsupported_claims": true }`. If unsupported claims remain, approval is rejected until the candidate acknowledges them. Approval marks the draft ready for the candidate. It does not submit an application or send a message. `submitted_externally` remains false.
+
+Allowlisted list filters: `job_id`, `document_type`.
 
 ## 8. Agents and background runs
 

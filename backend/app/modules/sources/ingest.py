@@ -2,12 +2,13 @@ import logging
 from datetime import UTC, datetime
 from typing import Literal
 
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DataError, IntegrityError
 from sqlalchemy.orm import Session
 
 from app.modules.jobs.canonicalize import canonicalize_url, hash_description
 from app.modules.jobs.models import Job
-from app.modules.jobs.service import find_duplicate
+from app.modules.search.dedup import find_existing_job, record_provenance
+from app.modules.search.normalize import listing_fingerprint, normalize_listing
 from app.modules.sources.models import JobSource
 from app.modules.sources.protocol import NormalizedJobListing
 
@@ -21,6 +22,7 @@ def _now() -> datetime:
 
 
 def ingest_listing(db: Session, source: JobSource, listing: NormalizedJobListing) -> IngestOutcome:
+    listing = normalize_listing(listing)
     description = (listing.description or "").strip()
     url = (listing.url or "").strip() or None
     if not description or not url:
@@ -33,16 +35,13 @@ def ingest_listing(db: Session, source: JobSource, listing: NormalizedJobListing
         return "skipped"
 
     description_hash = hash_description(description)
-    existing = find_duplicate(
-        db,
-        source_id=source.id,
-        external_id=listing.external_id,
-        canonical_url=canonical_url,
-        description_hash=description_hash,
-    )
+    existing = find_existing_job(db, source, listing)
     if existing is not None:
         existing.last_seen_at = _now()
         existing.updated_at = _now()
+        if existing.fingerprint is None:
+            existing.fingerprint = listing_fingerprint(listing)
+        record_provenance(db, existing, source, listing, canonical_url)
         db.commit()
         return "updated"
 
@@ -76,26 +75,28 @@ def ingest_listing(db: Session, source: JobSource, listing: NormalizedJobListing
         first_seen_at=_now(),
         last_seen_at=_now(),
         source_metadata=metadata,
+        fingerprint=listing_fingerprint(listing),
         status="new",
         language_requirements=[],
     )
     db.add(job)
     try:
+        db.flush()
+        record_provenance(db, job, source, listing, canonical_url)
         db.commit()
     except IntegrityError:
         db.rollback()
-        duplicate = find_duplicate(
-            db,
-            source_id=source.id,
-            external_id=listing.external_id,
-            canonical_url=canonical_url,
-            description_hash=description_hash,
-        )
+        duplicate = find_existing_job(db, source, listing)
         if duplicate is not None:
             duplicate.last_seen_at = _now()
             duplicate.updated_at = _now()
+            record_provenance(db, duplicate, source, listing, canonical_url)
             db.commit()
             return "updated"
         raise
+    except DataError:
+        db.rollback()
+        logger.exception("Skipped a listing whose fields exceeded database limits")
+        return "skipped"
     logger.info("Ingested job %s from source %s", job.id, source.id)
     return "created"

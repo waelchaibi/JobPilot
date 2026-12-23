@@ -61,10 +61,7 @@ def build_weekly_payload(db: Session, week_start: date) -> dict:
         or 0
     )
     jobs_shortlisted = int(
-        db.scalar(
-            select(func.count()).select_from(Job).where(Job.status == "shortlisted")
-        )
-        or 0
+        db.scalar(select(func.count()).select_from(Job).where(Job.status == "shortlisted")) or 0
     )
     matches = list(db.scalars(select(JobMatch).where(JobMatch.candidate_id == profile.id)))
     latest_by_job: dict[UUID, JobMatch] = {}

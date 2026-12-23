@@ -24,6 +24,7 @@ from app.modules.jobs import models as _job_models  # noqa: F401
 from app.modules.matching import models as _matching_models  # noqa: F401
 from app.modules.notifications import models as _notification_models  # noqa: F401
 from app.modules.profile.service import get_or_create_profile
+from app.modules.search import models as _search_models  # noqa: F401
 from app.modules.sources import models as _source_models  # noqa: F401
 from app.modules.sources.service import ensure_default_sources
 from app.workers.celery_app import celery_app as _celery_app  # noqa: F401

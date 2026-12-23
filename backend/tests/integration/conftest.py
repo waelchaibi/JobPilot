@@ -1,13 +1,22 @@
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import text
+from sqlalchemy import select, text
 
 from app.core.db import SessionLocal, engine
 from app.main import app
 from app.modules.profile.service import get_or_create_profile
-from app.modules.sources.service import ensure_default_sources
+from app.modules.sources.models import JobSource
+from app.modules.sources.service import LIVE_SOURCE_NAMES, ensure_default_sources
 
 TABLES = (
+    "search_run_jobs",
+    "search_run_sources",
+    "market_reports",
+    "search_runs",
+    "saved_searches",
+    "cv_extraction_runs",
+    "notification_preferences",
+    "job_provenance",
     "interview_prep_runs",
     "application_events",
     "applications",
@@ -43,6 +52,9 @@ def clean_database() -> None:
     try:
         get_or_create_profile(db)
         ensure_default_sources(db)
+        for source in db.scalars(select(JobSource).where(JobSource.name.in_(LIVE_SOURCE_NAMES))):
+            source.enabled = False
+        db.commit()
     finally:
         db.close()
 

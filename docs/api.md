@@ -244,7 +244,35 @@ Implemented in Sprint 8. All routes below are under `/api/v1`.
 
 The local development stack keeps `AUTH_ENABLED=false`. The production Compose stack sets `AUTH_ENABLED=true` and `COOKIE_SECURE=true`.
 
-## 11. Health and readiness
+## 11. Job search and market intelligence
+
+All routes below are under `/api/v1`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/searches` | Queue a one-click search |
+| GET | `/searches` | List search history |
+| GET | `/searches/{run_id}` | Get search progress and source outcomes |
+| GET | `/searches/{run_id}/results` | Get ranked listings for a finished search |
+| GET | `/searches/{run_id}/market-report` | Get the market intelligence report |
+| GET | `/searches/saved` | List saved searches |
+| PATCH | `/searches/saved/{saved_search_id}` | Update cadence or query |
+| POST | `/searches/saved/{saved_search_id}/run` | Re-run a saved search |
+| GET | `/searches/notification-preferences` | Read in-app search notification preferences |
+| PATCH | `/searches/notification-preferences` | Update notification preferences |
+| POST | `/profile/cv/{document_id}/extract` | Extract unverified master CV facts |
+| GET | `/profile/cv/{document_id}/extraction` | Get the latest CV extraction |
+| POST | `/profile/cv/extractions/{run_id}/verify` | Confirm extracted facts before they update the profile |
+
+`POST /searches` requires `role` and at least one geographical area in `locations`. Optional filters: `experience_levels`, `contract_types`, `salary_min`, `salary_max`, `work_arrangements`, `keywords`, `company_preferences`, `published_within_days`, `exclusions`, `radius_km`. Defaults keep `prioritize_junior` true so junior, graduate, entry-level, and 0–2 years listings rank first. Experience levels do not exclude other seniorities unless the candidate also adds exclusions. The request returns HTTP 202 with `run_id`. Poll `/searches/{run_id}` until `status` is `succeeded`, `partial`, or `failed`. Progress stages are `started`, `sources_queried`, `discovered`, `normalized`, `duplicates_removed`, `analyzed`, `scored`, `completed`, and `partial`. A source queried again inside its `min_interval_seconds` is recorded as succeeded with `error_code` `RATE_LIMITED` and reuses listings from the last successful fetch.
+
+Each source row records `status` (`succeeded`, `failed`, `unavailable`, or `skipped`), counts, attribution, timestamps, and a safe error summary. One failed source does not stop the others. Cross-source duplicates keep provenance and are not merged when company, title, location, or description indicate different vacancies.
+
+Match scores remain a prioritization aid. Junior ranking changes order only and does not inflate `overall_score`. The market report separates `coverage`, `observed` listing counts, labeled `estimates`, and `recommendations`.
+
+Extracted CV facts stay unverified until `POST /profile/cv/extractions/{run_id}/verify` with `confirm: true`. Unverified extraction does not change the candidate profile.
+
+## 12. Health and readiness
 
 All routes, including health and readiness, live under `/api/v1`.
 

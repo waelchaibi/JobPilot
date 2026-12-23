@@ -60,6 +60,15 @@ Do not merge solely on similar job titles.
 3. One source with a documented permitted API/feed/alert method. Implemented in Sprint 5 with the Jobicy official Jobs API (`GET https://jobicy.com/api/jobs`). Jobicy documents this public API for internal dashboards and personal discovery tools, allows storing listings, and requires attribution plus the original Jobicy URL. The connector uses that API only. It does not scrape Jobicy HTML pages.
 4. Additional sources only after validating access method and reliability.
 
+The Job Intelligence Engine adds official public APIs that returned real vacancies in live checks:
+
+- Arbeitnow job-board API (`https://www.arbeitnow.com/api/job-board-api`).
+- Himalayas search API (`https://himalayas.app/jobs/api/search`).
+- Remotive remote jobs API (`https://remotive.com/api/remote-jobs`). Results are filtered locally because search parameters were not reliable.
+- Remote OK public API (`https://remoteok.com/api`).
+
+Jobicy still uses `GET https://jobicy.com/api/jobs`. Jobicy has no Luxembourg geo slug, so a Luxembourg search uses the Europe geo and then applies local location matching. Indeed, LinkedIn, and Welcome to the Jungle are not connected: their terms or access controls do not permit this application to scrape them, and no official connector is implemented.
+
 Sprint 5 also registers fixture connectors that stay disabled unless explicitly enabled. `fixture_failure` exists so connector isolation can be proven.
 
 ## Operational requirements

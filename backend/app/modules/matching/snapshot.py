@@ -183,9 +183,7 @@ def job_snapshot(
     extraction_run: ExtractionRun | None,
 ) -> JobSnapshot:
     extracted = (
-        extraction_run.output_snapshot
-        if extraction_run and extraction_run.output_snapshot
-        else {}
+        extraction_run.output_snapshot if extraction_run and extraction_run.output_snapshot else {}
     )
     languages = (
         _first_known(job.language_requirements, extracted.get("language_requirements")) or []

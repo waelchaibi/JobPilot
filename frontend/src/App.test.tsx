@@ -92,12 +92,148 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
+const searchRun = {
+  id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+  saved_search_id: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+  status: "succeeded",
+  stage: "completed",
+  trigger_type: "manual",
+  query: { role: "AI Engineer", locations: ["France", "Luxembourg"] },
+  progress: { stage: "completed" },
+  discovered_count: 3,
+  normalized_count: 2,
+  duplicate_count: 1,
+  analyzed_count: 2,
+  scored_count: 2,
+  result_count: 2,
+  error_code: null,
+  error_summary: null,
+  sources: [
+    {
+      id: "cccccccc-cccc-cccc-cccc-cccccccccccc",
+      source_id: "dddddddd-dddd-dddd-dddd-dddddddddddd",
+      status: "succeeded",
+      fetched_count: 3,
+      kept_count: 2,
+      attribution: "Fixture success",
+      error_code: null,
+      error_summary: null,
+    },
+  ],
+};
+
+function stubSearchApis(url: string, init?: RequestInit): Response | null {
+  if (url.includes("/api/v1/searches/notification-preferences")) {
+    return jsonResponse({
+      in_app_on_search_complete: true,
+      in_app_on_recurring_search: true,
+    });
+  }
+  if (url.endsWith("/api/v1/searches/saved")) {
+    return jsonResponse({
+      items: [
+        {
+          id: searchRun.saved_search_id,
+          name: "AI Engineer · France, Luxembourg",
+          query: searchRun.query,
+          cadence: "none",
+          enabled: true,
+          notify_in_app: true,
+          last_run_at: null,
+        },
+      ],
+      total: 1,
+    });
+  }
+  if (url.includes("/api/v1/searches?") || url.endsWith("/api/v1/searches")) {
+    if (init?.method === "POST") {
+      return jsonResponse(
+        {
+          run_id: searchRun.id,
+          status: "queued",
+          stage: "started",
+          saved_search_id: searchRun.saved_search_id,
+          task_id: "task-1",
+        },
+        202,
+      );
+    }
+    return jsonResponse({ items: [searchRun], total: 1, skip: 0, limit: 20 });
+  }
+  if (url.endsWith(`/api/v1/searches/${searchRun.id}`)) {
+    return jsonResponse(searchRun);
+  }
+  if (url.endsWith(`/api/v1/searches/${searchRun.id}/results`)) {
+    return jsonResponse({
+      items: [
+        {
+          job_id: job.id,
+          match_id: match.id,
+          rank: 1,
+          junior_priority: true,
+          overall_score: 82.5,
+          title: "Junior AI Engineer",
+          company_name: "Example Analytics",
+          location_text: "Paris, France",
+          country: "FR",
+          seniority: "junior",
+          work_arrangement: null,
+          canonical_url: "https://jobs.example.test/ai-engineer",
+          source_name: "Fixture success",
+          attribution: ["Fixture success"],
+          score_disclaimer: match.score_disclaimer,
+          score_is_hiring_probability: false,
+          strengths: ["Required skill Python is a exact match."],
+          gaps: [],
+          unknowns: ["Job salary is unknown."],
+          recommendation: "prioritize",
+        },
+      ],
+      total: 1,
+      run_id: searchRun.id,
+      score_disclaimer: match.score_disclaimer,
+      score_is_hiring_probability: false,
+    });
+  }
+  if (url.endsWith(`/api/v1/searches/${searchRun.id}/market-report`)) {
+    return jsonResponse({
+      id: "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
+      search_run_id: searchRun.id,
+      payload: {
+        coverage: { sources_queried: 1, sources_succeeded: 1, sources_failed: 0 },
+        observed: { result_count: 1 },
+        estimates: [{ label: "estimate", text: "No salaries were listed in this result set." }],
+        recommendations: ["Use match explanations to decide what to shortlist."],
+        recommendation_disclaimer:
+          "Recommendations are separate from observed listing data and are not hiring advice.",
+      },
+      created_at: "2026-12-23T08:00:00Z",
+    });
+  }
+  if (url.includes("/api/v1/searches/saved/")) {
+    return jsonResponse({
+      id: searchRun.saved_search_id,
+      name: "AI Engineer · France, Luxembourg",
+      query: searchRun.query,
+      cadence: "daily",
+      enabled: true,
+      notify_in_app: true,
+      last_run_at: null,
+    });
+  }
+  return null;
+}
+
 describe("Job explorer", () => {
   beforeEach(() => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
+        const searchResponse = stubSearchApis(url, init);
+        if (searchResponse) {
+          return searchResponse;
+        }
         if (url.endsWith("/api/v1/auth/status")) {
           return jsonResponse({ auth_required: false, authenticated: true, username: null });
         }
@@ -184,6 +320,10 @@ describe("Job explorer", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
+        const searchResponse = stubSearchApis(url, init);
+        if (searchResponse) {
+          return searchResponse;
+        }
         if (url.endsWith("/api/v1/auth/status")) {
           return jsonResponse({ auth_required: false, authenticated: true, username: null });
         }
@@ -236,8 +376,12 @@ describe("Ranked dashboard", () => {
     const user = userEvent.setup();
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
+        const searchResponse = stubSearchApis(url, init);
+        if (searchResponse) {
+          return searchResponse;
+        }
         if (url.endsWith("/api/v1/auth/status")) {
           return jsonResponse({ auth_required: false, authenticated: true, username: null });
         }
@@ -275,6 +419,7 @@ describe("Ranked dashboard", () => {
     );
 
     render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Ranked dashboard" }));
     expect(await screen.findByRole("heading", { name: "Ranked dashboard" })).toBeInTheDocument();
     expect(screen.getByTestId("score-disclaimer").textContent).toMatch(/not a probability/i);
     expect(screen.queryByText(/hiring probability/i)).not.toBeInTheDocument();
@@ -345,6 +490,10 @@ describe("Document review", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
+        const searchResponse = stubSearchApis(url, init);
+        if (searchResponse) {
+          return searchResponse;
+        }
         if (url.endsWith("/api/v1/auth/status")) {
           return jsonResponse({ auth_required: false, authenticated: true, username: null });
         }
@@ -463,6 +612,10 @@ describe("Application pipeline", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
+        const searchResponse = stubSearchApis(url, init);
+        if (searchResponse) {
+          return searchResponse;
+        }
         if (url.endsWith("/api/v1/auth/status")) {
           return jsonResponse({ auth_required: false, authenticated: true, username: null });
         }
@@ -560,8 +713,12 @@ describe("Weekly report", () => {
     const user = userEvent.setup();
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
+        const searchResponse = stubSearchApis(url, init);
+        if (searchResponse) {
+          return searchResponse;
+        }
         if (url.endsWith("/api/v1/auth/status")) {
           return jsonResponse({ auth_required: false, authenticated: true, username: null });
         }
@@ -645,6 +802,10 @@ describe("Sign-in", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
+        const searchResponse = stubSearchApis(url, init);
+        if (searchResponse) {
+          return searchResponse;
+        }
         if (url.endsWith("/api/v1/auth/status")) {
           return jsonResponse({
             auth_required: true,
@@ -682,13 +843,136 @@ describe("Sign-in", () => {
 
     render(<App />);
     expect(await screen.findByRole("heading", { name: "Sign in to JobPilot" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Ranked dashboard" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Search" })).not.toBeInTheDocument();
 
     await user.type(screen.getByLabelText("Username"), "owner");
     await user.type(screen.getByLabelText("Password"), "correct-horse");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
-    expect(await screen.findByRole("heading", { name: "Ranked dashboard" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Search" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
+  });
+});
+
+describe("Search", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("runs one search and shows ranked results, a match explanation, and a market report", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const searchResponse = stubSearchApis(url, init);
+        if (searchResponse) {
+          return searchResponse;
+        }
+        if (url.endsWith("/api/v1/auth/status")) {
+          return jsonResponse({ auth_required: false, authenticated: true, username: null });
+        }
+        if (url.endsWith(`/api/v1/matches/${match.id}`)) {
+          return jsonResponse(match);
+        }
+        return jsonResponse({ detail: { message: `Unhandled ${url}` } }, 500);
+      }),
+    );
+
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Search" })).toBeInTheDocument();
+    const searchButtons = screen.getAllByRole("button", { name: "Search" });
+    await user.click(searchButtons[searchButtons.length - 1]);
+    expect((await screen.findAllByText("Junior AI Engineer")).length).toBeGreaterThan(0);
+    expect(await screen.findByText("Required skill Python is a exact match.")).toBeInTheDocument();
+    expect(screen.getByTestId("market-report")).toBeInTheDocument();
+    expect(screen.getByText(/Sources queried 1/)).toBeInTheDocument();
+    expect(screen.getByText("estimate: No salaries were listed in this result set.")).toBeInTheDocument();
+    expect(screen.getByTestId("search-score-disclaimer").textContent).toMatch(/not a probability/i);
+  });
+});
+
+describe("Profile", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps extracted CV facts unverified until the candidate confirms them", async () => {
+    const user = userEvent.setup();
+    let verified = false;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const searchResponse = stubSearchApis(url, init);
+        if (searchResponse) {
+          return searchResponse;
+        }
+        if (url.endsWith("/api/v1/auth/status")) {
+          return jsonResponse({ auth_required: false, authenticated: true, username: null });
+        }
+        if (url.endsWith("/api/v1/profile") && (!init?.method || init.method === "GET")) {
+          return jsonResponse({
+            id: "44444444-4444-4444-4444-444444444444",
+            full_name: verified ? "Alex Candidate" : null,
+            email: null,
+            phone: null,
+            location: verified ? "Paris" : null,
+            professional_summary: null,
+            preferences: {
+              target_roles: [],
+              target_countries: [],
+              contract_types: [],
+              work_arrangements: [],
+              seniority_levels: [],
+              languages: [],
+            },
+            skills: verified ? [{ id: "55555555-5555-5555-5555-555555555555", name: "Python" }] : [],
+          });
+        }
+        if (url.endsWith("/api/v1/documents/upload") && init?.method === "POST") {
+          return jsonResponse({
+            id: "77777777-7777-7777-7777-777777777777",
+            document_type: "base_cv",
+          });
+        }
+        if (url.endsWith("/api/v1/profile/cv/77777777-7777-7777-7777-777777777777/extract")) {
+          return jsonResponse({
+            id: "88888888-8888-8888-8888-888888888888",
+            document_id: "77777777-7777-7777-7777-777777777777",
+            status: "succeeded",
+            extracted_facts: { full_name: "Alex Candidate", location: "Paris", skills: ["Python"] },
+            verified: false,
+            authoritative: false,
+            error_summary: null,
+          });
+        }
+        if (url.endsWith("/api/v1/profile/cv/extractions/88888888-8888-8888-8888-888888888888/verify")) {
+          verified = true;
+          return jsonResponse({
+            id: "88888888-8888-8888-8888-888888888888",
+            document_id: "77777777-7777-7777-7777-777777777777",
+            status: "succeeded",
+            extracted_facts: { full_name: "Alex Candidate", location: "Paris", skills: ["Python"] },
+            verified: true,
+            authoritative: true,
+            error_summary: null,
+          });
+        }
+        return jsonResponse({ detail: { message: `Unhandled ${url}` } }, 500);
+      }),
+    );
+
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Profile" }));
+    expect(await screen.findByRole("heading", { name: "Profile" })).toBeInTheDocument();
+    const file = new File(["Name: Alex Candidate\nLocation: Paris\nSkills: Python"], "cv.txt", {
+      type: "text/plain",
+    });
+    await user.upload(screen.getByLabelText("Master CV file"), file);
+    await user.click(screen.getByRole("button", { name: "Upload and extract" }));
+    expect(await screen.findByText(/Authoritative: no/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Verify extracted facts" }));
+    expect(await screen.findByText(/Authoritative: yes/)).toBeInTheDocument();
   });
 });

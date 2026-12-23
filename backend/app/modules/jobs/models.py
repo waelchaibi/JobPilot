@@ -36,6 +36,7 @@ class Job(Base):
         Index("ix_jobs_status", "status"),
         Index("ix_jobs_description_hash", "description_hash"),
         Index("ix_jobs_source_id", "source_id"),
+        Index("ix_jobs_fingerprint", "fingerprint"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -66,6 +67,7 @@ class Job(Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
     source_metadata: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    fingerprint: Mapped[str | None] = mapped_column(String(64), nullable=True)
     status: Mapped[str] = mapped_column(String(50), nullable=False, default="new")
     dismiss_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
@@ -78,6 +80,37 @@ class Job(Base):
     source: Mapped[JobSource | None] = relationship(back_populates="jobs")
     requirements: Mapped[list["JobRequirement"]] = relationship(back_populates="job")
     extraction_runs: Mapped[list["ExtractionRun"]] = relationship(back_populates="job")
+    provenance: Mapped[list["JobProvenance"]] = relationship(
+        back_populates="job", cascade="all, delete-orphan"
+    )
+
+
+class JobProvenance(Base):
+    __tablename__ = "job_provenance"
+    __table_args__ = (
+        UniqueConstraint("source_id", "external_id", name="uq_job_provenance_source_external_id"),
+        Index("ix_job_provenance_job_id", "job_id"),
+        Index("ix_job_provenance_canonical_url", "canonical_url"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    job_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False
+    )
+    source_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("job_sources.id", ondelete="SET NULL"), nullable=True
+    )
+    external_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    canonical_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    attribution: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    fetched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    extra_metadata: Mapped[dict] = mapped_column("metadata", JSONB, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    job: Mapped[Job] = relationship(back_populates="provenance")
 
 
 class ExtractionRun(Base):

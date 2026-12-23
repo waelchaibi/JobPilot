@@ -185,6 +185,40 @@ def _interview_from_context(context: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _cv_from_text(text: str) -> dict[str, Any]:
+    facts: dict[str, Any] = {
+        "full_name": None,
+        "location": None,
+        "professional_summary": None,
+        "skills": [],
+        "experience": [],
+        "education": [],
+        "languages": [],
+    }
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        lower = line.lower()
+        if lower.startswith("name:"):
+            facts["full_name"] = line.split(":", 1)[1].strip() or None
+        elif lower.startswith("location:"):
+            facts["location"] = line.split(":", 1)[1].strip() or None
+        elif lower.startswith("summary:"):
+            facts["professional_summary"] = line.split(":", 1)[1].strip() or None
+        elif lower.startswith("skills:"):
+            facts["skills"] = [
+                item.strip() for item in line.split(":", 1)[1].split(",") if item.strip()
+            ]
+        elif lower.startswith("languages:"):
+            facts["languages"] = [
+                item.strip() for item in line.split(":", 1)[1].split(",") if item.strip()
+            ]
+        elif lower.startswith("experience:"):
+            facts["experience"].append({"description": line.split(":", 1)[1].strip()})
+        elif lower.startswith("education:"):
+            facts["education"].append({"description": line.split(":", 1)[1].strip()})
+    return facts
+
+
 class FixtureProvider:
     """Deterministic local provider used by tests, CI, and development without an API key."""
 
@@ -197,6 +231,14 @@ class FixtureProvider:
         ):
             return StructuredGeneration(
                 data=_draft_from_context(request.context),
+                raw_text="",
+                model_name="fixture",
+                model_version="1",
+                usage=ProviderUsage(),
+            )
+        if request.purpose == "extract_cv_facts" or request.schema.__name__ == "CvExtractionResult":
+            return StructuredGeneration(
+                data=_cv_from_text(request.untrusted_text),
                 raw_text="",
                 model_name="fixture",
                 model_version="1",

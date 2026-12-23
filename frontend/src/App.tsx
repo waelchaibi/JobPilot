@@ -4,15 +4,17 @@ import { getAuthStatus, logout } from "./api/client";
 import { ApplicationPipeline } from "./pages/ApplicationPipeline";
 import { DocumentReview } from "./pages/DocumentReview";
 import { JobExplorer } from "./pages/JobExplorer";
+import { ProfilePage } from "./pages/ProfilePage";
 import { RankedDashboard } from "./pages/RankedDashboard";
+import { SearchPage } from "./pages/SearchPage";
 import { SignIn } from "./pages/SignIn";
 import { WeeklyReport } from "./pages/WeeklyReport";
 import type { AuthStatus } from "./types/auth";
 
-type View = "dashboard" | "explorer" | "review" | "applications" | "weekly";
+type View = "search" | "dashboard" | "explorer" | "review" | "applications" | "weekly" | "profile";
 
 export default function App() {
-  const [view, setView] = useState<View>("dashboard");
+  const [view, setView] = useState<View>("search");
   const [auth, setAuth] = useState<AuthStatus | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -53,6 +55,15 @@ export default function App() {
     <div>
       <nav className="border-b border-slate-200 bg-white px-4 py-3">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2">
+          <button
+            type="button"
+            className={`rounded-full px-4 py-2 text-sm ${
+              view === "search" ? "bg-slate-900 text-white" : "bg-slate-100"
+            }`}
+            onClick={() => setView("search")}
+          >
+            Search
+          </button>
           <button
             type="button"
             className={`rounded-full px-4 py-2 text-sm ${
@@ -98,6 +109,15 @@ export default function App() {
           >
             Weekly report
           </button>
+          <button
+            type="button"
+            className={`rounded-full px-4 py-2 text-sm ${
+              view === "profile" ? "bg-slate-900 text-white" : "bg-slate-100"
+            }`}
+            onClick={() => setView("profile")}
+          >
+            Profile
+          </button>
           {auth.auth_required ? (
             <button
               type="button"
@@ -111,11 +131,13 @@ export default function App() {
           ) : null}
         </div>
       </nav>
+      {view === "search" ? <SearchPage /> : null}
       {view === "dashboard" ? <RankedDashboard /> : null}
       {view === "explorer" ? <JobExplorer /> : null}
       {view === "review" ? <DocumentReview /> : null}
       {view === "applications" ? <ApplicationPipeline /> : null}
       {view === "weekly" ? <WeeklyReport /> : null}
+      {view === "profile" ? <ProfilePage /> : null}
     </div>
   );
 }

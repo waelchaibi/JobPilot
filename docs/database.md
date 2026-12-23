@@ -391,3 +391,16 @@ Recommended:
 - Back up the database and test restoration.
 
 Sprint 8 stores backups outside Git on the `backups_data` volume. Each backup contains `database.dump`, `documents.tar.gz` and `SHA256SUMS`. `infrastructure/scripts/restore.sh` restores both the database and private documents. Retention defaults to 14 days.
+
+## 6. Job Intelligence Engine
+
+Migration `0008_job_intelligence_engine` adds:
+
+- `jobs.fingerprint` for conservative cross-source matching.
+- `job_provenance` so a unified job can keep every source URL, external id, attribution, and fetch timestamp.
+- `saved_searches`, `search_runs`, `search_run_sources`, and `search_run_jobs`.
+- `market_reports` with one payload per search run.
+- `cv_extraction_runs` for unverified master CV facts.
+- `notification_preferences` for in-app search notifications.
+
+A search run records discovered, normalized, duplicate, analyzed, scored, and result counts. Source rows record success, failure, unavailability, and attribution.

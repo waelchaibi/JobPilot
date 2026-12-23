@@ -130,9 +130,7 @@ def test_generation_versions_drafts_flags_claims_and_does_not_submit(client) -> 
     cover = next(item for item in generated if item["document_type"] == "cover_letter")
     detail = client.get(f"/api/v1/documents/{cover['id']}").json()
     statuses = {claim["claim_text"]: claim["validation_status"] for claim in detail["claims"]}
-    assert any(
-        "Python" in text and status == "supported" for text, status in statuses.items()
-    )
+    assert any("Python" in text and status == "supported" for text, status in statuses.items())
     assert any(
         "Kubernetes" in text and status == "unsupported" for text, status in statuses.items()
     )
@@ -159,9 +157,7 @@ def test_generation_versions_drafts_flags_claims_and_does_not_submit(client) -> 
 
     second = client.post("/api/v1/documents/generate", json={"job_id": job["id"]})
     assert second.status_code == 202
-    second_run = client.get(
-        f"/api/v1/documents/generation-runs/{second.json()['run_id']}"
-    ).json()
+    second_run = client.get(f"/api/v1/documents/generation-runs/{second.json()['run_id']}").json()
     assert second_run["status"] == "succeeded"
     refreshed = client.get(f"/api/v1/documents?job_id={job['id']}").json()["items"]
     covers = [

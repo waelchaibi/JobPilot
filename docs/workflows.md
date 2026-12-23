@@ -23,7 +23,23 @@ JobPilot is autonomous for research and preparation, but approval-gated for exte
 - Accept or reject an offer.
 - Make any binding commitment.
 
-## 2. Job processing workflow
+## 2. One-click search workflow
+
+The candidate enters a role and one or more geographical areas, then starts one Search action. Optional filters cover experience, contract, salary, work arrangement, keywords, company preferences, publication date, radius, and exclusions. Junior, graduate, entry-level, and 0–2 years listings are ranked first without being treated as a higher compatibility score.
+
+The worker queries every enabled permitted source, records independent success or failure, normalizes listings, removes conservative duplicates, extracts unknown-safe structured fields, scores against the candidate profile, and writes a market report. Manual search remains available after saved daily or weekly searches are enabled. If a source was fetched successfully inside its configured `min_interval_seconds`, the search reuses those stored listings instead of calling the source again.
+
+```mermaid
+flowchart TD
+    A[Search role and locations] --> B[Query enabled sources]
+    B --> C[Normalize listings]
+    C --> D[Remove duplicates and keep provenance]
+    D --> E[Extract structured fields]
+    E --> F[Score against profile]
+    F --> G[Rank and write market report]
+```
+
+## 3. Job processing workflow
 
 ```mermaid
 flowchart TD

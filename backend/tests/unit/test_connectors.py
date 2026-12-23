@@ -30,6 +30,10 @@ JOBICY_JOB = {
 def test_registry_includes_permitted_and_fixture_connectors() -> None:
     keys = list_connector_keys()
     assert "jobicy" in keys
+    assert "arbeitnow" in keys
+    assert "himalayas" in keys
+    assert "remotive" in keys
+    assert "remoteok" in keys
     assert "fixture_success" in keys
     assert "fixture_failure" in keys
     assert get_connector("missing") is None
@@ -43,7 +47,7 @@ def test_map_jobicy_job_preserves_original_description_and_attribution() -> None
     assert listing.country == "FR"
     assert listing.work_arrangement == "remote"
     assert listing.contract_type is None
-    assert listing.seniority is None
+    assert listing.seniority == "Senior"
     assert listing.salary_min == 127000
     assert listing.metadata["attribution"] == "Jobicy"
     assert listing.metadata["permitted_method"] == "official_api"

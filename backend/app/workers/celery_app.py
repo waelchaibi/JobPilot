@@ -45,6 +45,10 @@ celery_app.conf.update(
                 minute=settings.weekly_report_cron_minute,
             ),
         },
+        "run-saved-searches": {
+            "task": "app.workers.tasks.run_saved_searches",
+            "schedule": crontab(minute=settings.saved_search_cron_minute),
+        },
     },
     imports=("app.workers.tasks",),
 )

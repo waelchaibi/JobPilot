@@ -1,0 +1,171 @@
+from datetime import UTC, datetime
+from types import SimpleNamespace
+from uuid import uuid4
+
+from app.modules.search.filters import job_matches_query, role_matches_text
+from app.modules.search.locations import infer_country, location_matches
+from app.modules.search.normalize import (
+    description_similarity,
+    listing_fingerprint,
+    normalize_listing,
+    plain_text,
+)
+from app.modules.search.ranking import junior_priority, sort_key
+from app.modules.sources.connectors.fixture import FixtureSuccessConnector
+from app.modules.sources.protocol import NormalizedJobListing
+
+
+def _job(**overrides):
+    values = {
+        "id": uuid4(),
+        "title": "Junior AI Engineer",
+        "company_name": "Example",
+        "location_text": "Paris, France",
+        "country": "FR",
+        "work_arrangement": "hybrid",
+        "contract_type": "cdi",
+        "seniority": "junior",
+        "salary_max": 45000,
+        "published_at": datetime.now(UTC),
+        "original_description": "Python required. Junior AI Engineer in Paris.",
+    }
+    values.update(overrides)
+    return SimpleNamespace(**values)
+
+
+def test_role_match_does_not_treat_ai_as_a_substring() -> None:
+    assert role_matches_text("Junior AI Engineer in Paris", "AI Engineer")
+    assert role_matches_text("Machine learning engineer", "AI Engineer")
+    assert not role_matches_text("Email marketing manager", "AI Engineer")
+    assert not role_matches_text("Junior Data Engineer", "AI Engineer")
+
+
+def test_search_filters_keep_unknown_values_and_honor_exclusions() -> None:
+    query = {
+        "role": "AI Engineer",
+        "locations": ["France", "Luxembourg"],
+        "keywords": ["Python"],
+        "exclusions": ["internship"],
+        "work_arrangements": ["hybrid"],
+        "contract_types": ["cdi"],
+        "salary_min": 40000,
+        "experience_levels": ["Junior", "Graduate"],
+    }
+    assert job_matches_query(_job(), query)
+    assert job_matches_query(_job(seniority=None, work_arrangement=None, contract_type=None), query)
+    assert job_matches_query(_job(title="Senior AI Engineer", seniority="senior"), query)
+    assert not job_matches_query(_job(original_description="Python internship for students"), query)
+    assert not job_matches_query(
+        _job(title="Office manager", original_description="Reception"), query
+    )
+    assert not job_matches_query(
+        _job(
+            title="Software Engineer Fullstack",
+            original_description="The team builds AI products and needs an engineer in Paris.",
+        ),
+        query,
+    )
+
+
+def test_junior_priority_changes_order_without_changing_scores() -> None:
+    junior = _job(title="Junior AI Engineer", seniority="junior")
+    senior = _job(title="Senior AI Engineer", seniority="senior")
+    query = {"experience_levels": ["Junior"], "prioritize_junior": True}
+    assert junior_priority(junior, query) is True
+    assert junior_priority(senior, query) is False
+    ranked = sorted(
+        [(junior, 70.0), (senior, 90.0)],
+        key=lambda item: sort_key(item[0], item[1], query),
+    )
+    assert ranked[0][0] is junior
+    assert ranked[0][1] == 70.0
+    assert ranked[1][1] == 90.0
+
+
+def test_location_matching_accepts_countries_cities_and_remote_europe() -> None:
+    assert infer_country("Paris, France") == "FR"
+    assert infer_country("Luxembourg") == "LU"
+    assert location_matches(
+        requested=["France", "Luxembourg"],
+        location_text="Paris",
+        country="FR",
+    )
+    assert location_matches(
+        requested=["France"],
+        location_text="Europe",
+        country=None,
+        work_arrangement="remote",
+    )
+    assert not location_matches(
+        requested=["Luxembourg"],
+        location_text="Berlin, Germany",
+        country="DE",
+    )
+
+
+def test_normalization_and_fingerprint_do_not_invent_fields() -> None:
+    listing = NormalizedJobListing(
+        source_name="fixture_success",
+        external_id="1",
+        url="https://jobs.example.test/1",
+        title="  Junior AI Engineer  ",
+        company_name="Fixture Intelligence",
+        location_text="Paris, France",
+        description="<p>Python required.</p>",
+        fetched_at=datetime.now(UTC),
+    )
+    assert listing_fingerprint(listing)
+    assert "Python required." in plain_text(listing.description)
+    similar = description_similarity(
+        "Python required for this role", "Python required for this role"
+    )
+    assert similar == 1
+    assert listing.salary_min is None
+
+
+def test_normalize_clips_fields_to_column_limits() -> None:
+    listing = NormalizedJobListing(
+        source_name="himalayas",
+        external_id="x" * 300,
+        url="https://jobs.example.test/" + ("a" * 2100),
+        title="t" * 600,
+        company_name="c" * 300,
+        location_text=", ".join(f"Country {index}" for index in range(40)),
+        country="FRA",
+        seniority="s" * 80,
+        contract_type="k" * 80,
+        description="Python required.",
+        fetched_at=datetime.now(UTC),
+    )
+    normalized = normalize_listing(listing)
+    assert normalized.external_id is not None and len(normalized.external_id) == 255
+    assert normalized.url is not None and len(normalized.url) == 2048
+    assert normalized.title is not None and len(normalized.title) == 500
+    assert normalized.company_name is not None and len(normalized.company_name) == 255
+    assert normalized.location_text is not None and len(normalized.location_text) <= 255
+    assert normalized.seniority is not None and len(normalized.seniority) == 50
+    assert normalized.contract_type is not None and len(normalized.contract_type) == 50
+    assert normalized.country == "FRA"
+    assert normalized.salary_min is None
+    multi = normalize_listing(
+        NormalizedJobListing(
+            source_name="himalayas",
+            external_id="multi",
+            url="https://jobs.example.test/multi",
+            title="AI Engineer",
+            location_text="France, Luxembourg, Germany",
+            description="Python required.",
+            fetched_at=datetime.now(UTC),
+        )
+    )
+    assert multi.country is None
+
+
+def test_fixture_search_listings_include_a_duplicate_only_when_searching() -> None:
+    connector = FixtureSuccessConnector()
+    default = connector.fetch_jobs({})
+    searched = connector.fetch_jobs({"search": {"role": "AI Engineer"}})
+    assert len(default.listings) == 2
+    assert len(searched.listings) == 5
+    titles = [item.title for item in searched.listings]
+    assert titles.count("Junior AI Engineer") == 2

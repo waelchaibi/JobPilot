@@ -205,7 +205,9 @@ def discover_enabled_sources(
     try:
         ensure_default_sources(db)
         sources = list(
-            db.scalars(select(JobSource).where(JobSource.enabled.is_(True)).order_by(JobSource.name))
+            db.scalars(
+                select(JobSource).where(JobSource.enabled.is_(True)).order_by(JobSource.name)
+            )
         )
         queued: list[UUID] = []
         now = _now()

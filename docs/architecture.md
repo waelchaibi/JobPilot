@@ -30,7 +30,7 @@ flowchart TD
 
 - **Frontend:** dashboards, job exploration, profile editing, document review, application pipeline, agent-run history, settings.
 - **FastAPI:** REST API, validation, authorization for the single-user deployment, domain-service entry points.
-- **Domain modules:** profile, jobs, sources, matching, applications, documents, notifications, analytics.
+- **Domain modules:** profile, jobs, sources, matching, search, applications, documents, notifications, analytics.
 - **PostgreSQL:** canonical persistent data.
 - **pgvector:** semantic embeddings linked to source records.
 - **Redis:** Celery broker and optional result backend; do not use it as the system of record.
@@ -69,6 +69,9 @@ Owns normalized job listings, original source content, source metadata, job stat
 
 ### `sources`
 Owns connector interfaces, source registry, source-specific parsing and ingestion. Connectors must return normalized input objects and must not write arbitrary database records directly.
+
+### `search`
+Owns one-click searches, saved searches, search-run progress, cross-source provenance, ranking after matching, and market reports. Search queries enabled connectors concurrently, isolates source failures, and does not treat mock listings as real vacancies.
 
 ### `matching`
 Owns deterministic scoring, semantic similarity, match explanations, score configuration and match history. Matching must not be presented as a probability of hiring.

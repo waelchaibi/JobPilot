@@ -155,6 +155,21 @@ Sprint 8 implementation notes:
 - Backups and restore cover PostgreSQL and private document storage.
 - Let's Encrypt or another public CA is optional and needs a public DNS name. Until then the proxy uses generated certificates.
 
+## Job Intelligence Engine
+
+Deliverables:
+- One Search action with role, locations, and optional filters.
+- Concurrent permitted-source discovery with independent errors.
+- Cross-source deduplication with provenance.
+- Structured extraction, deterministic matching, ranked results, and match explanations.
+- Market intelligence report with coverage counts.
+- Saved and recurring searches, notification preferences, and master CV verification.
+
+Acceptance:
+- A search for a role and locations returns real discovered listings from enabled permitted sources.
+- Duplicates are consolidated without merging different vacancies.
+- Scores stay explainable and are not hiring probabilities.
+
 ## Definition of done for every feature
 
 - Code is in the correct domain module.

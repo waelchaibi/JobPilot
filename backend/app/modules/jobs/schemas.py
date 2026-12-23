@@ -204,4 +204,3 @@ class ExtractionRunRead(ORMModel):
 class ExtractionRunCollection(BaseModel):
     items: list[ExtractionRunRead]
     total: int
-

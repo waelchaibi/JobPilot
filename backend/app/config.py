@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     weekly_report_cron_minute: int = 41
     document_storage_dir: str = "data/documents"
     document_max_bytes: int = 5_242_880
+    search_source_concurrency: int = 4
+    search_max_jobs_to_analyze: int = 80
+    saved_search_cron_minute: int = 11
     auth_enabled: bool = False
     auth_username: str = "owner"
     auth_password: str | None = None

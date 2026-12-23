@@ -36,7 +36,6 @@ def get_dashboard_activity(
     limit: int = Query(default=20, ge=1, le=100), db: Session = Depends(get_db)
 ) -> DashboardActivity:
     items = [
-        DashboardActivityItem.model_validate(item)
-        for item in service.dashboard_activity(db, limit)
+        DashboardActivityItem.model_validate(item) for item in service.dashboard_activity(db, limit)
     ]
     return DashboardActivity(items=items)

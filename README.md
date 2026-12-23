@@ -140,7 +140,7 @@ cp .env.example .env
 docker compose up --build
 ```
 
-The API container applies Alembic migrations on startup, then serves on `http://127.0.0.1:8000`. Redis, the Celery worker and the scheduler start with the stack. The ranked dashboard, job explorer, document review, application pipeline, and weekly report UI are served on `http://127.0.0.1:5173`. Scheduled discovery runs daily at 06:17 UTC. Follow-up reminders are evaluated daily at 07:23 UTC. The weekly report is generated on Mondays at 07:41 UTC. Uploaded and generated documents are stored privately under `data/documents` and are not committed.
+The API container applies Alembic migrations on startup, then serves on `http://127.0.0.1:8000`. Redis, the Celery worker and the scheduler start with the stack. The search page, profile, ranked dashboard, job explorer, document review, application pipeline, and weekly report UI are served on `http://127.0.0.1:5173`. Scheduled discovery runs daily at 06:17 UTC. Follow-up reminders are evaluated daily at 07:23 UTC. The weekly report is generated on Mondays at 07:41 UTC. Saved daily or weekly searches are checked hourly. Uploaded and generated documents are stored privately under `data/documents` and are not committed.
 
 - Liveness: `GET /api/v1/health`
 - Readiness: `GET /api/v1/ready`
@@ -152,6 +152,8 @@ The API container applies Alembic migrations on startup, then serves on `http://
 - Ranked matches: `GET /api/v1/matches`
 - Recalculate matches: `POST /api/v1/matches/recalculate`
 - Scoring weights: `GET /api/v1/matches/settings`
+- Start a search: `POST /api/v1/searches`
+- Search history: `GET /api/v1/searches`
 - Job sources: `GET /api/v1/sources`
 - Queue discovery: `POST /api/v1/sources/discover`
 - Source fetch runs: `GET /api/v1/sources/fetch-runs`
@@ -166,7 +168,9 @@ Generated CVs and cover letters remain drafts until the candidate reviews and ap
 
 Applications start from a shortlisted job. Pipeline status changes are validated, timeline events are recorded by the candidate, and follow-up reminders stay in-app. Interview preparation packs never claim to know the interviewer's actual questions. JobPilot does not submit applications or send recruiter messages.
 
-The first automated source is Jobicy's official public Jobs API. JobPilot stores the original listing, Jobicy URL and attribution. Fixture connectors stay disabled unless enabled for isolation testing.
+Permitted automated sources currently include Jobicy, Arbeitnow, Himalayas, Remotive, and Remote OK official public APIs. JobPilot stores the original listing, source URL and attribution. Fixture connectors stay disabled unless enabled for isolation testing. Indeed, LinkedIn, and Welcome to the Jungle are not scraped.
+
+One Search action takes a role and geographical area, queries enabled sources, removes duplicates, analyzes and ranks listings against the candidate profile, and writes a market report. Junior listings rank first. Match scores are not hiring probabilities.
 
 A match score is a prioritization aid. It is not a probability of interview, hiring, or success. Scoring version 1.0 is deterministic: the same profile, job and scoring version reproduce the same score. Unknown salary, seniority, language or skill data stays unknown and is not treated as a negative fact.
 

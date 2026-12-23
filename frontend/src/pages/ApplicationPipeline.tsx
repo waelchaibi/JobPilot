@@ -107,6 +107,9 @@ export function ApplicationPipeline() {
     } catch {
       setPrep(null);
     }
+    window.setTimeout(() => {
+      document.getElementById("event-timeline")?.scrollIntoView({ block: "nearest" });
+    }, 0);
   }
 
   useEffect(() => {
@@ -317,6 +320,18 @@ export function ApplicationPipeline() {
                 </p>
                 <p className="mt-2 text-sm text-slate-600">{selected.pipeline_disclaimer}</p>
               </header>
+              <div id="event-timeline">
+                <h3 className="font-medium">Event timeline</h3>
+                <ol className="mt-3 space-y-3">
+                  {events.map((item) => (
+                    <li key={item.id} className="rounded-lg bg-slate-50 p-3 text-sm">
+                      <div className="font-medium">{item.event_type}</div>
+                      <div>{item.description}</div>
+                      <div className="text-slate-500">{item.event_at}</div>
+                    </li>
+                  ))}
+                </ol>
+              </div>
               <form className="grid gap-3 md:grid-cols-2" onSubmit={handleStatus}>
                 <label className="text-sm">
                   Next status
@@ -410,18 +425,6 @@ export function ApplicationPipeline() {
               >
                 Prepare interview pack
               </button>
-            </article>
-            <article className="rounded-xl bg-white p-5 shadow-sm">
-              <h3 className="font-medium">Event timeline</h3>
-              <ol className="mt-3 space-y-3">
-                {events.map((item) => (
-                  <li key={item.id} className="rounded-lg bg-slate-50 p-3 text-sm">
-                    <div className="font-medium">{item.event_type}</div>
-                    <div>{item.description}</div>
-                    <div className="text-slate-500">{item.event_at}</div>
-                  </li>
-                ))}
-              </ol>
             </article>
             {prep?.output_pack ? (
               <article className="space-y-3 rounded-xl bg-white p-5 shadow-sm">

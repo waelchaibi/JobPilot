@@ -219,6 +219,13 @@ Sprint 4 implementation notes:
 - `overall_score` is nullable when no dimension can be scored from known data.
 - Embedding tables are not created in this sprint. No pgvector dimension is hardcoded.
 
+Sprint 5 implementation notes:
+- Migration `0005_source_fetch_runs` creates `source_fetch_runs` and adds `job_sources.last_success_at`.
+- Each connector fetch writes one run with status, trigger type, Celery task id, counts, and a safe error summary.
+- `last_success_at` is updated only after a successful fetch.
+- Connector configuration stores non-secret settings such as connector key, geos and page limits. Secrets stay in environment variables.
+- Duplicate discovery updates `last_seen_at` and does not replace `original_description`.
+
 #### `candidate_embeddings`
 - `id`
 - `candidate_id`

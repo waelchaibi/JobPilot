@@ -92,6 +92,8 @@ Sprint 3 implements the provider abstraction, versioned extraction prompts, the 
 
 Sprint 4 implements deterministic matching in `modules/matching`. Scoring version 1.0 uses documented synonym and related-skill tables rather than embeddings. Semantic matching with pgvector stays pending until an embedding model is selected.
 
+Sprint 5 implements Celery workers, Redis, scheduled discovery, the connector registry, and source fetch monitoring. LangGraph workflows remain pending.
+
 ### `workers`
 Owns Celery configuration, task definitions, schedules, retries and task routing.
 
@@ -141,7 +143,7 @@ class JobSource:
         ...
 ```
 
-The actual implementation should use typed protocols/abstract classes and explicit Pydantic schemas.
+Sprint 5 implements a typed connector protocol, a registry, the Jobicy official Jobs API connector, fixture connectors used to prove isolation, idempotent ingestion, and source fetch run monitoring.
 
 Connector rules:
 - Use official APIs, permitted feeds, authorized integrations, email alerts, or manual imports.
@@ -164,7 +166,7 @@ The target local stack is:
 - `postgres`
 - `redis`
 
-Sprint 4 Compose still starts only the services this sprint needs: `frontend`, `api` and `postgres`. Redis, Celery workers and the scheduler remain pending. Extraction and match recalculation run in the API process and are tracked with persisted run records.
+Sprint 5 Compose starts `frontend`, `api`, `postgres`, `redis`, `worker` and `scheduler`. Extraction, match recalculation and source discovery run on Celery workers and are tracked with persisted run records. Redis is the broker only; PostgreSQL remains the system of record.
 
 The developer may run frontend/backend processes outside Docker during active development if that improves iteration, but the documented Compose setup must remain functional.
 

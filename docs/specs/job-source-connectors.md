@@ -57,8 +57,10 @@ Do not merge solely on similar job titles.
 
 1. Manual pasted-text import. Implemented in Sprint 2.
 2. Manual URL import, subject to permitted retrieval. Implemented in Sprint 2. Fetches are limited to public http/https hosts, with size and timeout limits. If retrieval is not possible, the candidate pastes the original text.
-3. One source with a documented permitted API/feed/alert method.
+3. One source with a documented permitted API/feed/alert method. Implemented in Sprint 5 with the Jobicy official Jobs API (`GET https://jobicy.com/api/jobs`). Jobicy documents this public API for internal dashboards and personal discovery tools, allows storing listings, and requires attribution plus the original Jobicy URL. The connector uses that API only. It does not scrape Jobicy HTML pages.
 4. Additional sources only after validating access method and reliability.
+
+Sprint 5 also registers fixture connectors that stay disabled unless explicitly enabled. `fixture_failure` exists so connector isolation can be proven.
 
 ## Operational requirements
 

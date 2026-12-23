@@ -115,7 +115,25 @@ A score is a prioritization aid. Responses include `score_disclaimer` and `score
 
 Scoring version `1.0` is deterministic. The same profile snapshot, job snapshot, weights and scoring version reproduce the same score. Embeddings are not used until an embedding model is selected.
 
-## 5. Applications
+## 5. Sources and discovery
+
+Implemented in Sprint 5. All routes below are under `/api/v1`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/sources` | List job sources |
+| GET | `/sources/{source_id}` | Get one source |
+| PATCH | `/sources/{source_id}` | Enable, disable or update non-secret configuration |
+| POST | `/sources/discover` | Queue discovery for enabled connectors |
+| GET | `/sources/fetch-runs` | List source fetch runs |
+| GET | `/sources/fetch-runs/{run_id}` | Get one source fetch run |
+| GET | `/sources/{source_id}/fetch-runs` | List fetch runs for one source |
+
+`POST /sources/discover` returns HTTP 202 with `status`, `trigger_type`, `task_id` and `source_ids`. Discovery is long-running work. Poll fetch runs until each `status` is `succeeded`, `failed` or `skipped`. A scheduled run uses the same discovery task with `trigger_type` `scheduled`.
+
+Fetch run responses include `fetched_count`, `created_count`, `updated_count`, `skipped_count`, `error_code` and `error_summary`. One failed connector does not stop the others. Re-running discovery is idempotent: existing jobs keep their original description and only `last_seen_at` is updated.
+
+## 6. Applications
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -129,7 +147,7 @@ Scoring version `1.0` is deterministic. The same profile snapshot, job snapshot,
 
 Application status changes must be validated by the domain service. Do not permit arbitrary status strings.
 
-## 6. Documents
+## 7. Documents
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -143,7 +161,7 @@ Application status changes must be validated by the domain service. Do not permi
 
 Generated content must be a draft until explicitly reviewed and approved.
 
-## 7. Agents and background runs
+## 8. Agents and background runs
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -165,7 +183,7 @@ Example trigger:
 
 The server must validate workflow names and parameters against an allowlist.
 
-## 8. Notifications and dashboard
+## 9. Notifications and dashboard
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -175,13 +193,13 @@ The server must validate workflow names and parameters against an allowlist.
 | GET | `/dashboard/activity` | Recent activity |
 | GET | `/analytics/weekly` | Weekly summary |
 
-## 9. Health and readiness
+## 10. Health and readiness
 
 All routes, including health and readiness, live under `/api/v1`.
 
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/api/v1/health` | Process liveness |
-| GET | `/api/v1/ready` | Database and required dependency readiness |
+| GET | `/api/v1/ready` | Database, pgvector, and Redis readiness |
 
 Do not expose detailed secrets, internal paths or stack traces in public error responses.

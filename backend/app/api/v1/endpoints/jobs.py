@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Body, Depends, Query, Response, status
+from fastapi import APIRouter, Body, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.dependencies import get_db
@@ -22,6 +22,7 @@ from app.modules.jobs.schemas import (
     JobRequirementRead,
     JobRequirementsRead,
 )
+from app.workers.enqueue import enqueue_extraction
 
 router = APIRouter()
 
@@ -89,12 +90,10 @@ def import_job(
     response_model=JobAnalyzeAccepted,
     status_code=status.HTTP_202_ACCEPTED,
 )
-def analyze_job(
-    job_id: UUID, background_tasks: BackgroundTasks, db: Session = Depends(get_db)
-) -> JobAnalyzeAccepted:
+def analyze_job(job_id: UUID, db: Session = Depends(get_db)) -> JobAnalyzeAccepted:
     run, created = analysis.queue_job_analysis(db, job_id)
     if created:
-        background_tasks.add_task(analysis.execute_extraction_run, run.id)
+        enqueue_extraction(run.id)
     return JobAnalyzeAccepted(run_id=run.id, job_id=job_id, status=run.status)
 
 

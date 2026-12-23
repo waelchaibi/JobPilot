@@ -5,3 +5,6 @@ os.environ.setdefault(
     "postgresql+psycopg://jobpilot:change-me@localhost:5432/jobpilot",
 )
 os.environ.setdefault("LLM_PROVIDER", "fixture")
+os.environ.setdefault("CELERY_TASK_ALWAYS_EAGER", "true")
+os.environ.setdefault("CELERY_BROKER_URL", "memory://")
+os.environ.setdefault("CELERY_RESULT_BACKEND", "cache+memory://")

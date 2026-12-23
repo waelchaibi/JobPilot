@@ -18,6 +18,14 @@ class Settings(BaseSettings):
     openai_base_url: str = "https://api.openai.com/v1"
     llm_timeout_seconds: float = 60
     llm_max_retries: int = 2
+    redis_url: str = "redis://localhost:6379/0"
+    celery_broker_url: str = "redis://localhost:6379/0"
+    celery_result_backend: str = "redis://localhost:6379/1"
+    celery_task_always_eager: bool = False
+    celery_task_time_limit: int = 600
+    celery_task_soft_time_limit: int = 540
+    discovery_cron_hour: int = 6
+    discovery_cron_minute: int = 17
 
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

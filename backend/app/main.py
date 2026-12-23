@@ -14,12 +14,11 @@ from app.core.errors import (
     validation_exception_handler,
 )
 from app.modules.jobs import models as _job_models  # noqa: F401
-from app.modules.jobs.analysis import fail_interrupted_runs
 from app.modules.matching import models as _matching_models  # noqa: F401
-from app.modules.matching.service import fail_interrupted_runs as fail_interrupted_match_runs
 from app.modules.profile.service import get_or_create_profile
 from app.modules.sources import models as _source_models  # noqa: F401
-from app.modules.sources.service import get_or_create_manual_source
+from app.modules.sources.service import ensure_default_sources
+from app.workers.celery_app import celery_app as _celery_app  # noqa: F401
 
 
 @asynccontextmanager
@@ -27,9 +26,7 @@ async def lifespan(_app: FastAPI):
     db = SessionLocal()
     try:
         get_or_create_profile(db)
-        get_or_create_manual_source(db)
-        fail_interrupted_runs(db)
-        fail_interrupted_match_runs(db)
+        ensure_default_sources(db)
     except Exception:
         db.rollback()
     finally:

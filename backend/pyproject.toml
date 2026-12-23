@@ -18,6 +18,10 @@ dependencies = [
   "psycopg[binary]==3.2.7",
   "pgvector==0.4.1",
   "httpx==0.28.1",
+  "celery[redis]==5.4.0",
+  "kombu==5.4.2",
+  "redis==5.2.1",
+  "packaging==24.2",
 ]
 
 [project.optional-dependencies]

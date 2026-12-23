@@ -5,13 +5,14 @@ from sqlalchemy import text
 from app.core.db import SessionLocal, engine
 from app.main import app
 from app.modules.profile.service import get_or_create_profile
-from app.modules.sources.service import get_or_create_manual_source
+from app.modules.sources.service import ensure_default_sources
 
 TABLES = (
     "job_matches",
     "match_runs",
     "job_requirements",
     "extraction_runs",
+    "source_fetch_runs",
     "jobs",
     "job_sources",
     "candidate_evidence",
@@ -33,7 +34,7 @@ def clean_database() -> None:
     db = SessionLocal()
     try:
         get_or_create_profile(db)
-        get_or_create_manual_source(db)
+        ensure_default_sources(db)
     finally:
         db.close()
 

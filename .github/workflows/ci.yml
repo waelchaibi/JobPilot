@@ -26,6 +26,9 @@ jobs:
       APP_ENV: test
       DATABASE_URL: postgresql+psycopg://jobpilot:jobpilot@localhost:5432/jobpilot_test
       LLM_PROVIDER: fixture
+      CELERY_TASK_ALWAYS_EAGER: "true"
+      CELERY_BROKER_URL: memory://
+      CELERY_RESULT_BACKEND: cache+memory://
     defaults:
       run:
         working-directory: backend

@@ -16,6 +16,7 @@ from app.ai.providers.factory import get_llm_provider
 from app.config import get_settings
 from app.core.db import SessionLocal
 from app.core.errors import AppError
+from app.modules.applications.models import Application
 from app.modules.documents.claims import validate_draft_claims
 from app.modules.documents.evidence import (
     collect_profile_evidence,
@@ -248,6 +249,11 @@ def _persist_generated_document(
 ) -> Document:
     previous = _latest_family_version(db, profile_id, job_id, document_type)
     family_id = previous.family_id if previous is not None else uuid.uuid4()
+    application_id = db.scalar(
+        select(Application.id).where(
+            Application.candidate_id == profile_id, Application.job_id == job_id
+        )
+    )
     version = 1 if previous is None else previous.version + 1
     storage_key = new_storage_key(".txt")
     payload = body.encode("utf-8")
@@ -255,6 +261,7 @@ def _persist_generated_document(
     document = Document(
         candidate_id=profile_id,
         job_id=job_id,
+        application_id=application_id,
         family_id=family_id,
         document_type=document_type,
         title=title,

@@ -135,6 +135,8 @@ Fetch run responses include `fetched_count`, `created_count`, `updated_count`, `
 
 ## 6. Applications
 
+Implemented in Sprint 7. All routes below are under `/api/v1`.
+
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/applications` | List applications |
@@ -144,8 +146,25 @@ Fetch run responses include `fetched_count`, `created_count`, `updated_count`, `
 | GET | `/applications/{application_id}/events` | Get activity timeline |
 | POST | `/applications/{application_id}/events` | Add an event |
 | POST | `/applications/{application_id}/follow-up` | Schedule follow-up |
+| POST | `/applications/{application_id}/interview-prep` | Queue interview preparation |
+| GET | `/applications/{application_id}/interview-prep` | Get the latest interview pack |
+| GET | `/applications/interview-prep-runs/{run_id}` | Get interview preparation run status |
 
 Application status changes must be validated by the domain service. Do not permit arbitrary status strings.
+
+Statuses: `shortlisted`, `preparing`, `ready_for_review`, `applied`, `screening`, `interview`, `assessment`, `offer`, `rejected`, `withdrawn`, `archived`.
+
+`POST /applications` accepts `{ "job_id": "...", "notes": "..." }`. The job must already be shortlisted. One application is stored per candidate and job. Creating an application records a timeline event and does not submit anything externally. `submitted_externally` remains false.
+
+Allowlisted list filters: `status`, `job_id`.
+
+`PATCH` may update `status` and `notes`. Invalid transitions return HTTP 409 with `INVALID_STATUS_TRANSITION`. Recording `applied` stores `applied_at` and still does not submit an application.
+
+Candidate event types: `note`, `recruiter_reply`, `interview`, `assessment`, `outcome`, `other`. System events include `created`, `status_change`, `follow_up_scheduled`, `reminder_due` and `interview_prep`.
+
+`POST /applications/{application_id}/follow-up` accepts `{ "follow_up_at": "...", "note": "..." }`. `follow_up_at` must be timezone-aware. Scheduling a follow-up does not send a recruiter message. A daily Celery task creates in-app reminders for due follow-ups and is idempotent.
+
+`POST /applications/{application_id}/interview-prep` returns HTTP 202 with `run_id`. Poll `/applications/interview-prep-runs/{run_id}` until `status` is `succeeded` or `failed`. The pack includes technical topics, project questions, behavioural questions, system-design scenarios, questions for the employer and a preparation checklist. `knows_interviewer_questions` is always false.
 
 ## 7. Documents
 
@@ -197,6 +216,8 @@ The server must validate workflow names and parameters against an allowlist.
 
 ## 9. Notifications and dashboard
 
+Implemented in Sprint 7. All routes below are under `/api/v1`.
+
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/notifications` | List notifications |
@@ -204,6 +225,10 @@ The server must validate workflow names and parameters against an allowlist.
 | GET | `/dashboard/summary` | Dashboard metrics |
 | GET | `/dashboard/activity` | Recent activity |
 | GET | `/analytics/weekly` | Weekly summary |
+
+`GET /notifications` supports `unread_only`. `PATCH /notifications/{id}` accepts `{ "read": true }`.
+
+`GET /analytics/weekly` returns the report for the current UTC week and regenerates the stored snapshot from current pipeline data. Optional query `week_start` selects another Monday. The weekly Celery task also regenerates the current week. The payload includes discovery volume, match distribution, application conversion, follow-up workload and observed skill demand. Match scores remain a prioritization aid, not a hiring probability.
 
 ## 10. Health and readiness
 

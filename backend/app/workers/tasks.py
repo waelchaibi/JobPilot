@@ -1,6 +1,9 @@
 import logging
 from uuid import UUID
 
+from app.modules.analytics.service import generate_scheduled_weekly_report
+from app.modules.applications.service import evaluate_follow_up_reminders as run_follow_up_reminders
+from app.modules.applications.service import execute_interview_prep_run
 from app.modules.documents.service import execute_generation_run
 from app.modules.jobs.analysis import execute_extraction_run
 from app.modules.matching.service import execute_match_run
@@ -40,3 +43,24 @@ def execute_match_recalculation(self, run_id: str) -> None:
 def execute_generation(self, run_id: str) -> None:
     logger.info("Executing generation run %s task_id=%s", run_id, getattr(self.request, "id", None))
     execute_generation_run(UUID(run_id))
+
+
+@celery_app.task(name="app.workers.tasks.execute_interview_prep", bind=True, acks_late=True)
+def execute_interview_prep(self, run_id: str) -> None:
+    logger.info(
+        "Executing interview prep run %s task_id=%s", run_id, getattr(self.request, "id", None)
+    )
+    execute_interview_prep_run(UUID(run_id))
+
+
+@celery_app.task(name="app.workers.tasks.evaluate_follow_up_reminders", bind=True, acks_late=True)
+def evaluate_follow_up_reminders(self) -> dict[str, int]:
+    logger.info("Evaluating follow-up reminders task_id=%s", getattr(self.request, "id", None))
+    return run_follow_up_reminders()
+
+
+@celery_app.task(name="app.workers.tasks.generate_weekly_report", bind=True, acks_late=True)
+def generate_weekly_report(self) -> dict[str, str]:
+    logger.info("Generating weekly report task_id=%s", getattr(self.request, "id", None))
+    report_id = generate_scheduled_weekly_report()
+    return {"report_id": report_id}

@@ -26,6 +26,11 @@ class Settings(BaseSettings):
     celery_task_soft_time_limit: int = 540
     discovery_cron_hour: int = 6
     discovery_cron_minute: int = 17
+    follow_up_cron_hour: int = 7
+    follow_up_cron_minute: int = 23
+    weekly_report_cron_day: int = 1
+    weekly_report_cron_hour: int = 7
+    weekly_report_cron_minute: int = 41
     document_storage_dir: str = "data/documents"
     document_max_bytes: int = 5_242_880
 

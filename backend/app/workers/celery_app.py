@@ -29,7 +29,22 @@ celery_app.conf.update(
                 minute=settings.discovery_cron_minute,
             ),
             "kwargs": {"trigger_type": "scheduled"},
-        }
+        },
+        "evaluate-follow-up-reminders": {
+            "task": "app.workers.tasks.evaluate_follow_up_reminders",
+            "schedule": crontab(
+                hour=settings.follow_up_cron_hour,
+                minute=settings.follow_up_cron_minute,
+            ),
+        },
+        "generate-weekly-report": {
+            "task": "app.workers.tasks.generate_weekly_report",
+            "schedule": crontab(
+                day_of_week=settings.weekly_report_cron_day,
+                hour=settings.weekly_report_cron_hour,
+                minute=settings.weekly_report_cron_minute,
+            ),
+        },
     },
     imports=("app.workers.tasks",),
 )

@@ -13,9 +13,12 @@ from app.core.errors import (
     unhandled_exception_handler,
     validation_exception_handler,
 )
+from app.modules.analytics import models as _analytics_models  # noqa: F401
+from app.modules.applications import models as _application_models  # noqa: F401
 from app.modules.documents import models as _document_models  # noqa: F401
 from app.modules.jobs import models as _job_models  # noqa: F401
 from app.modules.matching import models as _matching_models  # noqa: F401
+from app.modules.notifications import models as _notification_models  # noqa: F401
 from app.modules.profile.service import get_or_create_profile
 from app.modules.sources import models as _source_models  # noqa: F401
 from app.modules.sources.service import ensure_default_sources

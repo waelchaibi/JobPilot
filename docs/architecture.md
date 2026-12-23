@@ -96,6 +96,8 @@ Sprint 5 implements Celery workers, Redis, scheduled discovery, the connector re
 
 Sprint 6 implements document upload, private local storage, versioned generated drafts, profile evidence retrieval, CV suggestions, cover-letter drafts, unsupported-claim checks and a review/approval UI. Draft generation runs on the existing Celery worker. LangGraph workflows remain pending.
 
+Sprint 7 implements the application pipeline, event timeline, follow-up reminders, interview preparation packs, in-app notifications, dashboard summary and weekly reports. Reminder evaluation and weekly report generation reuse the existing Celery worker and beat schedule. LangGraph workflows remain pending.
+
 ### `workers`
 Owns Celery configuration, task definitions, schedules, retries and task routing.
 
@@ -169,6 +171,8 @@ The target local stack is:
 - `redis`
 
 Sprint 6 keeps those services and stores uploaded and generated files in a private local volume mounted into the API and worker.
+
+Sprint 7 keeps the same Compose services. Daily follow-up evaluation and weekly report generation run on the existing scheduler and worker.
 
 Sprint 5 Compose starts `frontend`, `api`, `postgres`, `redis`, `worker` and `scheduler`. Extraction, match recalculation and source discovery run on Celery workers and are tracked with persisted run records. Redis is the broker only; PostgreSQL remains the system of record.
 

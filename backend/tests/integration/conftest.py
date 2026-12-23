@@ -8,6 +8,11 @@ from app.modules.profile.service import get_or_create_profile
 from app.modules.sources.service import ensure_default_sources
 
 TABLES = (
+    "interview_prep_runs",
+    "application_events",
+    "applications",
+    "notifications",
+    "weekly_reports",
     "document_claims",
     "documents",
     "generation_runs",

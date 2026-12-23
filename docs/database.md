@@ -295,6 +295,16 @@ Use this to flag generated claims that lack candidate evidence. Candidate review
 Sprint 6 implementation notes:
 - Migration `0006_documents_and_generation` creates `generation_runs`, `documents` and `document_claims`.
 - Sprint 6 stores an optional `job_id` on documents. Application records remain a Sprint 7 concern, so `application_id` is not created yet.
+
+Sprint 7 implementation notes:
+- Migration `0007_applications_pipeline` creates `applications`, `application_events`, `notifications`, `interview_prep_runs` and `weekly_reports`.
+- `applications` stores pipeline status, `applied_at`, `next_follow_up_at`, `last_activity_at` and notes. Status changes are validated in the applications service.
+- `application_events.metadata` records timeline details such as status transitions and that no message was sent.
+- One application is unique per candidate and job.
+- `notifications.dedupe_key` makes follow-up reminder creation idempotent.
+- `interview_prep_runs` stores prompt, schema and model versions plus the preparation pack. `knows_interviewer_questions` stays false.
+- `weekly_reports` stores one payload per UTC week start.
+- Documents now store optional `application_id` and are linked when an application is created for the same job.
 - Generated drafts share a `family_id`. Each generation appends a new `version` and never overwrites an earlier version.
 - Binary files live in private local storage under generated `storage_key` values. The database keeps metadata, extracted text when available, generated draft text, approval status and claims.
 - `generation_runs.submitted_externally` stays false. Draft generation and approval do not submit applications.

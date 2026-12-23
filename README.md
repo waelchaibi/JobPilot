@@ -127,7 +127,9 @@ The project should eventually support:
 docker compose up --build
 ```
 
-Sprint 0 through Sprint 2 are implemented. Docker Compose currently starts the required development services: the FastAPI API, PostgreSQL with pgvector, and the React/Vite job explorer. Redis, Celery, workers, and later modules remain pending.
+Sprint 0 through Sprint 3 are implemented. Docker Compose currently starts the required development services: the FastAPI API, PostgreSQL with pgvector, and the React/Vite job explorer. Redis, Celery, workers, and later modules remain pending.
+
+Structured extraction uses an LLM provider abstraction. The default local provider is `fixture`, which needs no API key. Set `LLM_PROVIDER=openai` and `OPENAI_API_KEY` only when a live key is available. Never commit a real key.
 
 ### Local setup
 
@@ -144,6 +146,8 @@ The API container applies Alembic migrations on startup, then serves on `http://
 - Empty candidate profile: `GET /api/v1/profile`
 - Job list: `GET /api/v1/jobs`
 - Manual import: `POST /api/v1/jobs/import`
+- Analyze a job: `POST /api/v1/jobs/{job_id}/analyze`
+- Extraction result: `GET /api/v1/jobs/{job_id}/requirements`
 
 To apply migrations against a clean database without relying on container startup:
 

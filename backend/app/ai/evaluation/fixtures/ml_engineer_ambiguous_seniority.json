@@ -1,0 +1,53 @@
+{
+  "id": "ml-engineer-ambiguous-seniority",
+  "notes": "Seniority is described only as a growing team and must stay unknown.",
+  "description": "Machine Learning Engineer at Northwind Labs in Paris. Join a growing team building ranking models. PyTorch experience required. French is a plus. We offer a collaborative environment. Compensation discussed during the process.",
+  "output": {
+    "title": "Machine Learning Engineer",
+    "company_name": "Northwind Labs",
+    "location_text": "Paris",
+    "country": "FR",
+    "work_arrangement": null,
+    "contract_type": null,
+    "seniority": null,
+    "salary_min": null,
+    "salary_max": null,
+    "salary_currency": null,
+    "salary_period": null,
+    "language_requirements": ["French"],
+    "requirements": [
+      {
+        "name": "PyTorch",
+        "normalized_name": "pytorch",
+        "requirement_type": "required",
+        "category": "technical",
+        "importance": null,
+        "evidence_text": "PyTorch experience required.",
+        "confidence": 0.93
+      },
+      {
+        "name": "French",
+        "normalized_name": "french",
+        "requirement_type": "preferred",
+        "category": "language",
+        "importance": null,
+        "evidence_text": "French is a plus.",
+        "confidence": 0.88
+      }
+    ]
+  },
+  "expected": {
+    "title": "Machine Learning Engineer",
+    "company_name": "Northwind Labs",
+    "location_text": "Paris",
+    "country": "FR",
+    "work_arrangement": null,
+    "contract_type": null,
+    "seniority": null,
+    "salary_min": null,
+    "salary_max": null,
+    "language_requirements": ["French"],
+    "required_names": ["pytorch"],
+    "preferred_names": ["french"]
+  }
+}

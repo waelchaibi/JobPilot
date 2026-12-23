@@ -8,6 +8,8 @@ from app.modules.profile.service import get_or_create_profile
 from app.modules.sources.service import get_or_create_manual_source
 
 TABLES = (
+    "job_requirements",
+    "extraction_runs",
     "jobs",
     "job_sources",
     "candidate_evidence",

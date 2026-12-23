@@ -162,6 +162,13 @@ Sprint 2 implementation notes:
 - `dismiss_reason` stores the optional candidate-provided reason.
 - Cross-source fuzzy fingerprinting is deferred; listings are not merged on similar titles.
 
+Sprint 3 implementation notes:
+- Migration `0003_job_requirements` creates `extraction_runs` and `job_requirements`.
+- `extraction_runs` records status, provider, model, prompt version, schema version, input content hash, validated output snapshot, usage metadata and a safe error summary. It does not store API keys or the full job description.
+- A failed run stores no `job_requirements` rows. Retrying creates a new run linked by `retry_of_run_id`.
+- Current requirements are the rows from the latest successful run. Earlier successful versions are retained with their run.
+- Extracted listing fields such as salary or seniority live on the run snapshot. They are not written over candidate-supplied job columns. Missing values stay null.
+
 #### `job_requirements`
 - `id`
 - `job_id`

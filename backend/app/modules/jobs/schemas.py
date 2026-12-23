@@ -133,3 +133,75 @@ class JobCollectionPage(BaseModel):
     total: int
     skip: int
     limit: int
+
+
+class JobAnalyzeAccepted(BaseModel):
+    run_id: UUID
+    job_id: UUID
+    status: str
+
+
+class JobRequirementRead(ORMModel):
+    id: UUID
+    job_id: UUID
+    extraction_run_id: UUID
+    name: str
+    normalized_name: str
+    requirement_type: str
+    category: str
+    importance: str | None
+    evidence_text: str | None
+    confidence: float | None
+    extraction_version: str
+    created_at: datetime
+
+
+class ExtractedJobFields(BaseModel):
+    title: str | None = None
+    company_name: str | None = None
+    location_text: str | None = None
+    country: str | None = None
+    work_arrangement: str | None = None
+    contract_type: str | None = None
+    seniority: str | None = None
+    salary_min: int | None = None
+    salary_max: int | None = None
+    salary_currency: str | None = None
+    salary_period: str | None = None
+    language_requirements: list[str] | None = None
+
+
+class JobRequirementsRead(BaseModel):
+    job_id: UUID
+    extraction_run_id: UUID | None
+    extraction_version: str | None
+    extracted: ExtractedJobFields
+    requirements: list[JobRequirementRead]
+
+
+class ExtractionRunRead(ORMModel):
+    id: UUID
+    job_id: UUID
+    status: str
+    trigger_type: str
+    started_at: datetime | None
+    completed_at: datetime | None
+    provider: str | None
+    model_name: str | None
+    model_version: str | None
+    prompt_name: str
+    prompt_version: str
+    schema_version: str
+    input_content_hash: str
+    output_snapshot: dict[str, Any] | None
+    error_code: str | None
+    error_summary: str | None
+    retry_of_run_id: UUID | None
+    usage_metadata: dict[str, Any]
+    created_at: datetime
+
+
+class ExtractionRunCollection(BaseModel):
+    items: list[ExtractionRunRead]
+    total: int
+

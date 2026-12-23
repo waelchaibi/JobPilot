@@ -148,6 +148,13 @@ Acceptance:
 - Database restore is tested.
 - No secrets or personal files are exposed.
 
+Sprint 8 implementation notes:
+- `docker-compose.prod.yml` runs the cloud stack: HTTPS reverse proxy, production frontend, API, worker, scheduler, PostgreSQL, Redis, backup and monitor.
+- The development `docker-compose.yml` stays available for local work and remains unauthenticated on localhost.
+- Single-user authentication protects `/api/v1` except health, readiness and the sign-in endpoints.
+- Backups and restore cover PostgreSQL and private document storage.
+- Let's Encrypt or another public CA is optional and needs a public DNS name. Until then the proxy uses generated certificates.
+
 ## Definition of done for every feature
 
 - Code is in the correct domain module.

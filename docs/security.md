@@ -52,6 +52,13 @@ The approval screen should show the exact destination, content and attachments.
 - Avoid logging full documents or personal information.
 - Configure backups and test restores.
 
+Sprint 8 implementation notes:
+- Production Compose enables single-user authentication. Sessions use an HttpOnly cookie signed with `AUTH_SESSION_SECRET`. Prefer `AUTH_PASSWORD_HASH` over a plaintext password.
+- The HTTPS reverse proxy is the only public entry point. PostgreSQL and Redis stay on the private Compose network.
+- Uploaded and generated files live on a named volume mounted at `/data/documents` with directory mode `0700` and file mode `0600`. The proxy does not serve that volume.
+- Backups include a PostgreSQL custom-format dump and a documents archive. Restore is tested by dumping, mutating and restoring a probe row.
+- Secrets stay in `.env.production`, which is gitignored. `.env.production.example` contains placeholders only.
+
 ## 6. Data lifecycle
 
 Provide a way to:

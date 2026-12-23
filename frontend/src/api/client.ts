@@ -30,12 +30,14 @@ import type {
   NotificationRecord,
   WeeklyReport,
 } from "../types/application";
+import type { AuthStatus } from "../types/auth";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
       ...(init?.headers ?? {}),
@@ -152,6 +154,7 @@ export async function uploadDocument(file: File, documentType = "base_cv"): Prom
   body.append("document_type", documentType);
   const response = await fetch(`${API_BASE_URL}/api/v1/documents/upload`, {
     method: "POST",
+    credentials: "include",
     body,
   });
   if (!response.ok) {
@@ -277,4 +280,19 @@ export function markNotificationRead(notificationId: string): Promise<Notificati
 
 export function getWeeklyReport(): Promise<WeeklyReport> {
   return request<WeeklyReport>("/api/v1/analytics/weekly");
+}
+
+export function getAuthStatus(): Promise<AuthStatus> {
+  return request<AuthStatus>("/api/v1/auth/status");
+}
+
+export function login(username: string, password: string): Promise<AuthStatus> {
+  return request<AuthStatus>("/api/v1/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ username, password }),
+  });
+}
+
+export function logout(): Promise<AuthStatus> {
+  return request<AuthStatus>("/api/v1/auth/logout", { method: "POST" });
 }

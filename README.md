@@ -106,6 +106,7 @@ jobpilot/
 │   ├── workflows.md
 │   ├── roadmap.md
 │   ├── security.md
+│   ├── deployment.md
 │   ├── grok_build_brief.md
 │   └── decisions/
 ├── data/
@@ -127,7 +128,7 @@ The project should eventually support:
 docker compose up --build
 ```
 
-Sprint 0 through Sprint 7 are implemented. Docker Compose starts the FastAPI API, PostgreSQL with pgvector, Redis, a Celery worker, a Celery scheduler, and the React/Vite ranked dashboard, job explorer, document review, application pipeline, and weekly report UI. Cloud deployment remains pending.
+Sprint 0 through Sprint 8 are implemented. Local Docker Compose starts the FastAPI API, PostgreSQL with pgvector, Redis, a Celery worker, a Celery scheduler, and the React/Vite ranked dashboard, job explorer, document review, application pipeline, and weekly report UI. Production deployment uses `docker-compose.prod.yml` with an HTTPS reverse proxy, authentication, backups, monitoring and private document storage. See `docs/deployment.md`.
 
 Structured extraction uses an LLM provider abstraction. The default local provider is `fixture`, which needs no API key. Set `LLM_PROVIDER=openai` and `OPENAI_API_KEY` only when a live key is available. Never commit a real key.
 
@@ -200,7 +201,17 @@ npm test
 npm run build
 ```
 
-This local stack is unauthenticated and bound to localhost. Do not expose it beyond local development. Authentication belongs to a later roadmap sprint.
+This local stack is unauthenticated and bound to localhost. Do not expose it beyond local development. Cloud deployment enables authentication and HTTPS.
+
+### Production Compose
+
+```bash
+cp .env.production.example .env.production
+# Replace placeholder secrets, including AUTH_PASSWORD_HASH and AUTH_SESSION_SECRET.
+sh infrastructure/scripts/deploy.sh
+```
+
+The production stack publishes only the reverse proxy. Sign in before the workspace opens. Health is available at `GET /api/v1/health` through the proxy.
 
 Never commit real API keys, passwords, tokens, private CVs, or other sensitive personal data. `.env` and local candidate documents must be excluded from Git.
 

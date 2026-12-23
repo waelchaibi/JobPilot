@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!.env.production.example
 
 # Python
 __pycache__/
@@ -33,6 +34,9 @@ data/documents/**
 !data/documents/.gitkeep
 data/imports/**
 !data/imports/.gitkeep
+data/backups/**
+infrastructure/certs/
+*.pem
 *.pdf
 *.doc
 *.docx

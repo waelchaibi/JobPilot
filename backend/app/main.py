@@ -1,3 +1,4 @@
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -15,7 +16,10 @@ from app.core.errors import (
 )
 from app.modules.analytics import models as _analytics_models  # noqa: F401
 from app.modules.applications import models as _application_models  # noqa: F401
+from app.modules.auth.middleware import AuthenticationMiddleware
+from app.modules.auth.service import validate_auth_configuration
 from app.modules.documents import models as _document_models  # noqa: F401
+from app.modules.documents.storage import storage_root
 from app.modules.jobs import models as _job_models  # noqa: F401
 from app.modules.matching import models as _matching_models  # noqa: F401
 from app.modules.notifications import models as _notification_models  # noqa: F401
@@ -24,9 +28,16 @@ from app.modules.sources import models as _source_models  # noqa: F401
 from app.modules.sources.service import ensure_default_sources
 from app.workers.celery_app import celery_app as _celery_app  # noqa: F401
 
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s %(message)s",
+)
+
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    validate_auth_configuration()
+    storage_root()
     db = SessionLocal()
     try:
         get_or_create_profile(db)
@@ -41,10 +52,11 @@ async def lifespan(_app: FastAPI):
 def create_app() -> FastAPI:
     settings = get_settings()
     application = FastAPI(title=settings.app_name, lifespan=lifespan)
+    application.add_middleware(AuthenticationMiddleware)
     application.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list(),
-        allow_credentials=False,
+        allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["*"],
     )

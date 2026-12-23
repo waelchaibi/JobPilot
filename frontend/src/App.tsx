@@ -1,20 +1,58 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
+import { getAuthStatus, logout } from "./api/client";
 import { ApplicationPipeline } from "./pages/ApplicationPipeline";
 import { DocumentReview } from "./pages/DocumentReview";
 import { JobExplorer } from "./pages/JobExplorer";
 import { RankedDashboard } from "./pages/RankedDashboard";
+import { SignIn } from "./pages/SignIn";
 import { WeeklyReport } from "./pages/WeeklyReport";
+import type { AuthStatus } from "./types/auth";
 
 type View = "dashboard" | "explorer" | "review" | "applications" | "weekly";
 
 export default function App() {
   const [view, setView] = useState<View>("dashboard");
+  const [auth, setAuth] = useState<AuthStatus | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  useEffect(() => {
+    getAuthStatus()
+      .then(setAuth)
+      .catch((err: unknown) => {
+        setAuthError(err instanceof Error ? err.message : "Unable to check sign-in status.");
+      });
+  }, []);
+
+  if (authError) {
+    return (
+      <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4">
+        <p className="rounded-2xl bg-white p-8 text-sm text-red-700 shadow-sm">{authError}</p>
+      </main>
+    );
+  }
+
+  if (!auth) {
+    return (
+      <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4">
+        <p className="rounded-2xl bg-white p-8 text-sm text-slate-600 shadow-sm">Checking sign-in…</p>
+      </main>
+    );
+  }
+
+  if (auth.auth_required && !auth.authenticated) {
+    return <SignIn onSignedIn={setAuth} />;
+  }
+
+  async function handleLogout() {
+    const status = await logout();
+    setAuth(status);
+  }
 
   return (
     <div>
       <nav className="border-b border-slate-200 bg-white px-4 py-3">
-        <div className="mx-auto flex max-w-6xl gap-2">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2">
           <button
             type="button"
             className={`rounded-full px-4 py-2 text-sm ${
@@ -60,6 +98,17 @@ export default function App() {
           >
             Weekly report
           </button>
+          {auth.auth_required ? (
+            <button
+              type="button"
+              className="ml-auto rounded-full bg-slate-100 px-4 py-2 text-sm"
+              onClick={() => {
+                void handleLogout();
+              }}
+            >
+              Sign out
+            </button>
+          ) : null}
         </div>
       </nav>
       {view === "dashboard" ? <RankedDashboard /> : null}

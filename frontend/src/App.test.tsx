@@ -98,6 +98,9 @@ describe("Job explorer", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
+        if (url.endsWith("/api/v1/auth/status")) {
+          return jsonResponse({ auth_required: false, authenticated: true, username: null });
+        }
         if (url.includes("/api/v1/matches?") || url.endsWith("/api/v1/matches")) {
           return jsonResponse({
             items: [],
@@ -149,7 +152,7 @@ describe("Job explorer", () => {
   it("imports, inspects, shortlists, and dismisses a job", async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: "Job explorer" }));
+    await user.click(await screen.findByRole("button", { name: "Job explorer" }));
 
     expect(await screen.findByText("No jobs imported yet.")).toBeInTheDocument();
 
@@ -181,6 +184,9 @@ describe("Job explorer", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
+        if (url.endsWith("/api/v1/auth/status")) {
+          return jsonResponse({ auth_required: false, authenticated: true, username: null });
+        }
         if (url.includes("/api/v1/matches?") || url.endsWith("/api/v1/matches")) {
           return jsonResponse({
             items: [],
@@ -212,7 +218,7 @@ describe("Job explorer", () => {
     );
 
     render(<App />);
-    await user.click(screen.getByRole("button", { name: "Job explorer" }));
+    await user.click(await screen.findByRole("button", { name: "Job explorer" }));
     await user.type(screen.getByLabelText("Original description"), "Original pasted listing.");
     await user.click(screen.getByRole("button", { name: "Import job" }));
     expect(
@@ -232,6 +238,9 @@ describe("Ranked dashboard", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         const url = String(input);
+        if (url.endsWith("/api/v1/auth/status")) {
+          return jsonResponse({ auth_required: false, authenticated: true, username: null });
+        }
         if (url.includes("/api/v1/matches?") || url.endsWith("/api/v1/matches")) {
           return jsonResponse({
             items: [match],
@@ -336,6 +345,9 @@ describe("Document review", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
+        if (url.endsWith("/api/v1/auth/status")) {
+          return jsonResponse({ auth_required: false, authenticated: true, username: null });
+        }
         if (url.includes("/api/v1/matches?") || url.endsWith("/api/v1/matches")) {
           return jsonResponse({
             items: [],
@@ -392,7 +404,7 @@ describe("Document review", () => {
     );
 
     render(<App />);
-    await user.click(screen.getByRole("button", { name: "Document review" }));
+    await user.click(await screen.findByRole("button", { name: "Document review" }));
     expect(await screen.findByRole("heading", { name: "Document review" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Generate drafts" }));
     expect(
@@ -451,6 +463,9 @@ describe("Application pipeline", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
+        if (url.endsWith("/api/v1/auth/status")) {
+          return jsonResponse({ auth_required: false, authenticated: true, username: null });
+        }
         if (url.includes("/api/v1/matches?") || url.endsWith("/api/v1/matches")) {
           return jsonResponse({
             items: [],
@@ -519,7 +534,7 @@ describe("Application pipeline", () => {
     );
 
     render(<App />);
-    await user.click(screen.getByRole("button", { name: "Applications" }));
+    await user.click(await screen.findByRole("button", { name: "Applications" }));
     expect(await screen.findByRole("heading", { name: "Application pipeline" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Create application" }));
     expect(
@@ -547,6 +562,9 @@ describe("Weekly report", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         const url = String(input);
+        if (url.endsWith("/api/v1/auth/status")) {
+          return jsonResponse({ auth_required: false, authenticated: true, username: null });
+        }
         if (url.includes("/api/v1/matches?") || url.endsWith("/api/v1/matches")) {
           return jsonResponse({
             items: [],
@@ -603,7 +621,7 @@ describe("Weekly report", () => {
     );
 
     render(<App />);
-    await user.click(screen.getByRole("button", { name: "Weekly report" }));
+    await user.click(await screen.findByRole("button", { name: "Weekly report" }));
     expect(await screen.findByRole("heading", { name: "Weekly report" })).toBeInTheDocument();
     expect(screen.getByText("Jobs discovered")).toBeInTheDocument();
     expect(screen.getByText("Python: 1")).toBeInTheDocument();
@@ -612,5 +630,65 @@ describe("Weekly report", () => {
         "Match scores are a prioritization aid. They are not a probability of interview, hiring, or success.",
       ),
     ).toBeInTheDocument();
+  });
+});
+
+describe("Sign-in", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("shows the sign-in page before the workspace opens", async () => {
+    const user = userEvent.setup();
+    let signedIn = false;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.endsWith("/api/v1/auth/status")) {
+          return jsonResponse({
+            auth_required: true,
+            authenticated: signedIn,
+            username: signedIn ? "owner" : null,
+          });
+        }
+        if (url.endsWith("/api/v1/auth/login") && init?.method === "POST") {
+          signedIn = true;
+          return jsonResponse({ auth_required: true, authenticated: true, username: "owner" });
+        }
+        if (url.includes("/api/v1/matches?") || url.endsWith("/api/v1/matches")) {
+          return jsonResponse({
+            items: [],
+            total: 0,
+            skip: 0,
+            limit: 50,
+            score_disclaimer: match.score_disclaimer,
+            score_is_hiring_probability: false,
+          });
+        }
+        if (url.endsWith("/api/v1/matches/settings")) {
+          return jsonResponse({
+            scoring_version: "1.0",
+            weights: match.weights_snapshot,
+            default_weights: match.weights_snapshot,
+            score_disclaimer: match.score_disclaimer,
+            score_is_hiring_probability: false,
+            semantic_matching: "Scoring version 1.0 is deterministic.",
+          });
+        }
+        return jsonResponse({ detail: { message: `Unhandled ${url}` } }, 500);
+      }),
+    );
+
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Sign in to JobPilot" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Ranked dashboard" })).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Username"), "owner");
+    await user.type(screen.getByLabelText("Password"), "correct-horse");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(await screen.findByRole("heading", { name: "Ranked dashboard" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
   });
 });

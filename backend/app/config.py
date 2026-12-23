@@ -33,6 +33,14 @@ class Settings(BaseSettings):
     weekly_report_cron_minute: int = 41
     document_storage_dir: str = "data/documents"
     document_max_bytes: int = 5_242_880
+    auth_enabled: bool = False
+    auth_username: str = "owner"
+    auth_password: str | None = None
+    auth_password_hash: str | None = None
+    auth_session_secret: str = "dev-only-change-me"
+    auth_session_hours: int = 12
+    auth_cookie_name: str = "jobpilot_session"
+    cookie_secure: bool = False
 
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

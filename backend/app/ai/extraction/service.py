@@ -2,12 +2,46 @@ import logging
 
 from pydantic import ValidationError
 
-from app.ai.extraction.schema import JobExtractionResult, normalize_extraction_payload
+from app.ai.extraction.schema import (
+    ExtractedRequirement,
+    JobExtractionResult,
+    normalize_extraction_payload,
+)
 from app.ai.prompts.loader import load_extract_job_prompt, render_extract_job_user_prompt
 from app.ai.providers.base import LLMProvider, LLMProviderError, StructuredGenerationRequest
 from app.config import get_settings
 
 logger = logging.getLogger(__name__)
+
+
+def _attach_stated_requirements(result: JobExtractionResult) -> JobExtractionResult:
+    """Turn stated experience or education text into matchable requirements."""
+    requirements = list(result.requirements)
+    categories = {item.category for item in requirements}
+    if result.required_experience and "experience" not in categories:
+        requirements.append(
+            ExtractedRequirement(
+                name=result.required_experience[:255],
+                normalized_name=" ".join(result.required_experience.lower().split())[:255],
+                requirement_type="required",
+                category="experience",
+                evidence_text=result.required_experience[:2000],
+                confidence=0.8,
+            )
+        )
+    if result.education_requirements and "education" not in categories:
+        requirements.append(
+            ExtractedRequirement(
+                name=result.education_requirements[:255],
+                normalized_name=" ".join(result.education_requirements.lower().split())[:255],
+                requirement_type="required",
+                category="education",
+                evidence_text=result.education_requirements[:2000],
+                confidence=0.8,
+            )
+        )
+    result.requirements = requirements
+    return result
 
 
 def extract_job_requirements(
@@ -27,7 +61,12 @@ def extract_job_requirements(
     )
     try:
         generation = provider.generate_structured(request)
-    except LLMProviderError:
+    except LLMProviderError as exc:
+        logger.warning(
+            "Job extraction failed provider=%s error_code=%s",
+            provider.name,
+            exc.code,
+        )
         raise
     except Exception as exc:
         logger.warning("LLM provider raised an unexpected error during extraction")
@@ -43,6 +82,8 @@ def extract_job_requirements(
             "EXTRACTION_SCHEMA_INVALID",
             "The extraction output did not match the required schema.",
         ) from exc
+
+    result = _attach_stated_requirements(result)
 
     metadata = {
         "provider": provider.name,

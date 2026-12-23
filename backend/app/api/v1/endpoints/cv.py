@@ -19,6 +19,9 @@ def _read(run) -> CvExtractionRead:
         verified=run.verified,
         verified_at=run.verified_at,
         error_summary=run.error_summary,
+        error_code=run.error_code,
+        provider=run.provider,
+        model_name=run.model_name,
         authoritative=bool(run.verified),
     )
 
@@ -43,3 +46,8 @@ def verify_cv(
     run_id: UUID, payload: CvVerifyRequest, db: Session = Depends(get_db)
 ) -> CvExtractionRead:
     return _read(cv_service.verify_cv_extraction(db, run_id, payload))
+
+
+@router.post("/profile/cv/extractions/{run_id}/reject", response_model=CvExtractionRead)
+def reject_cv(run_id: UUID, db: Session = Depends(get_db)) -> CvExtractionRead:
+    return _read(cv_service.reject_cv_extraction(db, run_id))

@@ -248,6 +248,16 @@ export function RankedDashboard() {
               <ExplanationList title="Unknowns" items={selected.unknowns} empty="No unknown dimensions." />
               <ExplanationList title="Concerns" items={selected.concerns} empty="No concerns recorded." />
               <ExplanationList title="Gaps" items={selected.gaps} empty="No confirmed gaps." />
+              <ExplanationList
+                title="Missing required skills"
+                items={selected.missing_required_skills ?? []}
+                empty="No missing required skills recorded."
+              />
+              <ExplanationList
+                title="Missing preferred skills"
+                items={selected.missing_preferred_skills ?? []}
+                empty="No missing preferred skills recorded."
+              />
               <div>
                 <h4 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
                   Evidence references

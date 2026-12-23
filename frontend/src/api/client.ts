@@ -34,6 +34,7 @@ import type { AuthStatus } from "../types/auth";
 import type {
   CvExtraction,
   MarketReport,
+  CvFacts,
   Profile,
   SavedSearch,
   SearchAccepted,
@@ -388,10 +389,17 @@ export function extractCv(documentId: string): Promise<CvExtraction> {
 
 export function verifyCv(
   runId: string,
-  facts: NonNullable<CvExtraction["extracted_facts"]>,
+  facts: CvFacts,
+  overwriteExisting = false,
 ): Promise<CvExtraction> {
   return request<CvExtraction>(`/api/v1/profile/cv/extractions/${runId}/verify`, {
     method: "POST",
-    body: JSON.stringify({ facts, confirm: true }),
+    body: JSON.stringify({ facts, confirm: true, overwrite_existing: overwriteExisting }),
+  });
+}
+
+export function rejectCv(runId: string): Promise<CvExtraction> {
+  return request<CvExtraction>(`/api/v1/profile/cv/extractions/${runId}/reject`, {
+    method: "POST",
   });
 }

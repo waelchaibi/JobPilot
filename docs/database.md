@@ -403,4 +403,6 @@ Migration `0008_job_intelligence_engine` adds:
 - `cv_extraction_runs` for unverified master CV facts.
 - `notification_preferences` for in-app search notifications.
 
+Migration `0009_match_missing_skills` adds `job_matches.missing_required_skills` and `job_matches.missing_preferred_skills` so match explanations can list unverified required skills separately from optional ones.
+
 A search run records discovered, normalized, duplicate, analyzed, scored, and result counts. Source rows record success, failure, unavailability, and attribution.

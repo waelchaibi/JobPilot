@@ -377,6 +377,16 @@ export function SearchPage() {
                       Gaps: {(match?.gaps ?? selected.gaps).join(" ")}
                     </p>
                   ) : null}
+                  {(match?.missing_required_skills ?? []).length ? (
+                    <p className="mt-2 text-slate-600">
+                      Missing required skills: {(match?.missing_required_skills ?? []).join(", ")}
+                    </p>
+                  ) : null}
+                  {(match?.missing_preferred_skills ?? []).length ? (
+                    <p className="mt-2 text-slate-600">
+                      Missing preferred skills: {(match?.missing_preferred_skills ?? []).join(", ")}
+                    </p>
+                  ) : null}
                   {(match?.unknowns ?? selected.unknowns).length ? (
                     <p className="mt-2 text-slate-600">
                       Unknowns: {(match?.unknowns ?? selected.unknowns).join(" ")}

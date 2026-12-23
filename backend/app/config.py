@@ -13,9 +13,13 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://jobpilot:change-me@localhost:5432/jobpilot"
     cors_origins: str = "http://127.0.0.1:5173,http://localhost:5173"
     llm_provider: str = "fixture"
+    ai_provider: str | None = None
     openai_api_key: str | None = None
     openai_model: str = "gpt-4o-mini"
     openai_base_url: str = "https://api.openai.com/v1"
+    xai_api_key: str | None = None
+    xai_base_url: str = "https://api.x.ai/v1"
+    ai_model: str | None = None
     llm_timeout_seconds: float = 60
     llm_max_retries: int = 2
     redis_url: str = "redis://localhost:6379/0"
@@ -47,6 +51,21 @@ class Settings(BaseSettings):
 
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    def resolved_ai_provider(self) -> str:
+        if self.ai_provider and self.ai_provider.strip():
+            return self.ai_provider.strip().lower()
+        return (self.llm_provider or "fixture").strip().lower() or "fixture"
+
+    def resolved_ai_model(self, provider_name: str | None = None) -> str:
+        name = (provider_name or self.resolved_ai_provider()).strip().lower()
+        if self.ai_model and self.ai_model.strip():
+            return self.ai_model.strip()
+        if name == "openai":
+            return self.openai_model
+        if name == "xai":
+            return "grok-4.7"
+        return "fixture"
 
 
 @lru_cache

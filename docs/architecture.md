@@ -93,6 +93,8 @@ Owns provider interfaces, prompt templates, structured extraction, evidence retr
 
 Sprint 3 implements the provider abstraction, versioned extraction prompts, the Pydantic extraction schema, evaluation fixtures, and OpenAI as the first live provider. The default local provider is a deterministic fixture provider so development and CI do not require an API key. For ordinary listings it records only skills and other facts that the job text states. Unstated fields stay unknown. LangGraph workflows and embedding generation remain pending.
 
+xAI is a later live provider behind the same abstraction. Selection uses `AI_PROVIDER`, with `LLM_PROVIDER` kept as an alias. The model comes from `AI_MODEL`. The xAI key comes from `XAI_API_KEY`. A configured xAI provider that is unavailable does not fall back to the fixture provider. CV extraction and job analysis share that provider. Matching remains deterministic. Provider configuration is documented in `docs/ai-providers.md`.
+
 Sprint 4 implements deterministic matching in `modules/matching`. Scoring version 1.0 uses documented synonym and related-skill tables rather than embeddings. Semantic matching with pgvector stays pending until an embedding model is selected.
 
 Sprint 5 implements Celery workers, Redis, scheduled discovery, the connector registry, and source fetch monitoring. LangGraph workflows remain pending.

@@ -63,6 +63,8 @@ class JobMatch(Base):
     gaps: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
     unknowns: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
     concerns: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    missing_required_skills: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    missing_preferred_skills: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
     evidence_refs: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
     recommendation: Mapped[str] = mapped_column(String(50), nullable=False)
     scoring_version: Mapped[str] = mapped_column(String(50), nullable=False)

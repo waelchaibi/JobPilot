@@ -105,7 +105,7 @@ Implemented in Sprint 4. All routes below are under `/api/v1`.
 | GET | `/matches/runs/{run_id}` | Get recalculation run status |
 | GET | `/jobs/{job_id}/matches` | List match history for a job |
 
-A score is a prioritization aid. Responses include `score_disclaimer` and `score_is_hiring_probability: false`. The score is never a probability of interview, hiring, or success.
+A score is a prioritization aid. Responses include `score_disclaimer` and `score_is_hiring_probability: false`. The score is never a probability of interview, hiring, or success. Match explanations also list `missing_required_skills` separately from `missing_preferred_skills`. Those missing skills stay unverified rather than confirmed gaps.
 
 `GET /matches` returns the latest match per job, ranked by `overall_score` descending. Unknown overall scores sort last. Allowlisted filters: `status`, `minimum_score`. Allowlisted sort fields: `overall_score`, `coverage`, `created_at`, `title`.
 
@@ -263,6 +263,7 @@ All routes below are under `/api/v1`.
 | POST | `/profile/cv/{document_id}/extract` | Extract unverified master CV facts |
 | GET | `/profile/cv/{document_id}/extraction` | Get the latest CV extraction |
 | POST | `/profile/cv/extractions/{run_id}/verify` | Confirm extracted facts before they update the profile |
+| POST | `/profile/cv/extractions/{run_id}/reject` | Reject extracted facts without changing the profile |
 
 `POST /searches` requires `role` and at least one geographical area in `locations`. Optional filters: `experience_levels`, `contract_types`, `salary_min`, `salary_max`, `work_arrangements`, `keywords`, `company_preferences`, `published_within_days`, `exclusions`, `radius_km`. Defaults keep `prioritize_junior` true so junior, graduate, entry-level, and 0–2 years listings rank first. Experience levels do not exclude other seniorities unless the candidate also adds exclusions. The request returns HTTP 202 with `run_id`. Poll `/searches/{run_id}` until `status` is `succeeded`, `partial`, or `failed`. Progress stages are `started`, `sources_queried`, `discovered`, `normalized`, `duplicates_removed`, `analyzed`, `scored`, `completed`, and `partial`. A source queried again inside its `min_interval_seconds` is recorded as succeeded with `error_code` `RATE_LIMITED` and reuses listings from the last successful fetch.
 
@@ -270,7 +271,7 @@ Each source row records `status` (`succeeded`, `failed`, `unavailable`, or `skip
 
 Match scores remain a prioritization aid. Junior ranking changes order only and does not inflate `overall_score`. When the search asks for junior or graduate roles, a senior-only title ranks after matching junior listings and after listings that do not state a senior level. If technical requirements were not extracted, or none of them could be scored against the profile, the search score stays unknown rather than treating a partial location match as a strong score. Ranked results include score coverage. The default fixture provider extracts only skills and other facts that the listing text states. The market report separates `coverage`, `observed` listing counts, labeled `estimates`, candidate insights, and `recommendations`.
 
-Extracted CV facts stay unverified until `POST /profile/cv/extractions/{run_id}/verify` with `confirm: true`. Unverified extraction does not change the candidate profile.
+Extracted CV facts stay unverified until `POST /profile/cv/extractions/{run_id}/verify` with `confirm: true`. Unverified extraction does not change the candidate profile. CV extraction `status` is `succeeded`, `partial`, `empty`, `provider_unavailable`, `invalid_response`, or `failed`. Empty extraction is not `succeeded` and cannot be verified. Verify accepts optional `overwrite_existing`. Without that consent, manually edited profile fields stay unchanged. Matching uses the verified profile.
 
 ## 12. Health and readiness
 
@@ -280,5 +281,6 @@ All routes, including health and readiness, live under `/api/v1`.
 |---|---|---|
 | GET | `/api/v1/health` | Process liveness |
 | GET | `/api/v1/ready` | Database, pgvector, and Redis readiness |
+| GET | `/api/v1/health/ai` | Active AI provider, configured model, and reachability without secrets |
 
 Health and readiness stay unauthenticated so the reverse proxy, container health checks and monitor can probe them. Do not expose detailed secrets, internal paths or stack traces in public error responses.

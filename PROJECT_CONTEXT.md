@@ -10,6 +10,7 @@ This file is an entry point for AI coding assistants. Read the linked project do
 6. `docs/security.md`
 7. `docs/roadmap.md`
 8. `docs/specs/matching.md`
+8a. `docs/ai-providers.md`
 9. `docs/specs/job-source-connectors.md`
 10. `docs/decisions/001-architecture.md`
 11. `docs/grok_build_brief.md`

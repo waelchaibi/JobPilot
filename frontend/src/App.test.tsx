@@ -993,4 +993,71 @@ describe("Profile", () => {
     await user.click(screen.getByRole("button", { name: "Verify extracted facts" }));
     expect(await screen.findByText(/Authoritative: yes/)).toBeInTheDocument();
   });
+
+  it("does not present an empty CV extraction as success", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const searchResponse = stubSearchApis(url, init);
+        if (searchResponse) {
+          return searchResponse;
+        }
+        if (url.endsWith("/api/v1/auth/status")) {
+          return jsonResponse({ auth_required: false, authenticated: true, username: null });
+        }
+        if (url.endsWith("/api/v1/profile") && (!init?.method || init.method === "GET")) {
+          return jsonResponse({
+            id: "44444444-4444-4444-4444-444444444444",
+            full_name: null,
+            email: null,
+            phone: null,
+            location: null,
+            professional_summary: null,
+            preferences: {
+              target_roles: [],
+              target_countries: [],
+              contract_types: [],
+              work_arrangements: [],
+              seniority_levels: [],
+              languages: [],
+            },
+            skills: [],
+            experience: [],
+            education: [],
+          });
+        }
+        if (url.endsWith("/api/v1/documents/upload") && init?.method === "POST") {
+          return jsonResponse({
+            id: "77777777-7777-7777-7777-777777777777",
+            document_type: "base_cv",
+          });
+        }
+        if (url.endsWith("/api/v1/profile/cv/77777777-7777-7777-7777-777777777777/extract")) {
+          return jsonResponse({
+            id: "88888888-8888-8888-8888-888888888888",
+            document_id: "77777777-7777-7777-7777-777777777777",
+            status: "empty",
+            extracted_facts: { full_name: null, skills: [], experience: [], education: [] },
+            verified: false,
+            authoritative: false,
+            error_summary: "No candidate facts were extracted from the CV.",
+          });
+        }
+        return jsonResponse({ detail: { message: `Unhandled ${url}` } }, 500);
+      }),
+    );
+
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Profile" }));
+    const file = new File(["Camille Martin\nCompétences\nPython"], "cv.txt", {
+      type: "text/plain",
+    });
+    await user.upload(screen.getByLabelText("Master CV file"), file);
+    await user.click(screen.getByRole("button", { name: "Upload and extract" }));
+    expect(await screen.findByText(/not a successful extraction/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Verify extracted facts" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/CV facts extracted/i)).not.toBeInTheDocument();
+  });
 });

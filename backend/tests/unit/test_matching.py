@@ -136,6 +136,19 @@ def test_same_inputs_reproduce_the_same_score() -> None:
     assert first.as_output() == second.as_output()
 
 
+def test_missing_required_and_preferred_skills_are_listed_separately() -> None:
+    result = score_match(_candidate(), _job())
+    assert "Looker" in result.missing_preferred_skills
+    assert result.missing_required_skills == []
+    incomplete = score_match(
+        _candidate(skills=(CandidateSkillFact("skill-python", "Python", "python", None),)),
+        _job(),
+    )
+    assert "SQL" in incomplete.missing_required_skills
+    assert "Looker" in incomplete.missing_preferred_skills
+    assert incomplete.gaps == []
+
+
 def test_empty_profile_does_not_invent_skills() -> None:
     candidate = _candidate(skills=(), projects=(), evidence=())
     result = score_match(candidate, _job())

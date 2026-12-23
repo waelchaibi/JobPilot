@@ -40,6 +40,8 @@ export type MatchDetail = MatchListItem & {
   gaps: string[];
   unknowns: string[];
   concerns: string[];
+  missing_required_skills?: string[];
+  missing_preferred_skills?: string[];
   evidence_refs: EvidenceRef[];
   profile_snapshot_version: string;
   job_snapshot_version: string;

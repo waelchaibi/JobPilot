@@ -48,7 +48,8 @@ SYSTEM_EVENT_TYPES = {
 
 
 def allowed_next_statuses(current: str) -> list[str]:
-    return sorted(ALLOWED_TRANSITIONS.get(current, set()))
+    allowed = ALLOWED_TRANSITIONS.get(current, set())
+    return [status for status in APPLICATION_STATUSES if status in allowed]
 
 
 def can_transition(current: str, target: str) -> bool:

@@ -174,10 +174,7 @@ def generate_weekly_report(
 
 def get_weekly_report(db: Session, week_start: date | None = None) -> WeeklyReport:
     start = week_start_for(week_start)
-    report = db.scalar(select(WeeklyReport).where(WeeklyReport.week_start == start))
-    if report is None:
-        return generate_weekly_report(db, week_start=start, trigger_type="on_demand")
-    return report
+    return generate_weekly_report(db, week_start=start, trigger_type="on_demand")
 
 
 def generate_scheduled_weekly_report() -> str:

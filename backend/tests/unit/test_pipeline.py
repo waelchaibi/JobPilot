@@ -13,7 +13,7 @@ def test_documented_statuses_are_complete() -> None:
 
 def test_shortlisted_can_move_to_preparing() -> None:
     assert can_transition("shortlisted", "preparing")
-    assert "preparing" in allowed_next_statuses("shortlisted")
+    assert allowed_next_statuses("shortlisted")[0] == "preparing"
 
 
 def test_arbitrary_status_jump_is_rejected() -> None:

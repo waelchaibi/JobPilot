@@ -228,7 +228,7 @@ Implemented in Sprint 7. All routes below are under `/api/v1`.
 
 `GET /notifications` supports `unread_only`. `PATCH /notifications/{id}` accepts `{ "read": true }`.
 
-`GET /analytics/weekly` returns the report for the current UTC week, generating it if needed. Optional query `week_start` selects another Monday. The weekly Celery task regenerates the current week. The payload includes discovery volume, match distribution, application conversion, follow-up workload and observed skill demand. Match scores remain a prioritization aid, not a hiring probability.
+`GET /analytics/weekly` returns the report for the current UTC week and regenerates the stored snapshot from current pipeline data. Optional query `week_start` selects another Monday. The weekly Celery task also regenerates the current week. The payload includes discovery volume, match distribution, application conversion, follow-up workload and observed skill demand. Match scores remain a prioritization aid, not a hiring probability.
 
 ## 10. Health and readiness
 

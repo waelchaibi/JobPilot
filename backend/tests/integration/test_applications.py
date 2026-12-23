@@ -170,9 +170,20 @@ def test_interview_prep_and_weekly_report(client) -> None:
     assert weekly["payload"]["jobs_discovered"] >= 1
     assert "not a probability" in weekly["payload"]["score_disclaimer"]
 
+    second_job = client.post(
+        "/api/v1/jobs/import",
+        json={"title": "Analytics Engineer", "text": "Analytics Engineer using SQL."},
+    ).json()["job"]
+    client.post(f"/api/v1/jobs/{second_job['id']}/shortlist")
+    client.post("/api/v1/applications", json={"job_id": second_job["id"]})
+    refreshed = client.get("/api/v1/analytics/weekly")
+    assert refreshed.status_code == 200
+    assert refreshed.json()["payload"]["applications_total"] == 2
+    assert refreshed.json()["payload"]["jobs_discovered"] >= 2
+
     summary = client.get("/api/v1/dashboard/summary")
     assert summary.status_code == 200
-    assert summary.json()["applications_total"] == 1
+    assert summary.json()["applications_total"] == 2
     activity = client.get("/api/v1/dashboard/activity")
     assert activity.status_code == 200
     assert activity.json()["items"]

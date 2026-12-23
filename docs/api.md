@@ -53,7 +53,18 @@ Implemented in Sprint 2. All routes below are under `/api/v1`.
 | POST | `/jobs/{job_id}/shortlist` | Add to shortlist |
 | POST | `/jobs/{job_id}/dismiss` | Dismiss with optional reason |
 
-`POST /jobs/{job_id}/analyze` remains pending until Sprint 3.
+Sprint 3 adds structured analysis:
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/jobs/{job_id}/analyze` | Queue requirement extraction and return a run id |
+| GET | `/jobs/{job_id}/requirements` | Get the latest successful structured extraction |
+| GET | `/jobs/{job_id}/extraction-runs` | List extraction runs for a job |
+| GET | `/jobs/{job_id}/extraction-runs/{run_id}` | Get extraction run status and safe output |
+
+`POST /jobs/{job_id}/analyze` returns HTTP 202 with `run_id`, `job_id` and `status`. Extraction is long-running work, so the request does not wait for the model. Poll the run until `status` is `succeeded` or `failed`. A failed run can be retried by calling analyze again; the retry creates a new run and does not keep partial requirements from the failed attempt.
+
+Missing or ambiguous extracted fields stay `null`. Original job content is not replaced by extraction output.
 
 Import accepts `url`, `text`, or both. At least one is required. Optional fields such as `title`, `company_name` and `location_text` are stored only when supplied by the candidate or present in fetched source content. Missing values stay unknown. The original description is preserved and is never replaced on duplicate import.
 

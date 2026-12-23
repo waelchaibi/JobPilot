@@ -1,0 +1,64 @@
+{
+  "id": "junior-data-engineer",
+  "notes": "Salary is absent and must remain unknown. Python and SQL are explicit required skills.",
+  "description": "Title: Junior Data Engineer\nCompany: Example Analytics\nLocation: Lyon, France\nContract: CDI\nWe are hiring a junior data engineer. Python and SQL are required. Experience with dbt is preferred. The role is hybrid. Salary is not listed.",
+  "output": {
+    "title": "Junior Data Engineer",
+    "company_name": "Example Analytics",
+    "location_text": "Lyon, France",
+    "country": "FR",
+    "work_arrangement": "hybrid",
+    "contract_type": "CDI",
+    "seniority": "junior",
+    "salary_min": null,
+    "salary_max": null,
+    "salary_currency": null,
+    "salary_period": null,
+    "language_requirements": null,
+    "requirements": [
+      {
+        "name": "Python",
+        "normalized_name": "python",
+        "requirement_type": "required",
+        "category": "technical",
+        "importance": null,
+        "evidence_text": "Python and SQL are required.",
+        "confidence": 0.95
+      },
+      {
+        "name": "SQL",
+        "normalized_name": "sql",
+        "requirement_type": "required",
+        "category": "technical",
+        "importance": null,
+        "evidence_text": "Python and SQL are required.",
+        "confidence": 0.95
+      },
+      {
+        "name": "dbt",
+        "normalized_name": "dbt",
+        "requirement_type": "preferred",
+        "category": "technical",
+        "importance": null,
+        "evidence_text": "Experience with dbt is preferred.",
+        "confidence": 0.9
+      }
+    ]
+  },
+  "expected": {
+    "title": "Junior Data Engineer",
+    "company_name": "Example Analytics",
+    "location_text": "Lyon, France",
+    "country": "FR",
+    "work_arrangement": "hybrid",
+    "contract_type": "CDI",
+    "seniority": "junior",
+    "salary_min": null,
+    "salary_max": null,
+    "salary_currency": null,
+    "salary_period": null,
+    "language_requirements": null,
+    "required_names": ["python", "sql"],
+    "preferred_names": ["dbt"]
+  }
+}

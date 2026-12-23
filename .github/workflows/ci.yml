@@ -25,6 +25,7 @@ jobs:
     env:
       APP_ENV: test
       DATABASE_URL: postgresql+psycopg://jobpilot:jobpilot@localhost:5432/jobpilot_test
+      LLM_PROVIDER: fixture
     defaults:
       run:
         working-directory: backend

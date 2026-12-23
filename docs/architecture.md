@@ -88,6 +88,8 @@ Owns aggregate reporting: discovery volume, match distribution, application conv
 ### `ai`
 Owns provider interfaces, prompt templates, structured extraction, evidence retrieval, workflow definitions and evaluation. It should call domain services through explicit interfaces rather than bypassing them.
 
+Sprint 3 implements the provider abstraction, versioned extraction prompts, the Pydantic extraction schema, evaluation fixtures, and OpenAI as the first live provider. The default local provider is a deterministic fixture provider so development and CI do not require an API key. LangGraph workflows and embedding generation remain pending.
+
 ### `workers`
 Owns Celery configuration, task definitions, schedules, retries and task routing.
 
@@ -160,7 +162,7 @@ The target local stack is:
 - `postgres`
 - `redis`
 
-Sprint 2 Compose starts only the services this sprint needs: `frontend`, `api` and `postgres`. Redis, Celery workers and the scheduler remain pending.
+Sprint 3 Compose still starts only the services this sprint needs: `frontend`, `api` and `postgres`. Redis, Celery workers and the scheduler remain pending. Extraction runs in the API process and is tracked with persisted run records.
 
 The developer may run frontend/backend processes outside Docker during active development if that improves iteration, but the documented Compose setup must remain functional.
 

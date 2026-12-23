@@ -1,0 +1,79 @@
+{
+  "id": "analytics-engineer-languages",
+  "notes": "Explicit language levels are extracted; salary remains unknown.",
+  "description": "Analytics Engineer — Luxembourg. CDI. On-site. Required: SQL, professional English, and working French. Bachelor's degree in a quantitative field required. Nice to have: Looker.",
+  "output": {
+    "title": "Analytics Engineer",
+    "company_name": null,
+    "location_text": "Luxembourg",
+    "country": "LU",
+    "work_arrangement": "on-site",
+    "contract_type": "CDI",
+    "seniority": null,
+    "salary_min": null,
+    "salary_max": null,
+    "salary_currency": null,
+    "salary_period": null,
+    "language_requirements": ["English", "French"],
+    "requirements": [
+      {
+        "name": "SQL",
+        "normalized_name": "sql",
+        "requirement_type": "required",
+        "category": "technical",
+        "importance": null,
+        "evidence_text": "Required: SQL, professional English, and working French.",
+        "confidence": 0.94
+      },
+      {
+        "name": "English",
+        "normalized_name": "english",
+        "requirement_type": "required",
+        "category": "language",
+        "importance": "professional",
+        "evidence_text": "professional English",
+        "confidence": 0.92
+      },
+      {
+        "name": "French",
+        "normalized_name": "french",
+        "requirement_type": "required",
+        "category": "language",
+        "importance": "working",
+        "evidence_text": "working French",
+        "confidence": 0.92
+      },
+      {
+        "name": "Bachelor's degree in a quantitative field",
+        "normalized_name": "bachelor's degree in a quantitative field",
+        "requirement_type": "required",
+        "category": "education",
+        "importance": null,
+        "evidence_text": "Bachelor's degree in a quantitative field required.",
+        "confidence": 0.9
+      },
+      {
+        "name": "Looker",
+        "normalized_name": "looker",
+        "requirement_type": "preferred",
+        "category": "technical",
+        "importance": null,
+        "evidence_text": "Nice to have: Looker.",
+        "confidence": 0.87
+      }
+    ]
+  },
+  "expected": {
+    "title": "Analytics Engineer",
+    "company_name": null,
+    "location_text": "Luxembourg",
+    "country": "LU",
+    "work_arrangement": "on-site",
+    "contract_type": "CDI",
+    "seniority": null,
+    "salary_min": null,
+    "language_requirements": ["English", "French"],
+    "required_names": ["sql", "english", "french", "bachelor's degree in a quantitative field"],
+    "preferred_names": ["looker"]
+  }
+}

@@ -14,6 +14,7 @@ from app.core.errors import (
     validation_exception_handler,
 )
 from app.modules.jobs import models as _job_models  # noqa: F401
+from app.modules.jobs.analysis import fail_interrupted_runs
 from app.modules.profile.service import get_or_create_profile
 from app.modules.sources import models as _source_models  # noqa: F401
 from app.modules.sources.service import get_or_create_manual_source
@@ -25,6 +26,7 @@ async def lifespan(_app: FastAPI):
     try:
         get_or_create_profile(db)
         get_or_create_manual_source(db)
+        fail_interrupted_runs(db)
     except Exception:
         db.rollback()
     finally:

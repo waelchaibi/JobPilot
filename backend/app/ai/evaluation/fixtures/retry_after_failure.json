@@ -1,0 +1,48 @@
+{
+  "id": "retry-after-failure",
+  "notes": "The local provider fails the first extraction attempt so a later retry can succeed safely.",
+  "fail_attempts": 1,
+  "description": "MLOps Engineer in Nantes. Docker and Python required. Seniority and salary are not stated.",
+  "output": {
+    "title": "MLOps Engineer",
+    "company_name": null,
+    "location_text": "Nantes",
+    "country": "FR",
+    "work_arrangement": null,
+    "contract_type": null,
+    "seniority": null,
+    "salary_min": null,
+    "salary_max": null,
+    "salary_currency": null,
+    "salary_period": null,
+    "language_requirements": null,
+    "requirements": [
+      {
+        "name": "Docker",
+        "normalized_name": "docker",
+        "requirement_type": "required",
+        "category": "technical",
+        "importance": null,
+        "evidence_text": "Docker and Python required.",
+        "confidence": 0.93
+      },
+      {
+        "name": "Python",
+        "normalized_name": "python",
+        "requirement_type": "required",
+        "category": "technical",
+        "importance": null,
+        "evidence_text": "Docker and Python required.",
+        "confidence": 0.93
+      }
+    ]
+  },
+  "expected": {
+    "title": "MLOps Engineer",
+    "location_text": "Nantes",
+    "country": "FR",
+    "seniority": null,
+    "salary_min": null,
+    "required_names": ["docker", "python"]
+  }
+}

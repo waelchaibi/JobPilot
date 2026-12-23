@@ -65,6 +65,7 @@ def list_jobs(
     status: str | None,
     sort: str,
     order: str,
+    minimum_score: float | None = None,
 ) -> tuple[list[Job], int]:
     if status is not None and status not in JOB_STATUSES:
         raise AppError(422, "VALIDATION_ERROR", "status is not an allowed job status.")
@@ -92,6 +93,21 @@ def list_jobs(
         filters.append(Job.published_at >= published_after)
     if status:
         filters.append(Job.status == status)
+    if minimum_score is not None:
+        if minimum_score < 0 or minimum_score > 100:
+            raise AppError(422, "VALIDATION_ERROR", "minimum_score must be between 0 and 100.")
+        from app.modules.matching.models import JobMatch
+        from app.modules.matching.service import latest_match_ids_query
+        from app.modules.profile.service import get_or_create_profile
+
+        profile = get_or_create_profile(db)
+        latest_ids = latest_match_ids_query(profile.id)
+        scored_job_ids = select(JobMatch.job_id).where(
+            JobMatch.id.in_(latest_ids),
+            JobMatch.overall_score.is_not(None),
+            JobMatch.overall_score >= minimum_score,
+        )
+        filters.append(Job.id.in_(scored_job_ids))
 
     count_query = select(func.count()).select_from(Job)
     list_query = _job_query()

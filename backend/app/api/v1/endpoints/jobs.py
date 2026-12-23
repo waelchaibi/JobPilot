@@ -46,6 +46,7 @@ def list_jobs(
     source_id: UUID | None = None,
     published_after: datetime | None = None,
     status_filter: str | None = Query(default=None, alias="status"),
+    minimum_score: float | None = Query(default=None, ge=0, le=100),
     sort: str = Query(default="first_seen_at"),
     order: str = Query(default="desc"),
     db: Session = Depends(get_db),
@@ -62,6 +63,7 @@ def list_jobs(
         source_id=source_id,
         published_after=published_after,
         status=status_filter,
+        minimum_score=minimum_score,
         sort=sort,
         order=order,
     )

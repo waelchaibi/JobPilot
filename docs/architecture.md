@@ -90,6 +90,8 @@ Owns provider interfaces, prompt templates, structured extraction, evidence retr
 
 Sprint 3 implements the provider abstraction, versioned extraction prompts, the Pydantic extraction schema, evaluation fixtures, and OpenAI as the first live provider. The default local provider is a deterministic fixture provider so development and CI do not require an API key. LangGraph workflows and embedding generation remain pending.
 
+Sprint 4 implements deterministic matching in `modules/matching`. Scoring version 1.0 uses documented synonym and related-skill tables rather than embeddings. Semantic matching with pgvector stays pending until an embedding model is selected.
+
 ### `workers`
 Owns Celery configuration, task definitions, schedules, retries and task routing.
 
@@ -162,7 +164,7 @@ The target local stack is:
 - `postgres`
 - `redis`
 
-Sprint 3 Compose still starts only the services this sprint needs: `frontend`, `api` and `postgres`. Redis, Celery workers and the scheduler remain pending. Extraction runs in the API process and is tracked with persisted run records.
+Sprint 4 Compose still starts only the services this sprint needs: `frontend`, `api` and `postgres`. Redis, Celery workers and the scheduler remain pending. Extraction and match recalculation run in the API process and are tracked with persisted run records.
 
 The developer may run frontend/backend processes outside Docker during active development if that improves iteration, but the documented Compose setup must remain functional.
 

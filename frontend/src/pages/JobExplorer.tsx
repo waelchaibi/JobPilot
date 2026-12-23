@@ -19,14 +19,16 @@ export function JobExplorer() {
   const [companyName, setCompanyName] = useState("");
   const [locationText, setLocationText] = useState("");
   const [dismissReason, setDismissReason] = useState("");
+  const [minimumScore, setMinimumScore] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const selectedId = selected?.id ?? null;
 
-  async function refreshList(filter: JobStatus | "all" = statusFilter) {
-    const page = await listJobs(filter);
+  async function refreshList(filter: JobStatus | "all" = statusFilter, score = minimumScore) {
+    const parsed = score.trim() === "" ? undefined : Number(score);
+    const page = await listJobs(filter, parsed);
     setJobs(page.items);
     return page.items;
   }
@@ -204,7 +206,20 @@ export function JobExplorer() {
         <section className="rounded-2xl bg-white p-6 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-semibold">Imported jobs</h2>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-end gap-2">
+              <label className="grid gap-1 text-xs">
+                Minimum score
+                <input
+                  className="w-24 rounded-lg border border-slate-300 px-2 py-1"
+                  value={minimumScore}
+                  onChange={(event) => setMinimumScore(event.target.value)}
+                  onBlur={() => {
+                    refreshList().catch((err: unknown) => {
+                      setError(err instanceof Error ? err.message : "Could not load jobs.");
+                    });
+                  }}
+                />
+              </label>
               {STATUS_FILTERS.map((filter) => (
                 <button
                   key={filter}

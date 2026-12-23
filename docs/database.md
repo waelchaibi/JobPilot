@@ -212,6 +212,13 @@ Use the pgvector dimension that matches the selected embedding model. Do not har
 
 Store match history rather than silently overwriting old scores. A current-match view/query can select the latest applicable result.
 
+Sprint 4 implementation notes:
+- Migration `0004_job_matches` creates `match_runs` and `job_matches`.
+- Each recalculation appends a new `job_matches` row. Current matches are the latest row per candidate and job.
+- `job_matches` stores `coverage`, `unknowns`, `evidence_refs`, `weights_snapshot`, `profile_snapshot_version`, `job_snapshot_version` and `score_disclaimer` in addition to the fields above.
+- `overall_score` is nullable when no dimension can be scored from known data.
+- Embedding tables are not created in this sprint. No pgvector dimension is hardcoded.
+
 #### `candidate_embeddings`
 - `id`
 - `candidate_id`

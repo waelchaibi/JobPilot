@@ -81,8 +81,9 @@ Allowlisted list filters:
 - `source_id`
 - `published_after`
 - `status`
+- `minimum_score`
 
-`minimum_score` is reserved for Sprint 4 matching and is not applied yet.
+`minimum_score` filters to jobs whose current match score is greater than or equal to the given value. Jobs without a current score are excluded. An unknown score is not treated as zero.
 
 Allowlisted sort fields: `first_seen_at`, `published_at`, `title`, `company_name`, `last_seen_at`. Default sort is `first_seen_at` descending.
 
@@ -92,13 +93,27 @@ Dismiss accepts an optional JSON body: `{ "reason": "..." }`.
 
 ## 4. Matching
 
+Implemented in Sprint 4. All routes below are under `/api/v1`.
+
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/matches` | List ranked matches |
+| GET | `/matches` | List ranked current matches |
 | GET | `/matches/{match_id}` | Get match explanation |
 | POST | `/matches/recalculate` | Queue recalculation |
 | GET | `/matches/settings` | Read scoring weights |
 | PUT | `/matches/settings` | Update scoring weights |
+| GET | `/matches/runs/{run_id}` | Get recalculation run status |
+| GET | `/jobs/{job_id}/matches` | List match history for a job |
+
+A score is a prioritization aid. Responses include `score_disclaimer` and `score_is_hiring_probability: false`. The score is never a probability of interview, hiring, or success.
+
+`GET /matches` returns the latest match per job, ranked by `overall_score` descending. Unknown overall scores sort last. Allowlisted filters: `status`, `minimum_score`. Allowlisted sort fields: `overall_score`, `coverage`, `created_at`, `title`.
+
+`POST /matches/recalculate` returns HTTP 202 with `run_id`, optional `job_id`, `status` and `scoring_version`. Recalculation appends a new match history row and does not overwrite earlier scores. Poll `/matches/runs/{run_id}` until `status` is `succeeded` or `failed`. Optional JSON body: `{ "job_id": "..." }` to score one job.
+
+`PUT /matches/settings` accepts `{ "weights": { ... } }` for the six documented dimensions. Weights must be non-negative numbers and at least one must be greater than zero. If they do not sum to 100, they are scaled so the stored weights sum to 100 while keeping the same proportions.
+
+Scoring version `1.0` is deterministic. The same profile snapshot, job snapshot, weights and scoring version reproduce the same score. Embeddings are not used until an embedding model is selected.
 
 ## 5. Applications
 

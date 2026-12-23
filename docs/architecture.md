@@ -30,7 +30,7 @@ flowchart TD
 
 - **Frontend:** dashboards, job exploration, profile editing, document review, application pipeline, agent-run history, settings.
 - **FastAPI:** REST API, validation, authorization for the single-user deployment, domain-service entry points.
-- **Domain modules:** profile, jobs, sources, matching, applications, documents, notifications, analytics.
+- **Domain modules:** profile, jobs, sources, matching, search, applications, documents, notifications, analytics.
 - **PostgreSQL:** canonical persistent data.
 - **pgvector:** semantic embeddings linked to source records.
 - **Redis:** Celery broker and optional result backend; do not use it as the system of record.
@@ -70,6 +70,9 @@ Owns normalized job listings, original source content, source metadata, job stat
 ### `sources`
 Owns connector interfaces, source registry, source-specific parsing and ingestion. Connectors must return normalized input objects and must not write arbitrary database records directly.
 
+### `search`
+Owns one-click searches, saved searches, search-run progress, cross-source provenance, ranking after matching, and market reports. Search queries enabled connectors concurrently, isolates source failures, and does not treat mock listings as real vacancies.
+
 ### `matching`
 Owns deterministic scoring, semantic similarity, match explanations, score configuration and match history. Matching must not be presented as a probability of hiring.
 
@@ -88,7 +91,7 @@ Owns aggregate reporting: discovery volume, match distribution, application conv
 ### `ai`
 Owns provider interfaces, prompt templates, structured extraction, evidence retrieval, workflow definitions and evaluation. It should call domain services through explicit interfaces rather than bypassing them.
 
-Sprint 3 implements the provider abstraction, versioned extraction prompts, the Pydantic extraction schema, evaluation fixtures, and OpenAI as the first live provider. The default local provider is a deterministic fixture provider so development and CI do not require an API key. LangGraph workflows and embedding generation remain pending.
+Sprint 3 implements the provider abstraction, versioned extraction prompts, the Pydantic extraction schema, evaluation fixtures, and OpenAI as the first live provider. The default local provider is a deterministic fixture provider so development and CI do not require an API key. For ordinary listings it records only skills and other facts that the job text states. Unstated fields stay unknown. LangGraph workflows and embedding generation remain pending.
 
 Sprint 4 implements deterministic matching in `modules/matching`. Scoring version 1.0 uses documented synonym and related-skill tables rather than embeddings. Semantic matching with pgvector stays pending until an embedding model is selected.
 

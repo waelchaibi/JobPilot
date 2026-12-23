@@ -29,7 +29,7 @@ def test_sources_are_listed_under_api_v1(client) -> None:
     names = {item["name"] for item in response.json()["items"]}
     assert {"Manual import", "Jobicy", "Fixture success", "Fixture failure"} <= names
     jobicy = next(item for item in response.json()["items"] if item["name"] == "Jobicy")
-    assert jobicy["enabled"] is True
+    assert jobicy["enabled"] is False
     assert jobicy["configuration"]["connector"] == "jobicy"
     assert jobicy["configuration"]["permitted_method"] == "official_api"
 

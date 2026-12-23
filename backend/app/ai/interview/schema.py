@@ -13,7 +13,6 @@ class InterviewPrepResult(BaseModel):
     questions_for_employer: list[str] = Field(default_factory=list)
     preparation_checklist: list[str] = Field(default_factory=list)
     disclaimer: str = (
-        "These prompts are preparation material. "
-        "They are not the interviewer's actual questions."
+        "These prompts are preparation material. They are not the interviewer's actual questions."
     )
     knows_interviewer_questions: bool = False

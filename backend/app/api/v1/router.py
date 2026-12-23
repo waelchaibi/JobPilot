@@ -4,12 +4,14 @@ from app.api.v1.endpoints import (
     analytics,
     applications,
     auth,
+    cv,
     documents,
     health,
     jobs,
     matches,
     notifications,
     profile,
+    searches,
     sources,
 )
 
@@ -17,6 +19,8 @@ api_router = APIRouter()
 api_router.include_router(health.router, tags=["health"])
 api_router.include_router(auth.router, tags=["auth"])
 api_router.include_router(profile.router, tags=["profile"])
+api_router.include_router(cv.router, tags=["profile"])
+api_router.include_router(searches.router, tags=["searches"])
 api_router.include_router(jobs.router, tags=["jobs"])
 api_router.include_router(matches.router, tags=["matches"])
 api_router.include_router(sources.router, tags=["sources"])

@@ -13,8 +13,19 @@ from app.modules.sources.schemas import JobSourcePatch
 MANUAL_SOURCE_NAME = "Manual import"
 MANUAL_SOURCE_TYPE = "manual"
 JOBICY_SOURCE_NAME = "Jobicy"
+ARBEITNOW_SOURCE_NAME = "Arbeitnow"
+HIMALAYAS_SOURCE_NAME = "Himalayas"
+REMOTIVE_SOURCE_NAME = "Remotive"
+REMOTEOK_SOURCE_NAME = "Remote OK"
 FIXTURE_SUCCESS_NAME = "Fixture success"
 FIXTURE_FAILURE_NAME = "Fixture failure"
+LIVE_SOURCE_NAMES = {
+    JOBICY_SOURCE_NAME,
+    ARBEITNOW_SOURCE_NAME,
+    HIMALAYAS_SOURCE_NAME,
+    REMOTIVE_SOURCE_NAME,
+    REMOTEOK_SOURCE_NAME,
+}
 SOURCE_TYPES = {"api", "feed", "email_alert", "company_page", "manual"}
 SECRET_CONFIG_KEYS = {"api_key", "token", "password", "secret", "authorization"}
 
@@ -92,6 +103,57 @@ def ensure_default_sources(db: Session) -> None:
             "geos": ["europe" if item == "luxembourg" else item for item in geos],
         }
         db.commit()
+    _get_or_create_source(
+        db,
+        name=ARBEITNOW_SOURCE_NAME,
+        source_type="api",
+        enabled=True,
+        configuration={
+            "connector": "arbeitnow",
+            "max_pages": 6,
+            "min_interval_seconds": 3600,
+            "attribution": "Arbeitnow",
+            "permitted_method": "official_api",
+        },
+    )
+    _get_or_create_source(
+        db,
+        name=HIMALAYAS_SOURCE_NAME,
+        source_type="api",
+        enabled=True,
+        configuration={
+            "connector": "himalayas",
+            "max_pages": 2,
+            "min_interval_seconds": 3600,
+            "attribution": "Himalayas",
+            "permitted_method": "official_api",
+        },
+    )
+    _get_or_create_source(
+        db,
+        name=REMOTIVE_SOURCE_NAME,
+        source_type="api",
+        enabled=True,
+        configuration={
+            "connector": "remotive",
+            "count": 50,
+            "min_interval_seconds": 21600,
+            "attribution": "Remotive",
+            "permitted_method": "official_api",
+        },
+    )
+    _get_or_create_source(
+        db,
+        name=REMOTEOK_SOURCE_NAME,
+        source_type="api",
+        enabled=True,
+        configuration={
+            "connector": "remoteok",
+            "min_interval_seconds": 21600,
+            "attribution": "Remote OK",
+            "permitted_method": "official_api",
+        },
+    )
     _get_or_create_source(
         db,
         name=FIXTURE_SUCCESS_NAME,

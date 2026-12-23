@@ -378,8 +378,10 @@ def execute_generation_run(run_id: UUID) -> None:
             return
         cv_body = draft.cv_body
         if draft.cv_suggestions:
-            cv_body = cv_body + "\n\nSuggestions:\n" + "\n".join(
-                f"- {item}" for item in draft.cv_suggestions
+            cv_body = (
+                cv_body
+                + "\n\nSuggestions:\n"
+                + "\n".join(f"- {item}" for item in draft.cv_suggestions)
             )
         listed = list(draft.claims)
         cv_claims = validate_draft_claims(listed, cv_body, evidence)

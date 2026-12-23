@@ -19,9 +19,7 @@ def health() -> dict[str, str]:
 def ready(db: Session = Depends(get_db)) -> dict[str, str]:
     try:
         db.execute(text("SELECT 1"))
-        extension = db.execute(
-            text("SELECT 1 FROM pg_extension WHERE extname = 'vector'")
-        ).scalar()
+        extension = db.execute(text("SELECT 1 FROM pg_extension WHERE extname = 'vector'")).scalar()
     except Exception as exc:
         raise AppError(503, "NOT_READY", "The database is not ready.") from exc
     if extension != 1:

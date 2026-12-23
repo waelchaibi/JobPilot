@@ -7,6 +7,55 @@ from app.modules.sources.protocol import (
     NormalizedJobListing,
 )
 
+FIXTURE_SEARCH_LISTINGS = (
+    {
+        "external_id": "fixture-success-3",
+        "url": "https://jobs.example.test/fixture/success-3",
+        "title": "Junior AI Engineer",
+        "company_name": "Fixture Intelligence",
+        "location_text": "Paris, France",
+        "country": "FR",
+        "seniority": "junior",
+        "description": (
+            "Title: Junior AI Engineer\n"
+            "Company: Fixture Intelligence\n"
+            "Location: Paris, France\n"
+            "Python required. Graduate or 0-2 years experience. "
+            "This listing is fixture data for connector tests."
+        ),
+    },
+    {
+        "external_id": "fixture-success-4",
+        "url": "https://jobs.example.test/fixture/success-4",
+        "title": "AI Engineer",
+        "company_name": "Fixture Intelligence",
+        "location_text": "Luxembourg",
+        "country": "LU",
+        "description": (
+            "Title: AI Engineer\n"
+            "Company: Fixture Intelligence\n"
+            "Location: Luxembourg\n"
+            "Python required. This listing is fixture data for connector tests."
+        ),
+    },
+    {
+        "external_id": "fixture-dup-ai-paris",
+        "url": "https://jobs.example.test/other-board/ai-engineer-paris",
+        "title": "Junior AI Engineer",
+        "company_name": "Fixture Intelligence",
+        "location_text": "Paris, France",
+        "country": "FR",
+        "seniority": "junior",
+        "description": (
+            "Title: Junior AI Engineer\n"
+            "Company: Fixture Intelligence\n"
+            "Location: Paris, France\n"
+            "Python required. Graduate or 0-2 years experience. "
+            "This listing is fixture data for connector tests."
+        ),
+    },
+)
+
 FIXTURE_SUCCESS_LISTINGS = (
     {
         "external_id": "fixture-success-1",
@@ -48,6 +97,7 @@ def _listing(raw: dict[str, Any], source_name: str) -> NormalizedJobListing:
         company_name=raw["company_name"],
         location_text=raw["location_text"],
         country=raw["country"],
+        seniority=raw.get("seniority"),
         description=raw["description"],
         published_at=None,
         fetched_at=datetime.now(UTC),
@@ -61,13 +111,16 @@ class FixtureSuccessConnector:
     connector_key = "fixture_success"
 
     def fetch_jobs(self, configuration: dict[str, Any]) -> ConnectorFetchResult:
-        listings = [_listing(item, "fixture_success") for item in FIXTURE_SUCCESS_LISTINGS]
+        raw_items = list(FIXTURE_SUCCESS_LISTINGS)
+        if configuration.get("search"):
+            raw_items.extend(FIXTURE_SEARCH_LISTINGS)
+        listings = [_listing(item, "fixture_success") for item in raw_items]
         return ConnectorFetchResult(listings=listings, pages_fetched=1)
 
     def fetch_job_details(
         self, external_id: str, configuration: dict[str, Any]
     ) -> NormalizedJobListing | None:
-        for item in FIXTURE_SUCCESS_LISTINGS:
+        for item in (*FIXTURE_SUCCESS_LISTINGS, *FIXTURE_SEARCH_LISTINGS):
             if item["external_id"] == external_id:
                 return _listing(item, "fixture_success")
         return None

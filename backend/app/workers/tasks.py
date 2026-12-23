@@ -7,6 +7,7 @@ from app.modules.applications.service import execute_interview_prep_run
 from app.modules.documents.service import execute_generation_run
 from app.modules.jobs.analysis import execute_extraction_run
 from app.modules.matching.service import execute_match_run
+from app.modules.search.orchestrator import execute_search_run, run_due_saved_searches
 from app.modules.sources.discovery import discover_enabled_sources
 from app.workers.celery_app import celery_app
 
@@ -64,3 +65,22 @@ def generate_weekly_report(self) -> dict[str, str]:
     logger.info("Generating weekly report task_id=%s", getattr(self.request, "id", None))
     report_id = generate_scheduled_weekly_report()
     return {"report_id": report_id}
+
+
+@celery_app.task(
+    name="app.workers.tasks.execute_search",
+    bind=True,
+    acks_late=True,
+    time_limit=900,
+    soft_time_limit=840,
+)
+def execute_search(self, run_id: str) -> dict[str, str]:
+    logger.info("Executing search run %s task_id=%s", run_id, getattr(self.request, "id", None))
+    run = execute_search_run(UUID(run_id))
+    return {"run_id": run_id, "status": run.status if run is not None else "missing"}
+
+
+@celery_app.task(name="app.workers.tasks.run_saved_searches", bind=True, acks_late=True)
+def run_saved_searches(self) -> dict[str, int]:
+    logger.info("Running due saved searches task_id=%s", getattr(self.request, "id", None))
+    return run_due_saved_searches()

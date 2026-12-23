@@ -45,15 +45,11 @@ def test_pipeline_timeline_follow_up_and_no_external_submission(client) -> None:
     duplicate = client.post("/api/v1/applications", json={"job_id": job["id"]})
     assert duplicate.status_code == 409
 
-    invalid = client.patch(
-        f"/api/v1/applications/{application_id}", json={"status": "offer"}
-    )
+    invalid = client.patch(f"/api/v1/applications/{application_id}", json={"status": "offer"})
     assert invalid.status_code == 409
     assert invalid.json()["detail"]["code"] == "INVALID_STATUS_TRANSITION"
 
-    unknown = client.patch(
-        f"/api/v1/applications/{application_id}", json={"status": "hired"}
-    )
+    unknown = client.patch(f"/api/v1/applications/{application_id}", json={"status": "hired"})
     assert unknown.status_code == 422
 
     preparing = client.patch(

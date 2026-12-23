@@ -31,6 +31,16 @@ import type {
   WeeklyReport,
 } from "../types/application";
 import type { AuthStatus } from "../types/auth";
+import type {
+  CvExtraction,
+  MarketReport,
+  Profile,
+  SavedSearch,
+  SearchAccepted,
+  SearchQueryPayload,
+  SearchResultCollection,
+  SearchRun,
+} from "../types/search";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000";
 
@@ -295,4 +305,93 @@ export function login(username: string, password: string): Promise<AuthStatus> {
 
 export function logout(): Promise<AuthStatus> {
   return request<AuthStatus>("/api/v1/auth/logout", { method: "POST" });
+}
+
+export function startSearch(payload: SearchQueryPayload): Promise<SearchAccepted> {
+  return request<SearchAccepted>("/api/v1/searches", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getSearchRun(runId: string): Promise<SearchRun> {
+  return request<SearchRun>(`/api/v1/searches/${runId}`);
+}
+
+export function getSearchResults(runId: string): Promise<SearchResultCollection> {
+  return request<SearchResultCollection>(`/api/v1/searches/${runId}/results`);
+}
+
+export function getMarketReport(runId: string): Promise<MarketReport> {
+  return request<MarketReport>(`/api/v1/searches/${runId}/market-report`);
+}
+
+export function listSearchHistory(): Promise<{ items: SearchRun[]; total: number }> {
+  return request<{ items: SearchRun[]; total: number }>("/api/v1/searches?limit=20");
+}
+
+export function listSavedSearches(): Promise<{ items: SavedSearch[]; total: number }> {
+  return request<{ items: SavedSearch[]; total: number }>("/api/v1/searches/saved");
+}
+
+export function updateSavedSearch(
+  savedSearchId: string,
+  payload: { cadence?: string; enabled?: boolean; notify_in_app?: boolean },
+): Promise<SavedSearch> {
+  return request<SavedSearch>(`/api/v1/searches/saved/${savedSearchId}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getNotificationPreferences(): Promise<{
+  in_app_on_search_complete: boolean;
+  in_app_on_recurring_search: boolean;
+}> {
+  return request("/api/v1/searches/notification-preferences");
+}
+
+export function patchNotificationPreferences(payload: {
+  in_app_on_search_complete?: boolean;
+  in_app_on_recurring_search?: boolean;
+}): Promise<{
+  in_app_on_search_complete: boolean;
+  in_app_on_recurring_search: boolean;
+}> {
+  return request("/api/v1/searches/notification-preferences", {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getProfile(): Promise<Profile> {
+  return request<Profile>("/api/v1/profile");
+}
+
+export function patchProfile(payload: Record<string, unknown>): Promise<Profile> {
+  return request<Profile>("/api/v1/profile", {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function addSkill(name: string): Promise<{ id: string; name: string }> {
+  return request<{ id: string; name: string }>("/api/v1/profile/skills", {
+    method: "POST",
+    body: JSON.stringify({ name }),
+  });
+}
+
+export function extractCv(documentId: string): Promise<CvExtraction> {
+  return request<CvExtraction>(`/api/v1/profile/cv/${documentId}/extract`, { method: "POST" });
+}
+
+export function verifyCv(
+  runId: string,
+  facts: NonNullable<CvExtraction["extracted_facts"]>,
+): Promise<CvExtraction> {
+  return request<CvExtraction>(`/api/v1/profile/cv/extractions/${runId}/verify`, {
+    method: "POST",
+    body: JSON.stringify({ facts, confirm: true }),
+  });
 }

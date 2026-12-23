@@ -1,3 +1,4 @@
+import re
 from typing import Any
 
 from app.ai.evaluation.fixtures import fixture_by_description
@@ -7,6 +8,7 @@ from app.ai.providers.base import (
     StructuredGeneration,
     StructuredGenerationRequest,
 )
+from app.modules.search.normalize import plain_text
 
 UNKNOWN_OUTPUT: dict[str, Any] = {
     "title": None,
@@ -185,6 +187,40 @@ def _interview_from_context(context: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _cv_from_text(text: str) -> dict[str, Any]:
+    facts: dict[str, Any] = {
+        "full_name": None,
+        "location": None,
+        "professional_summary": None,
+        "skills": [],
+        "experience": [],
+        "education": [],
+        "languages": [],
+    }
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        lower = line.lower()
+        if lower.startswith("name:"):
+            facts["full_name"] = line.split(":", 1)[1].strip() or None
+        elif lower.startswith("location:"):
+            facts["location"] = line.split(":", 1)[1].strip() or None
+        elif lower.startswith("summary:"):
+            facts["professional_summary"] = line.split(":", 1)[1].strip() or None
+        elif lower.startswith("skills:"):
+            facts["skills"] = [
+                item.strip() for item in line.split(":", 1)[1].split(",") if item.strip()
+            ]
+        elif lower.startswith("languages:"):
+            facts["languages"] = [
+                item.strip() for item in line.split(":", 1)[1].split(",") if item.strip()
+            ]
+        elif lower.startswith("experience:"):
+            facts["experience"].append({"description": line.split(":", 1)[1].strip()})
+        elif lower.startswith("education:"):
+            facts["education"].append({"description": line.split(":", 1)[1].strip()})
+    return facts
+
+
 class FixtureProvider:
     """Deterministic local provider used by tests, CI, and development without an API key."""
 
@@ -197,6 +233,14 @@ class FixtureProvider:
         ):
             return StructuredGeneration(
                 data=_draft_from_context(request.context),
+                raw_text="",
+                model_name="fixture",
+                model_version="1",
+                usage=ProviderUsage(),
+            )
+        if request.purpose == "extract_cv_facts" or request.schema.__name__ == "CvExtractionResult":
+            return StructuredGeneration(
+                data=_cv_from_text(request.untrusted_text),
                 raw_text="",
                 model_name="fixture",
                 model_version="1",
@@ -219,11 +263,85 @@ class FixtureProvider:
                 "FIXTURE_FORCED_FAILURE",
                 "The local fixture provider forced this extraction to fail.",
             )
-        data = fixture.output if fixture is not None else UNKNOWN_OUTPUT
+        data = (
+            fixture.output
+            if fixture is not None
+            else extract_explicit_job_facts(request.untrusted_text)
+        )
         return StructuredGeneration(
             data=dict(data),
             raw_text="",
             model_name="fixture",
-            model_version="1",
+            model_version="2",
             usage=ProviderUsage(),
         )
+
+
+_SKILL_PATTERNS = (
+    ("Python", "python", r"\bpython\b"),
+    ("SQL", "sql", r"\bsql\b"),
+    ("PyTorch", "pytorch", r"\bpytorch\b"),
+    ("TensorFlow", "tensorflow", r"\btensorflow\b"),
+    ("Machine learning", "machine learning", r"\bmachine learning\b"),
+    ("LLM", "llm", r"\bllms?\b"),
+    ("NLP", "nlp", r"\bnlp\b"),
+    ("Spark", "spark", r"\bspark\b"),
+    ("Airflow", "airflow", r"\bairflow\b"),
+    ("Kubernetes", "kubernetes", r"\bkubernetes\b"),
+    ("AWS", "aws", r"\baws\b"),
+    ("Docker", "docker", r"\bdocker\b"),
+    ("RAG", "rag", r"\brag\b"),
+)
+_REQUIRED = re.compile(r"\b(required|must|mandatory|need to|needs)\b", re.I)
+_PREFERRED = re.compile(r"\b(preferred|nice to have|bonus|plus)\b", re.I)
+
+
+def _sentence_for(text: str, pattern: str) -> str | None:
+    for sentence in re.split(r"(?<=[.!?])\s+", text):
+        if re.search(pattern, sentence, re.I):
+            return sentence.strip()[:2000]
+    return None
+
+
+def extract_explicit_job_facts(description: str | None) -> dict[str, Any]:
+    """Extract only facts that the listing text states. Unstated fields stay unknown."""
+    data = dict(UNKNOWN_OUTPUT)
+    text = plain_text(description)
+    if not text:
+        return data
+    requirements: list[dict[str, Any]] = []
+    for name, normalized, pattern in _SKILL_PATTERNS:
+        evidence = _sentence_for(text, pattern)
+        if evidence is None:
+            continue
+        if _REQUIRED.search(evidence):
+            requirement_type = "required"
+        elif _PREFERRED.search(evidence):
+            requirement_type = "preferred"
+        else:
+            requirement_type = "inferred"
+        requirements.append(
+            {
+                "name": name,
+                "normalized_name": normalized,
+                "requirement_type": requirement_type,
+                "category": "technical",
+                "importance": None,
+                "evidence_text": evidence,
+                "confidence": 0.7,
+            }
+        )
+    data["requirements"] = requirements
+    lowered = text.lower()
+    if re.search(r"\b(junior|graduate|entry[- ]level|intern)\b", lowered):
+        data["seniority"] = "junior"
+    elif re.search(r"\b(senior|principal|staff engineer|tech lead|team lead)\b", lowered):
+        data["seniority"] = "senior"
+    languages = []
+    if re.search(r"\bfrench\b", lowered):
+        languages.append("French")
+    if re.search(r"\benglish\b", lowered):
+        languages.append("English")
+    if languages:
+        data["language_requirements"] = languages
+    return data

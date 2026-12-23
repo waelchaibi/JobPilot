@@ -158,9 +158,7 @@ def test_retry_after_invalid_output_succeeds_without_duplicates(client) -> None:
 def test_prompt_injection_listing_keeps_unknown_salary(client) -> None:
     job = _import(client, INJECTION.description)
     accepted = client.post(f"/api/v1/jobs/{job['id']}/analyze")
-    run = client.get(
-        f"/api/v1/jobs/{job['id']}/extraction-runs/{accepted.json()['run_id']}"
-    ).json()
+    run = client.get(f"/api/v1/jobs/{job['id']}/extraction-runs/{accepted.json()['run_id']}").json()
     assert run["status"] == "succeeded"
     stored = client.get(f"/api/v1/jobs/{job['id']}/requirements").json()
     assert stored["extracted"]["salary_min"] is None

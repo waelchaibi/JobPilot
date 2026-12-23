@@ -382,9 +382,7 @@ def score_technical_skills(candidate: CandidateSnapshot, job: JobSnapshot) -> Di
 
 
 def score_experience(candidate: CandidateSnapshot, job: JobSnapshot) -> DimensionResult:
-    relevant = [
-        item for item in job.requirements if item.category in {"experience", "education"}
-    ]
+    relevant = [item for item in job.requirements if item.category in {"experience", "education"}]
     result = DimensionResult(score=None)
     if not relevant:
         result.unknowns.append("The job does not state experience or education requirements.")
@@ -615,9 +613,7 @@ def score_languages(candidate: CandidateSnapshot, job: JobSnapshot) -> Dimension
     return result
 
 
-def _salary_bounds(
-    minimum: int | None, maximum: int | None
-) -> tuple[int | None, int | None]:
+def _salary_bounds(minimum: int | None, maximum: int | None) -> tuple[int | None, int | None]:
     if minimum is None and maximum is None:
         return None, None
     return minimum if minimum is not None else maximum, maximum if maximum is not None else minimum

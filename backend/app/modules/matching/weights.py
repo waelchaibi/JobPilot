@@ -57,9 +57,7 @@ def normalize_weights(raw: dict[str, Any] | None) -> dict[str, float]:
     if missing and raw is not None:
         raise WeightValidationError(f"Missing scoring dimensions: {', '.join(missing)}.")
 
-    weights = {
-        key: _as_float(source.get(key, DEFAULT_WEIGHTS[key]), key) for key in DIMENSION_KEYS
-    }
+    weights = {key: _as_float(source.get(key, DEFAULT_WEIGHTS[key]), key) for key in DIMENSION_KEYS}
     total = sum(weights.values())
     if total <= 0:
         raise WeightValidationError("At least one scoring weight must be greater than 0.")

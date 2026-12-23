@@ -91,6 +91,11 @@ Acceptance:
 - A connector failure does not stop other connectors.
 - Source limits and terms are respected.
 
+Sprint 5 implementation notes:
+- The first permitted source is Jobicy's official public Jobs API, fetched for France and Luxembourg by default.
+- Discovery is scheduled daily at 06:17 UTC and can also be queued with `POST /api/v1/sources/discover`.
+- Extraction and match recalculation keep the same HTTP contracts and now run on Celery.
+
 ## Sprint 6 — Application preparation
 
 Deliverables:

@@ -1,7 +1,9 @@
+import redis
 from fastapi import APIRouter, Depends
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.core.errors import AppError
 from app.dependencies import get_db
 
@@ -24,4 +26,12 @@ def ready(db: Session = Depends(get_db)) -> dict[str, str]:
         raise AppError(503, "NOT_READY", "The database is not ready.") from exc
     if extension != 1:
         raise AppError(503, "NOT_READY", "The pgvector extension is not ready.")
+    settings = get_settings()
+    if not settings.celery_task_always_eager:
+        try:
+            client = redis.Redis.from_url(settings.redis_url, socket_connect_timeout=2)
+            client.ping()
+            client.close()
+        except Exception as exc:
+            raise AppError(503, "NOT_READY", "Redis is not ready.") from exc
     return {"status": "ready"}

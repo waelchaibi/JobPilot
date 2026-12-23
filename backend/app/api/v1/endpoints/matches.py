@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.dependencies import get_db
@@ -15,6 +15,7 @@ from app.modules.matching.schemas import (
     MatchSettingsRead,
     MatchSettingsWrite,
 )
+from app.workers.enqueue import enqueue_match_recalculation
 
 router = APIRouter()
 
@@ -37,14 +38,13 @@ def put_match_settings(
     status_code=status.HTTP_202_ACCEPTED,
 )
 def recalculate_matches(
-    background_tasks: BackgroundTasks,
     payload: MatchRecalculateRequest | None = None,
     db: Session = Depends(get_db),
 ) -> MatchRunAccepted:
     job_id = payload.job_id if payload is not None else None
     run, created = service.queue_recalculation(db, job_id)
     if created:
-        background_tasks.add_task(service.execute_match_run, run.id)
+        enqueue_match_recalculation(run.id)
     return MatchRunAccepted(
         run_id=run.id,
         job_id=run.job_id,

@@ -127,7 +127,7 @@ The project should eventually support:
 docker compose up --build
 ```
 
-Sprint 0 through Sprint 4 are implemented. Docker Compose currently starts the required development services: the FastAPI API, PostgreSQL with pgvector, and the React/Vite ranked dashboard and job explorer. Redis, Celery, workers, and later modules remain pending.
+Sprint 0 through Sprint 5 are implemented. Docker Compose starts the FastAPI API, PostgreSQL with pgvector, Redis, a Celery worker, a Celery scheduler, and the React/Vite ranked dashboard and job explorer. Later modules remain pending.
 
 Structured extraction uses an LLM provider abstraction. The default local provider is `fixture`, which needs no API key. Set `LLM_PROVIDER=openai` and `OPENAI_API_KEY` only when a live key is available. Never commit a real key.
 
@@ -139,7 +139,7 @@ cp .env.example .env
 docker compose up --build
 ```
 
-The API container applies Alembic migrations on startup, then serves on `http://127.0.0.1:8000`. The ranked dashboard and job explorer are served on `http://127.0.0.1:5173`.
+The API container applies Alembic migrations on startup, then serves on `http://127.0.0.1:8000`. Redis, the Celery worker and the scheduler start with the stack. The ranked dashboard and job explorer are served on `http://127.0.0.1:5173`. Scheduled discovery runs daily at 06:17 UTC.
 
 - Liveness: `GET /api/v1/health`
 - Readiness: `GET /api/v1/ready`
@@ -151,6 +151,11 @@ The API container applies Alembic migrations on startup, then serves on `http://
 - Ranked matches: `GET /api/v1/matches`
 - Recalculate matches: `POST /api/v1/matches/recalculate`
 - Scoring weights: `GET /api/v1/matches/settings`
+- Job sources: `GET /api/v1/sources`
+- Queue discovery: `POST /api/v1/sources/discover`
+- Source fetch runs: `GET /api/v1/sources/fetch-runs`
+
+The first automated source is Jobicy's official public Jobs API. JobPilot stores the original listing, Jobicy URL and attribution. Fixture connectors stay disabled unless enabled for isolation testing.
 
 A match score is a prioritization aid. It is not a probability of interview, hiring, or success. Scoring version 1.0 is deterministic: the same profile, job and scoring version reproduce the same score. Unknown salary, seniority, language or skill data stays unknown and is not treated as a negative fact.
 

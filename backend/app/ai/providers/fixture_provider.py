@@ -132,6 +132,59 @@ def _draft_from_context(context: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _interview_from_context(context: dict[str, Any]) -> dict[str, Any]:
+    evidence = [item for item in (context.get("evidence") or []) if isinstance(item, dict)]
+    requirements = [item for item in (context.get("requirements") or []) if isinstance(item, dict)]
+    job_title = context.get("job_title") or "the advertised role"
+    company = context.get("company_name") or "the employer"
+    technical = [
+        str(item.get("name")).strip()
+        for item in requirements
+        if str(item.get("name") or "").strip()
+    ]
+    if not technical:
+        technical = [f"Review the listed responsibilities for {job_title}."]
+    project_questions = []
+    for item in evidence:
+        if item.get("entity_type") in {"project", "experience", "evidence"} and item.get("label"):
+            project_questions.append(
+                f"Walk through {item['label']} using only the facts recorded in the profile."
+            )
+    if not project_questions:
+        project_questions = [
+            "Describe a documented project from the profile without adding unstated results."
+        ]
+    return {
+        "technical_topics": technical[:8],
+        "project_questions": project_questions[:6],
+        "behavioural_questions": [
+            "Describe a time you learned a tool that appears in your documented experience.",
+            "How do you check your own work before sharing it?",
+        ],
+        "system_design_scenarios": [
+            (
+                f"Sketch a small system related to {job_title} at {company} "
+                "using only listed requirements."
+            )
+        ],
+        "questions_for_employer": [
+            f"How does the {company} team review work for a {job_title}?",
+            "What does success look like in the first three months?",
+        ],
+        "preparation_checklist": [
+            "Re-read the original job description.",
+            "Review the CV or cover letter version attached to this application.",
+            "Prepare questions for the employer.",
+            "Do not treat these prompts as the interviewer's actual questions.",
+        ],
+        "disclaimer": (
+            "These prompts are preparation material. "
+            "They are not the interviewer's actual questions."
+        ),
+        "knows_interviewer_questions": False,
+    }
+
+
 class FixtureProvider:
     """Deterministic local provider used by tests, CI, and development without an API key."""
 
@@ -144,6 +197,17 @@ class FixtureProvider:
         ):
             return StructuredGeneration(
                 data=_draft_from_context(request.context),
+                raw_text="",
+                model_name="fixture",
+                model_version="1",
+                usage=ProviderUsage(),
+            )
+        if (
+            request.purpose == "prepare_interview"
+            or request.schema.__name__ == "InterviewPrepResult"
+        ):
+            return StructuredGeneration(
+                data=_interview_from_context(request.context),
                 raw_text="",
                 model_name="fixture",
                 model_version="1",

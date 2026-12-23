@@ -127,6 +127,12 @@ Deliverables:
 Acceptance:
 - Candidate can manage applications from shortlist through outcome.
 
+Sprint 7 implementation notes:
+- Applications start from a shortlisted job. Pipeline status changes are validated. The candidate records later recruiter, interview and outcome events on the timeline.
+- Follow-up scheduling creates reminders only. Daily evaluation reuses Celery beat. No recruiter message is sent.
+- Interview preparation uses the existing LLM provider abstraction and never claims to know the interviewer's actual questions.
+- The weekly report covers discovery, matching, pipeline conversion, follow-up workload and observed skill demand.
+
 ## Sprint 8 — Cloud deployment
 
 Deliverables:

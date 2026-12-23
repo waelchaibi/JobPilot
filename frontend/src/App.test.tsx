@@ -406,3 +406,211 @@ describe("Document review", () => {
     expect(screen.queryByText(/application submitted/i)).not.toBeInTheDocument();
   });
 });
+
+describe("Application pipeline", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("creates an application from a shortlisted job and records a timeline event", async () => {
+    const user = userEvent.setup();
+    const shortlisted = { ...job, status: "shortlisted" as const };
+    const application = {
+      id: "12121212-1212-1212-1212-121212121212",
+      job_id: job.id,
+      candidate_id: "44444444-4444-4444-4444-444444444444",
+      status: "shortlisted",
+      applied_at: null,
+      next_follow_up_at: null,
+      last_activity_at: "2026-12-23T08:00:00Z",
+      notes: null,
+      submitted_externally: false,
+      created_at: "2026-12-23T08:00:00Z",
+      updated_at: "2026-12-23T08:00:00Z",
+      title: job.title,
+      company_name: job.company_name,
+      job_status: "shortlisted",
+      allowed_next_statuses: ["preparing", "withdrawn", "archived"],
+      pipeline_disclaimer:
+        "JobPilot records pipeline activity. It does not submit applications or send messages.",
+    };
+    const events = [
+      {
+        id: "13131313-1313-1313-1313-131313131313",
+        application_id: application.id,
+        event_type: "created",
+        description: "Application created from a shortlisted job. Nothing was submitted.",
+        event_at: "2026-12-23T08:00:00Z",
+        metadata: {},
+        created_at: "2026-12-23T08:00:00Z",
+      },
+    ];
+    let created = false;
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.includes("/api/v1/matches?") || url.endsWith("/api/v1/matches")) {
+          return jsonResponse({
+            items: [],
+            total: 0,
+            skip: 0,
+            limit: 50,
+            score_disclaimer: match.score_disclaimer,
+            score_is_hiring_probability: false,
+          });
+        }
+        if (url.endsWith("/api/v1/matches/settings")) {
+          return jsonResponse({
+            scoring_version: "1.0",
+            weights: match.weights_snapshot,
+            default_weights: match.weights_snapshot,
+            score_disclaimer: match.score_disclaimer,
+            score_is_hiring_probability: false,
+            semantic_matching: "Scoring version 1.0 is deterministic.",
+          });
+        }
+        if (url.includes("/api/v1/jobs?") || url.endsWith("/api/v1/jobs")) {
+          return jsonResponse({ items: [shortlisted], total: 1, skip: 0, limit: 50 });
+        }
+        if (url.includes("/api/v1/applications?") || url.endsWith("/api/v1/applications")) {
+          if (init?.method === "POST") {
+            created = true;
+            return jsonResponse(application, 201);
+          }
+          return jsonResponse({
+            items: created ? [application] : [],
+            total: created ? 1 : 0,
+            skip: 0,
+            limit: 50,
+          });
+        }
+        if (url.endsWith("/api/v1/applications") && init?.method === "POST") {
+          created = true;
+          return jsonResponse(application, 201);
+        }
+        if (url.endsWith(`/api/v1/applications/${application.id}`)) {
+          return jsonResponse(application);
+        }
+        if (url.endsWith(`/api/v1/applications/${application.id}/events`) && init?.method === "POST") {
+          events.push({
+            id: "14141414-1414-1414-1414-141414141414",
+            application_id: application.id,
+            event_type: "recruiter_reply",
+            description: "Recruiter asked for availability next week.",
+            event_at: "2026-12-23T09:00:00Z",
+            metadata: {},
+            created_at: "2026-12-23T09:00:00Z",
+          });
+          return jsonResponse(events[events.length - 1], 201);
+        }
+        if (url.endsWith(`/api/v1/applications/${application.id}/events`)) {
+          return jsonResponse({ items: events, total: events.length });
+        }
+        if (url.endsWith(`/api/v1/applications/${application.id}/interview-prep`)) {
+          return jsonResponse({ detail: { message: "No interview preparation pack exists." } }, 404);
+        }
+        if (url.includes("/api/v1/notifications")) {
+          return jsonResponse({ items: [], total: 0, skip: 0, limit: 20 });
+        }
+        return jsonResponse({ detail: { message: `Unhandled ${url}` } }, 500);
+      }),
+    );
+
+    render(<App />);
+    await user.click(screen.getByRole("button", { name: "Applications" }));
+    expect(await screen.findByRole("heading", { name: "Application pipeline" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Create application" }));
+    expect(
+      await screen.findByText("Application created from the shortlisted job. Nothing was submitted."),
+    ).toBeInTheDocument();
+    await user.type(
+      screen.getByLabelText("Event description"),
+      "Recruiter asked for availability next week.",
+    );
+    await user.click(screen.getByRole("button", { name: "Add timeline event" }));
+    expect(await screen.findByText("Timeline event recorded.")).toBeInTheDocument();
+    expect(screen.getByText("Recruiter asked for availability next week.")).toBeInTheDocument();
+    expect(screen.queryByText(/application submitted/i)).not.toBeInTheDocument();
+  });
+});
+
+describe("Weekly report", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("shows pipeline metrics without treating scores as hiring probability", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/api/v1/matches?") || url.endsWith("/api/v1/matches")) {
+          return jsonResponse({
+            items: [],
+            total: 0,
+            skip: 0,
+            limit: 50,
+            score_disclaimer: match.score_disclaimer,
+            score_is_hiring_probability: false,
+          });
+        }
+        if (url.endsWith("/api/v1/matches/settings")) {
+          return jsonResponse({
+            scoring_version: "1.0",
+            weights: match.weights_snapshot,
+            default_weights: match.weights_snapshot,
+            score_disclaimer: match.score_disclaimer,
+            score_is_hiring_probability: false,
+            semantic_matching: "Scoring version 1.0 is deterministic.",
+          });
+        }
+        if (url.endsWith("/api/v1/analytics/weekly")) {
+          return jsonResponse({
+            id: "15151515-1515-1515-1515-151515151515",
+            week_start: "2026-12-21",
+            trigger_type: "on_demand",
+            generated_at: "2026-12-23T08:00:00Z",
+            score_is_hiring_probability: false,
+            submitted_externally: false,
+            payload: {
+              week_start: "2026-12-21",
+              week_end: "2026-12-27",
+              jobs_discovered: 2,
+              jobs_shortlisted: 1,
+              current_matches: 1,
+              match_score_distribution: { unknown: 0, below_50: 0, "50_to_74": 0, "75_plus": 1 },
+              applications_total: 1,
+              applications_created: 1,
+              applications_by_status: { shortlisted: 1 },
+              applications_applied_or_later: 0,
+              outcomes: { rejected: 0, offer: 0, withdrawn: 0, interview: 0 },
+              follow_ups_due: 0,
+              follow_ups_upcoming: 0,
+              observed_skill_demand: [{ name: "Python", count: 1 }],
+              score_disclaimer:
+                "Match scores are a prioritization aid. They are not a probability of interview, hiring, or success.",
+              score_is_hiring_probability: false,
+              submitted_externally: false,
+              learning_loop_note: "Observed signals can inform later search suggestions.",
+            },
+          });
+        }
+        return jsonResponse({ detail: { message: `Unhandled ${url}` } }, 500);
+      }),
+    );
+
+    render(<App />);
+    await user.click(screen.getByRole("button", { name: "Weekly report" }));
+    expect(await screen.findByRole("heading", { name: "Weekly report" })).toBeInTheDocument();
+    expect(screen.getByText("Jobs discovered")).toBeInTheDocument();
+    expect(screen.getByText("Python: 1")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Match scores are a prioritization aid. They are not a probability of interview, hiring, or success.",
+      ),
+    ).toBeInTheDocument();
+  });
+});

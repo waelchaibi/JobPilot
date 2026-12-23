@@ -127,7 +127,7 @@ The project should eventually support:
 docker compose up --build
 ```
 
-Sprint 0 through Sprint 6 are implemented. Docker Compose starts the FastAPI API, PostgreSQL with pgvector, Redis, a Celery worker, a Celery scheduler, and the React/Vite ranked dashboard, job explorer, and document review UI. Later modules remain pending.
+Sprint 0 through Sprint 7 are implemented. Docker Compose starts the FastAPI API, PostgreSQL with pgvector, Redis, a Celery worker, a Celery scheduler, and the React/Vite ranked dashboard, job explorer, document review, application pipeline, and weekly report UI. Cloud deployment remains pending.
 
 Structured extraction uses an LLM provider abstraction. The default local provider is `fixture`, which needs no API key. Set `LLM_PROVIDER=openai` and `OPENAI_API_KEY` only when a live key is available. Never commit a real key.
 
@@ -139,7 +139,7 @@ cp .env.example .env
 docker compose up --build
 ```
 
-The API container applies Alembic migrations on startup, then serves on `http://127.0.0.1:8000`. Redis, the Celery worker and the scheduler start with the stack. The ranked dashboard, job explorer, and document review UI are served on `http://127.0.0.1:5173`. Scheduled discovery runs daily at 06:17 UTC. Uploaded and generated documents are stored privately under `data/documents` and are not committed.
+The API container applies Alembic migrations on startup, then serves on `http://127.0.0.1:8000`. Redis, the Celery worker and the scheduler start with the stack. The ranked dashboard, job explorer, document review, application pipeline, and weekly report UI are served on `http://127.0.0.1:5173`. Scheduled discovery runs daily at 06:17 UTC. Follow-up reminders are evaluated daily at 07:23 UTC. The weekly report is generated on Mondays at 07:41 UTC. Uploaded and generated documents are stored privately under `data/documents` and are not committed.
 
 - Liveness: `GET /api/v1/health`
 - Readiness: `GET /api/v1/ready`
@@ -157,8 +157,13 @@ The API container applies Alembic migrations on startup, then serves on `http://
 - Upload a document: `POST /api/v1/documents/upload`
 - Generate drafts: `POST /api/v1/documents/generate`
 - Review documents: `GET /api/v1/documents`
+- Applications: `GET /api/v1/applications`
+- Create application: `POST /api/v1/applications`
+- Weekly report: `GET /api/v1/analytics/weekly`
 
 Generated CVs and cover letters remain drafts until the candidate reviews and approves them. Every generated claim is either supported by profile evidence or flagged as unsupported. Preparing or approving a draft does not submit an application. If no OpenAI key is configured, draft generation uses the documented fixture provider.
+
+Applications start from a shortlisted job. Pipeline status changes are validated, timeline events are recorded by the candidate, and follow-up reminders stay in-app. Interview preparation packs never claim to know the interviewer's actual questions. JobPilot does not submit applications or send recruiter messages.
 
 The first automated source is Jobicy's official public Jobs API. JobPilot stores the original listing, Jobicy URL and attribution. Fixture connectors stay disabled unless enabled for isolation testing.
 

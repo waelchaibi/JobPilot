@@ -5,9 +5,12 @@ from sqlalchemy import engine_from_config, pool
 
 from app.config import get_settings
 from app.core.db import Base
+from app.modules.analytics import models as _analytics_models  # noqa: F401
+from app.modules.applications import models as _application_models  # noqa: F401
 from app.modules.documents import models as _document_models  # noqa: F401
 from app.modules.jobs import models as _job_models  # noqa: F401
 from app.modules.matching import models as _matching_models  # noqa: F401
+from app.modules.notifications import models as _notification_models  # noqa: F401
 from app.modules.profile import models as _profile_models  # noqa: F401
 from app.modules.sources import models as _source_models  # noqa: F401
 from app.modules.sources.models import SourceFetchRun as _source_fetch_run  # noqa: F401

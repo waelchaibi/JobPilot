@@ -154,7 +154,8 @@ def test_generation_versions_drafts_flags_claims_and_does_not_submit(client) -> 
     job_after = client.get(f"/api/v1/jobs/{job['id']}").json()
     assert job_after["status"] == "new"
     applications = client.get("/api/v1/applications")
-    assert applications.status_code == 404
+    assert applications.status_code == 200
+    assert applications.json()["total"] == 0
 
     second = client.post("/api/v1/documents/generate", json={"job_id": job["id"]})
     assert second.status_code == 202

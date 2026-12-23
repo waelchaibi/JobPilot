@@ -31,6 +31,7 @@ class Document(Base):
         Index("ix_documents_job_id", "job_id"),
         Index("ix_documents_family_id", "family_id"),
         Index("ix_documents_approval_status", "approval_status"),
+        Index("ix_documents_application_id", "application_id"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -42,6 +43,11 @@ class Document(Base):
     job_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("jobs.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    application_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("applications.id", ondelete="SET NULL"),
         nullable=True,
     )
     family_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)

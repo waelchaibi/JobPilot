@@ -6,6 +6,7 @@ from app.workers.tasks import (
     discover_jobs,
     execute_extraction,
     execute_generation,
+    execute_interview_prep,
     execute_match_recalculation,
 )
 
@@ -32,6 +33,10 @@ def enqueue_match_recalculation(run_id: UUID) -> str | None:
 
 def enqueue_generation(run_id: UUID) -> str | None:
     return _enqueue(execute_generation, str(run_id))
+
+
+def enqueue_interview_prep(run_id: UUID) -> str | None:
+    return _enqueue(execute_interview_prep, str(run_id))
 
 
 def enqueue_discovery(trigger_type: str = "manual") -> str | None:

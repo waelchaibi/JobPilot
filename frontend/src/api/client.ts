@@ -19,6 +19,17 @@ import type {
   GenerationAccepted,
   GenerationRun,
 } from "../types/document";
+import type {
+  ApplicationCollection,
+  ApplicationEvent,
+  ApplicationEventCollection,
+  ApplicationRecord,
+  InterviewPrepAccepted,
+  InterviewPrepRun,
+  NotificationCollection,
+  NotificationRecord,
+  WeeklyReport,
+} from "../types/application";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000";
 
@@ -183,4 +194,87 @@ export function rejectDocument(documentId: string): Promise<DocumentDetail> {
   return request<DocumentDetail>(`/api/v1/documents/${documentId}/reject`, {
     method: "POST",
   });
+}
+
+export function listApplications(status?: string): Promise<ApplicationCollection> {
+  const params = new URLSearchParams({ limit: "50" });
+  if (status) {
+    params.set("status", status);
+  }
+  return request<ApplicationCollection>(`/api/v1/applications?${params.toString()}`);
+}
+
+export function createApplication(jobId: string, notes?: string): Promise<ApplicationRecord> {
+  return request<ApplicationRecord>("/api/v1/applications", {
+    method: "POST",
+    body: JSON.stringify({ job_id: jobId, notes: notes || null }),
+  });
+}
+
+export function getApplication(applicationId: string): Promise<ApplicationRecord> {
+  return request<ApplicationRecord>(`/api/v1/applications/${applicationId}`);
+}
+
+export function updateApplication(
+  applicationId: string,
+  payload: { status?: string; notes?: string | null },
+): Promise<ApplicationRecord> {
+  return request<ApplicationRecord>(`/api/v1/applications/${applicationId}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function listApplicationEvents(applicationId: string): Promise<ApplicationEventCollection> {
+  return request<ApplicationEventCollection>(`/api/v1/applications/${applicationId}/events`);
+}
+
+export function addApplicationEvent(
+  applicationId: string,
+  payload: { event_type: string; description: string },
+): Promise<ApplicationEvent> {
+  return request<ApplicationEvent>(`/api/v1/applications/${applicationId}/events`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function scheduleFollowUp(
+  applicationId: string,
+  followUpAt: string,
+  note?: string,
+): Promise<ApplicationRecord> {
+  return request<ApplicationRecord>(`/api/v1/applications/${applicationId}/follow-up`, {
+    method: "POST",
+    body: JSON.stringify({ follow_up_at: followUpAt, note: note || null }),
+  });
+}
+
+export function queueInterviewPrep(applicationId: string): Promise<InterviewPrepAccepted> {
+  return request<InterviewPrepAccepted>(`/api/v1/applications/${applicationId}/interview-prep`, {
+    method: "POST",
+  });
+}
+
+export function getInterviewPrepRun(runId: string): Promise<InterviewPrepRun> {
+  return request<InterviewPrepRun>(`/api/v1/applications/interview-prep-runs/${runId}`);
+}
+
+export function getApplicationInterviewPrep(applicationId: string): Promise<InterviewPrepRun> {
+  return request<InterviewPrepRun>(`/api/v1/applications/${applicationId}/interview-prep`);
+}
+
+export function listNotifications(): Promise<NotificationCollection> {
+  return request<NotificationCollection>("/api/v1/notifications?limit=20");
+}
+
+export function markNotificationRead(notificationId: string): Promise<NotificationRecord> {
+  return request<NotificationRecord>(`/api/v1/notifications/${notificationId}`, {
+    method: "PATCH",
+    body: JSON.stringify({ read: true }),
+  });
+}
+
+export function getWeeklyReport(): Promise<WeeklyReport> {
+  return request<WeeklyReport>("/api/v1/analytics/weekly");
 }

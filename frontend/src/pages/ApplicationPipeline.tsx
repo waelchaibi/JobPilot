@@ -107,9 +107,6 @@ export function ApplicationPipeline() {
     } catch {
       setPrep(null);
     }
-    window.setTimeout(() => {
-      document.getElementById("event-timeline")?.scrollIntoView({ block: "nearest" });
-    }, 0);
   }
 
   useEffect(() => {

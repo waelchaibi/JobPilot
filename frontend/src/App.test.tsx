@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import App from "./App";
 import type { JobDetail } from "./types/job";
+import type { MatchDetail } from "./types/match";
 
 const job: JobDetail = {
   id: "11111111-1111-1111-1111-111111111111",
@@ -34,6 +35,56 @@ const job: JobDetail = {
   dismiss_reason: null,
 };
 
+const match: MatchDetail = {
+  id: "33333333-3333-3333-3333-333333333333",
+  job_id: job.id,
+  candidate_id: "44444444-4444-4444-4444-444444444444",
+  title: "Junior Data Engineer",
+  company_name: "Example Analytics",
+  location_text: "Lyon, France",
+  country: "FR",
+  job_status: "new",
+  overall_score: 82.5,
+  coverage: 75,
+  recommendation: "prioritize",
+  scoring_version: "1.0",
+  score_disclaimer:
+    "This score is a prioritization aid for ranking opportunities. It is not a probability of interview, hiring, or success.",
+  score_is_hiring_probability: false,
+  created_at: "2026-12-23T08:00:00Z",
+  score_breakdown: {
+    technical_skills: 100,
+    experience_alignment: null,
+    seniority_alignment: 100,
+    location_contract: 100,
+    languages: null,
+    salary: null,
+  },
+  strengths: ["Required skill Python is a exact match."],
+  gaps: [],
+  unknowns: ["Job salary is unknown."],
+  concerns: [],
+  evidence_refs: [
+    {
+      entity_type: "skill",
+      entity_id: "55555555-5555-5555-5555-555555555555",
+      label: "Python",
+      detail: "Candidate-listed skill; proficiency is self-assessed when present.",
+    },
+  ],
+  profile_snapshot_version: "profile-hash",
+  job_snapshot_version: "job-hash",
+  weights_snapshot: {
+    technical_skills: 35,
+    experience_alignment: 20,
+    seniority_alignment: 15,
+    location_contract: 15,
+    languages: 10,
+    salary: 5,
+  },
+  match_run_id: "66666666-6666-6666-6666-666666666666",
+};
+
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -47,6 +98,26 @@ describe("Job explorer", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
+        if (url.includes("/api/v1/matches?") || url.endsWith("/api/v1/matches")) {
+          return jsonResponse({
+            items: [],
+            total: 0,
+            skip: 0,
+            limit: 50,
+            score_disclaimer: match.score_disclaimer,
+            score_is_hiring_probability: false,
+          });
+        }
+        if (url.endsWith("/api/v1/matches/settings")) {
+          return jsonResponse({
+            scoring_version: "1.0",
+            weights: match.weights_snapshot,
+            default_weights: match.weights_snapshot,
+            score_disclaimer: match.score_disclaimer,
+            score_is_hiring_probability: false,
+            semantic_matching: "Scoring version 1.0 is deterministic.",
+          });
+        }
         if (url.includes("/api/v1/jobs?") || url.endsWith("/api/v1/jobs")) {
           return jsonResponse({ items: [], total: 0, skip: 0, limit: 50 });
         }
@@ -78,6 +149,7 @@ describe("Job explorer", () => {
   it("imports, inspects, shortlists, and dismisses a job", async () => {
     const user = userEvent.setup();
     render(<App />);
+    await user.click(screen.getByRole("button", { name: "Job explorer" }));
 
     expect(await screen.findByText("No jobs imported yet.")).toBeInTheDocument();
 
@@ -109,6 +181,26 @@ describe("Job explorer", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
+        if (url.includes("/api/v1/matches?") || url.endsWith("/api/v1/matches")) {
+          return jsonResponse({
+            items: [],
+            total: 0,
+            skip: 0,
+            limit: 50,
+            score_disclaimer: match.score_disclaimer,
+            score_is_hiring_probability: false,
+          });
+        }
+        if (url.endsWith("/api/v1/matches/settings")) {
+          return jsonResponse({
+            scoring_version: "1.0",
+            weights: match.weights_snapshot,
+            default_weights: match.weights_snapshot,
+            score_disclaimer: match.score_disclaimer,
+            score_is_hiring_probability: false,
+            semantic_matching: "Scoring version 1.0 is deterministic.",
+          });
+        }
         if (url.includes("/api/v1/jobs?") || url.endsWith("/api/v1/jobs")) {
           return jsonResponse({ items: [job], total: 1, skip: 0, limit: 50 });
         }
@@ -120,10 +212,66 @@ describe("Job explorer", () => {
     );
 
     render(<App />);
+    await user.click(screen.getByRole("button", { name: "Job explorer" }));
     await user.type(screen.getByLabelText("Original description"), "Original pasted listing.");
     await user.click(screen.getByRole("button", { name: "Import job" }));
     expect(
       await screen.findByText("This job was already imported. The existing record was kept."),
     ).toBeInTheDocument();
+  });
+});
+
+describe("Ranked dashboard", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("shows a score breakdown that is not labeled as a hiring probability", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/api/v1/matches?") || url.endsWith("/api/v1/matches")) {
+          return jsonResponse({
+            items: [match],
+            total: 1,
+            skip: 0,
+            limit: 50,
+            score_disclaimer: match.score_disclaimer,
+            score_is_hiring_probability: false,
+          });
+        }
+        if (url.endsWith("/api/v1/matches/settings")) {
+          return jsonResponse({
+            scoring_version: "1.0",
+            weights: match.weights_snapshot,
+            default_weights: match.weights_snapshot,
+            score_disclaimer: match.score_disclaimer,
+            score_is_hiring_probability: false,
+            semantic_matching: "Scoring version 1.0 is deterministic.",
+          });
+        }
+        if (url.endsWith(`/api/v1/matches/${match.id}`)) {
+          return jsonResponse(match);
+        }
+        if (url.endsWith(`/api/v1/jobs/${job.id}/matches`)) {
+          return jsonResponse({ items: [match], total: 1, job_id: job.id });
+        }
+        return jsonResponse({ detail: { message: `Unhandled ${url}` } }, 500);
+      }),
+    );
+
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Ranked dashboard" })).toBeInTheDocument();
+    expect(screen.getByTestId("score-disclaimer").textContent).toMatch(/not a probability/i);
+    expect(screen.queryByText(/hiring probability/i)).not.toBeInTheDocument();
+
+    await user.click(await screen.findByRole("button", { name: /Junior Data Engineer/i }));
+    expect(await screen.findByTestId("score-breakdown")).toBeInTheDocument();
+    expect(screen.getByTestId("score-breakdown")).toHaveTextContent("Technical skills");
+    expect(screen.getByText("Job salary is unknown.")).toBeInTheDocument();
+    expect(screen.getByText(/skill: Python/)).toBeInTheDocument();
+    expect(screen.getByText("Match history")).toBeInTheDocument();
   });
 });

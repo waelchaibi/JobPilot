@@ -192,6 +192,12 @@ def execute_extraction_run(run_id: UUID) -> None:
         run.completed_at = _now()
         db.commit()
         logger.info("Extraction run %s succeeded for job %s", run.id, job.id)
+        try:
+            from app.modules.matching.service import match_job_now
+
+            match_job_now(db, job.id, trigger_type="extraction")
+        except Exception:
+            logger.exception("Matching after extraction failed for job %s", job.id)
     except Exception:
         db.rollback()
         run = db.get(ExtractionRun, run_id)

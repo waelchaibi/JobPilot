@@ -1,0 +1,93 @@
+export type Recommendation = "prioritize" | "consider" | "low_priority";
+
+export type ScoreBreakdown = {
+  technical_skills: number | null;
+  experience_alignment: number | null;
+  seniority_alignment: number | null;
+  location_contract: number | null;
+  languages: number | null;
+  salary: number | null;
+};
+
+export type EvidenceRef = {
+  entity_type: string;
+  entity_id: string | null;
+  label: string;
+  detail: string | null;
+};
+
+export type MatchListItem = {
+  id: string;
+  job_id: string;
+  candidate_id: string;
+  title: string | null;
+  company_name: string | null;
+  location_text: string | null;
+  country: string | null;
+  job_status: string;
+  overall_score: number | null;
+  coverage: number;
+  recommendation: Recommendation | string;
+  scoring_version: string;
+  score_disclaimer: string;
+  score_is_hiring_probability: boolean;
+  created_at: string;
+};
+
+export type MatchDetail = MatchListItem & {
+  score_breakdown: ScoreBreakdown;
+  strengths: string[];
+  gaps: string[];
+  unknowns: string[];
+  concerns: string[];
+  evidence_refs: EvidenceRef[];
+  profile_snapshot_version: string;
+  job_snapshot_version: string;
+  weights_snapshot: Record<string, number>;
+  match_run_id: string | null;
+};
+
+export type MatchCollection = {
+  items: MatchListItem[];
+  total: number;
+  skip: number;
+  limit: number;
+  score_disclaimer: string;
+  score_is_hiring_probability: boolean;
+};
+
+export type MatchHistory = {
+  items: MatchDetail[];
+  total: number;
+  job_id: string;
+};
+
+export type MatchRunAccepted = {
+  run_id: string;
+  job_id: string | null;
+  status: string;
+  scoring_version: string;
+};
+
+export type MatchRun = {
+  id: string;
+  job_id: string | null;
+  status: string;
+  trigger_type: string;
+  scoring_version: string;
+  started_at: string | null;
+  completed_at: string | null;
+  matches_created: number;
+  error_code: string | null;
+  error_summary: string | null;
+  created_at: string;
+};
+
+export type MatchSettings = {
+  scoring_version: string;
+  weights: Record<string, number>;
+  default_weights: Record<string, number>;
+  score_disclaimer: string;
+  score_is_hiring_probability: boolean;
+  semantic_matching: string;
+};

@@ -45,6 +45,12 @@ For missing dimensions, either:
 
 The first approach is recommended for v1. Display a data-coverage indicator so that a high score based on incomplete information is not misleading.
 
+Sprint 4 implements the first approach. A dimension with insufficient known data is stored as `null`, excluded from the overall score, and listed under `unknowns`. Coverage is the share of configured weight that belonged to scored dimensions.
+
+Scoring version `1.0` is deterministic. Synonym tables classify exact and equivalent skills. Related skills receive a partial score and an explanation that they are not equivalent. A skill absent from the profile is unverified, not a confirmed gap.
+
+Embeddings are not required for this version. No embedding model has been selected, so no pgvector dimension is hardcoded. Semantic matching can be added later without changing the score-disclaimer rule.
+
 ## Skill matching
 
 Normalize synonyms and related terms carefully. Distinguish:

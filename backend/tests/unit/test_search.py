@@ -95,14 +95,21 @@ def test_junior_priority_changes_order_without_changing_scores() -> None:
         "AI Engineer",
         "Senior AI Engineer",
     ]
-    assert compatibility_score(SimpleNamespace(overall_score=100.0, score_breakdown={}), []) is None
+    assert compatibility_score(SimpleNamespace(overall_score=49.0, score_breakdown={}), []) == 49.0
     assert (
         compatibility_score(
-            SimpleNamespace(overall_score=100.0, score_breakdown={"technical_skills": None}),
+            SimpleNamespace(overall_score=49.0, score_breakdown={"technical_skills": None}),
             [SimpleNamespace(category="technical")],
         )
-        is None
+        == 49.0
     )
+    junior_unscored = _job(title="Stage Data IA", seniority="junior")
+    senior_scored = _job(title="Senior AI Engineer", seniority="senior")
+    ranked_unscored = sorted(
+        [(junior_unscored, None), (senior_scored, 90.0)],
+        key=lambda item: sort_key(item[0], item[1], query),
+    )
+    assert ranked_unscored[0][0] is senior_scored
     assert (
         compatibility_score(
             SimpleNamespace(overall_score=64.0, score_breakdown={"technical_skills": 64.0}),

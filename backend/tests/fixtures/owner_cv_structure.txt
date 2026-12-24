@@ -1,0 +1,54 @@
+Wael CHAIBI
+STAGE DATA / IA
+Intelligence Artificielle  Machine Learning  Data Science  Data engineering  Deep Learning
+34070 Montpellier France
+Recherche un stage alterné de 1 semaine école 3 semaines entreprise - Durée 4 mois minimum
+AI & ML Engineer
+KREATEK.TN - Janvier 2025 à octobre 2025
+Stagiaire en Data Science
+Ooredoo Tunisie - Février 2024 à septembre 2024
+Mastère dev, IA et datas
+Ecole Ipssi Montpellier | Depuis novembre 2025
+Diplôme d'ingénieur en génie informatique spécialité
+Data Science
+ESPRIT | Septembre 2021 à décembre 2024
+Classe préparatoire aux grandes écoles, Mathématiques-Physiques
+IPEIEM - Institut Préparatoire aux Études d'Ingénieurs El Manar |
+Septembre 2019 à juillet 2021
+EXPÉRIENCES
+Développement d'une solution RPA & IA pour traitement automatisé de factures :
+Développement d'un robot RPA avec UiPath.
+Implémentation d'un module OCR (Tesseract / API OCR).
+Développement d'un pipeline en Python intégrant un LLM.
+Conception d'une architecture RAG (Retrieval-Augmented Generation) pour
+interroger une base documentaire métier.
+Intégration d'une base vectorielle (ChromaDB).
+Conteneurisation du projet avec Docker.
+Technologies : Python, LangChain, ChromaDB, LLM APIs, FastAPI, Docker, Git.
+COMPÉTENCES
+React
+NodeJS
+Java
+Python
+JavaScript
+PostgreSQL
+MongoDB
+MySQL
+Docker
+VS Code
+Git/GitHub
+MLflow
+PySpark
+Hadoop
+Modélisation statistique
+Machine Learning supervisé et non supervisé
+Deep Learning (réseaux de neurones, CNN, RNN)
+Traitement du langage naturel (NLP)
+Manipulation et nettoyage de données
+Développement de pipelines de données
+Déploiement de modèles
+LANGUES
+Français
+Niveau C2
+Anglais
+Niveau C1

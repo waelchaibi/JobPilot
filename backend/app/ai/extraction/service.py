@@ -2,6 +2,7 @@ import logging
 
 from pydantic import ValidationError
 
+from app.ai.extraction.refine import refine_job_requirements
 from app.ai.extraction.schema import (
     ExtractedRequirement,
     JobExtractionResult,
@@ -84,6 +85,7 @@ def extract_job_requirements(
         ) from exc
 
     result = _attach_stated_requirements(result)
+    result = refine_job_requirements(result, description)
 
     metadata = {
         "provider": provider.name,

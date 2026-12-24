@@ -448,6 +448,7 @@ def score_technical_skills(candidate: CandidateSnapshot, job: JobSnapshot) -> Di
                     )
                 )
             continue
+        classified_weight += weight
         result.unknowns.append(
             f"{prefix} skill {label} is unverified ({classified.relationship}) on the "
             "candidate profile; absence is not treated as a confirmed gap."
@@ -827,12 +828,20 @@ def score_match(
         overall = _round_score(
             sum(score * weight for _, score, weight in applicable) / applicable_weight
         )
+    technical_not_compared = dimensions["technical_skills"].score is None and overall is not None
+    if technical_not_compared:
+        # Location, language, or contract alignment alone is not a technical fit.
+        overall = min(overall, 49.0)
 
     strengths: list[str] = []
     gaps: list[str] = []
     unknowns: list[str] = []
     concerns: list[str] = []
     refs: list[EvidenceRef] = []
+    if technical_not_compared:
+        unknowns.append(
+            "Technical skills were not compared, so this is not a strong technical fit."
+        )
     for key in DIMENSION_KEYS:
         strengths.extend(dimensions[key].strengths)
         gaps.extend(dimensions[key].gaps)

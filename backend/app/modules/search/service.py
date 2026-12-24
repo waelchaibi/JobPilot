@@ -182,6 +182,9 @@ def list_search_results(db: Session, run_id: UUID) -> list[dict]:
                 "rank": row.rank,
                 "junior_priority": row.junior_priority,
                 "overall_score": row.overall_score,
+                "technical_skills_compared": bool(
+                    match and (match.score_breakdown or {}).get("technical_skills") is not None
+                ),
                 "coverage": match.coverage if match else None,
                 "title": job.title,
                 "company_name": job.company_name,

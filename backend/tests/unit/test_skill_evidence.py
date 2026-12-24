@@ -161,4 +161,6 @@ def test_location_only_match_has_no_overall_compatibility_score() -> None:
     assert result.score_breakdown["location_contract"] == 100.0
     assert result.overall_score is None
     assert result.compatibility_status == "insufficient_evidence"
+    assert result.recommendation == "insufficient_evidence"
+    assert result.recommendation not in {"prioritize", "consider", "low_priority"}
     assert any("insufficient evidence" in item for item in result.unknowns)

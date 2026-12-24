@@ -313,7 +313,11 @@ def serialize_match(match: JobMatch) -> MatchRead:
         job_status=job.status if job is not None else "new",
         overall_score=match.overall_score,
         coverage=match.coverage,
-        recommendation=match.recommendation,
+        recommendation=(
+            "insufficient_evidence"
+            if _compatibility_status(match) == COMPATIBILITY_INSUFFICIENT
+            else match.recommendation
+        ),
         scoring_version=match.scoring_version,
         score_disclaimer=match.score_disclaimer,
         score_is_hiring_probability=False,

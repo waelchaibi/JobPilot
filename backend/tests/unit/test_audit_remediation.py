@@ -234,7 +234,7 @@ def test_location_only_match_is_not_a_strong_technical_fit() -> None:
     assert result.score_breakdown["location_contract"] == 100.0
     assert result.overall_score is None
     assert result.compatibility_status == "insufficient_evidence"
-    assert result.recommendation != "prioritize"
+    assert result.recommendation == "insufficient_evidence"
     assert any("insufficient evidence" in item for item in result.unknowns)
 
 

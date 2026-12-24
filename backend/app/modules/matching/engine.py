@@ -843,7 +843,9 @@ def score_salary(candidate: CandidateSnapshot, job: JobSnapshot) -> DimensionRes
 
 
 def _recommendation(overall: float | None, coverage: float) -> str:
-    if overall is None or coverage < 40:
+    if overall is None:
+        return "insufficient_evidence"
+    if coverage < 40:
         return "consider"
     if overall >= 75 and coverage >= 50:
         return "prioritize"

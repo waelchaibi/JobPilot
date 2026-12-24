@@ -208,7 +208,15 @@ def list_search_results(db: Session, run_id: UUID) -> list[dict]:
                 "strengths": list(match.strengths or []) if match else [],
                 "gaps": list(match.gaps or []) if match else [],
                 "unknowns": list(match.unknowns or []) if match else [],
-                "recommendation": match.recommendation if match else None,
+                "recommendation": (
+                    "insufficient_evidence"
+                    if match
+                    and (
+                        (match.score_breakdown or {}).get("technical_skills") is None
+                        or row.overall_score is None
+                    )
+                    else (match.recommendation if match else None)
+                ),
             }
         )
     return items

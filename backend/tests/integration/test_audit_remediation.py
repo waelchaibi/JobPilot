@@ -139,3 +139,6 @@ def test_location_only_match_is_insufficient_evidence(client) -> None:
     assert detail["compatibility_status"] == "insufficient_evidence"
     assert current["overall_score"] is None
     assert current["compatibility_status"] == "insufficient_evidence"
+    assert detail["recommendation"] == "insufficient_evidence"
+    assert current["recommendation"] == "insufficient_evidence"
+    assert detail["recommendation"] not in {"prioritize", "consider", "low_priority"}

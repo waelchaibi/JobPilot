@@ -221,7 +221,11 @@ export function RankedDashboard() {
                       "Details were not provided"}
                   </p>
                   <p className="mt-1 text-xs uppercase tracking-wide text-slate-500">
-                    Coverage {match.coverage.toFixed(1)}% · {match.recommendation.replace("_", " ")}
+                    Coverage {match.coverage.toFixed(1)}%
+                    {match.compatibility_status === "insufficient_evidence" ||
+                    match.overall_score === null
+                      ? ""
+                      : ` · ${match.recommendation.replace("_", " ")}`}
                   </p>
                 </button>
               </li>

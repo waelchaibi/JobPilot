@@ -97,7 +97,7 @@ xAI is a later live provider behind the same abstraction. Selection uses `AI_PRO
 
 Ollama is a temporary local provider behind the same abstraction. The base URL comes from `OLLAMA_BASE_URL`, default `http://localhost:11434`. The model comes from `AI_MODEL`. If Ollama is unreachable, the model is missing, or the response is invalid, JobPilot reports a clear error and does not fall back to the fixture provider.
 
-Sprint 4 implements deterministic matching in `modules/matching`. Scoring version 1.0 uses documented synonym and related-skill tables rather than embeddings. Semantic matching with pgvector stays pending until an embedding model is selected.
+Sprint 4 implements deterministic matching in `modules/matching`. Scoring version 2.0 keeps synonym and related-skill tables, and adds local multilingual embeddings for different expressions of the same concept. Related concepts receive a partial score and are not treated as equivalent.
 
 Sprint 5 implements Celery workers, Redis, scheduled discovery, the connector registry, and source fetch monitoring. LangGraph workflows remain pending.
 

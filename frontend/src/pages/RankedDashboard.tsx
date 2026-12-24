@@ -258,6 +258,30 @@ export function RankedDashboard() {
                 items={selected.missing_preferred_skills ?? []}
                 empty="No missing preferred skills recorded."
               />
+              <div data-testid="requirement-matches">
+                <h4 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                  Requirement relationships
+                </h4>
+                {(selected.requirement_matches ?? []).length === 0 ? (
+                  <p className="mt-2 text-sm text-slate-500">No requirement relationships recorded.</p>
+                ) : (
+                  <ul className="mt-2 grid gap-1 text-sm">
+                    {(selected.requirement_matches ?? []).map((item) => (
+                      <li key={`${item.original_wording}-${item.relationship}`}>
+                        {item.original_wording}: {item.relationship.replace("_", " ")}
+                        {item.candidate_skill ? ` · candidate skill ${item.candidate_skill}` : ""}
+                        {item.canonical_skill ? ` · canonical ${item.canonical_skill}` : ""}
+                        {item.full_skill_match ? " · full skill match" : " · not a full skill match"}
+                        {item.supporting_evidence
+                          ? ` · evidence ${item.supporting_evidence.entity_type}: ${item.supporting_evidence.label}`
+                          : ""}
+                        {` · confidence ${item.confidence.toFixed(2)}`}
+                        {` · ${item.verification_status.split("_").join(" ")}`}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
               <div>
                 <h4 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
                   Evidence references

@@ -1,12 +1,14 @@
 """Deterministic name normalization and synonym tables for matching.
 
-Embeddings are not used in scoring version 1.0. Related terms are never treated
-as equivalent; they are classified separately and explained.
+Related terms are never treated as equivalent; they are classified separately
+and explained. Phrase interpretation and multilingual embeddings live in the
+semantic matching layer and reuse these tables.
 """
 
 from __future__ import annotations
 
 import re
+import unicodedata
 
 _NON_ALNUM = re.compile(r"[^a-z0-9+#]+")
 
@@ -19,8 +21,14 @@ EQUIVALENT_GROUPS: dict[str, tuple[str, ...]] = {
     "kubernetes": ("kubernetes", "k8s"),
     "amazon web services": ("amazon web services", "aws"),
     "google cloud": ("google cloud", "gcp", "google cloud platform"),
-    "machine learning": ("machine learning", "ml"),
-    "natural language processing": ("natural language processing", "nlp"),
+    "machine learning": ("machine learning", "ml", "apprentissage automatique"),
+    "natural language processing": (
+        "natural language processing",
+        "nlp",
+        "traitement automatique du langage naturel",
+        "traitement automatique des langues",
+        "taln",
+    ),
     "continuous integration": ("continuous integration", "ci"),
     "pytorch": ("pytorch", "torch"),
     "tensorflow": ("tensorflow", "tf"),
@@ -30,6 +38,35 @@ EQUIVALENT_GROUPS: dict[str, tuple[str, ...]] = {
     "node.js": ("node.js", "nodejs", "node"),
     "c++": ("c++", "cpp"),
     "c#": ("c#", "csharp"),
+    "retrieval augmented generation": (
+        "retrieval augmented generation",
+        "retrieval-augmented generation",
+        "rag",
+        "generation augmentee par recuperation",
+        "generation augmentee de recuperation",
+    ),
+    "rest api": (
+        "rest api",
+        "rest apis",
+        "api rest",
+        "apis rest",
+        "rest api development",
+        "developpement d api rest",
+        "developpement d'api rest",
+    ),
+    "data pipelines": (
+        "data pipelines",
+        "data pipeline",
+        "pipelines de donnees",
+        "pipeline de donnees",
+    ),
+    "deep learning": ("deep learning", "apprentissage profond"),
+    "fastapi": ("fastapi",),
+    "java": ("java",),
+    "sql": ("sql",),
+    "docker": ("docker",),
+    "hadoop": ("hadoop",),
+    "scala": ("scala",),
 }
 
 # Undirected related/transferable pairs. These are not treated as equivalent.
@@ -39,6 +76,8 @@ RELATED_PAIRS: tuple[tuple[str, str], ...] = (
     ("python", "fastapi"),
     ("python", "django"),
     ("python", "flask"),
+    ("python", "python backend development"),
+    ("fastapi", "python backend development"),
     ("sql", "postgresql"),
     ("sql", "mysql"),
     ("sql", "dbt"),
@@ -132,22 +171,33 @@ WORK_ALIASES: dict[str, str] = {
 }
 
 
+def fold_accents(value: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", value)
+    return "".join(char for char in decomposed if not unicodedata.combining(char))
+
+
 def normalize_text(value: str | None) -> str:
     if not value:
         return ""
     return " ".join(value.strip().lower().split())
 
 
+def folded_text(value: str | None) -> str:
+    return normalize_text(fold_accents(value or ""))
+
+
 def slug_text(value: str | None) -> str:
-    cleaned = normalize_text(value).replace("'", "")
+    cleaned = folded_text(value).replace("'", "")
     return _NON_ALNUM.sub(" ", cleaned).strip()
 
 
 def _alias_index(groups: dict[str, tuple[str, ...]]) -> dict[str, str]:
     index: dict[str, str] = {}
     for canonical, aliases in groups.items():
+        index[folded_text(canonical)] = canonical
         index[normalize_text(canonical)] = canonical
         for alias in aliases:
+            index[folded_text(alias)] = canonical
             index[normalize_text(alias)] = canonical
     return index
 
@@ -159,7 +209,8 @@ def canonical_skill_name(value: str | None) -> str:
     normalized = normalize_text(value)
     if not normalized:
         return ""
-    return _EQUIVALENT_INDEX.get(normalized, normalized)
+    folded = folded_text(value)
+    return _EQUIVALENT_INDEX.get(normalized) or _EQUIVALENT_INDEX.get(folded) or folded
 
 
 def _related_index() -> dict[str, set[str]]:

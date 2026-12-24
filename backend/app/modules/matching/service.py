@@ -54,8 +54,11 @@ def get_settings(db: Session) -> dict:
         "score_disclaimer": SCORE_DISCLAIMER,
         "score_is_hiring_probability": False,
         "semantic_matching": (
-            "Scoring version 1.0 is deterministic. Embeddings are deferred until an "
-            "embedding model is selected; no vector dimension is hardcoded."
+            "Scoring version 2.0 classifies each requirement as equivalent, strongly "
+            "related, partially related, unrelated, or uncertain. Exact names and "
+            "aliases are checked first. Different expressions with the same meaning "
+            "are compared with a local multilingual embedding model. Related concepts "
+            "never receive a full skill match."
         ),
     }
 
@@ -142,6 +145,7 @@ def persist_match(
         concerns=result.concerns,
         missing_required_skills=result.missing_required_skills,
         missing_preferred_skills=result.missing_preferred_skills,
+        requirement_matches=result.requirement_matches,
         evidence_refs=result.evidence_refs,
         recommendation=result.recommendation,
         scoring_version=result.scoring_version,
@@ -292,6 +296,7 @@ def serialize_match(match: JobMatch) -> MatchRead:
         concerns=list(match.concerns or []),
         missing_required_skills=list(match.missing_required_skills or []),
         missing_preferred_skills=list(match.missing_preferred_skills or []),
+        requirement_matches=list(match.requirement_matches or []),
         evidence_refs=list(match.evidence_refs or []),
         profile_snapshot_version=match.profile_snapshot_version,
         job_snapshot_version=match.job_snapshot_version,

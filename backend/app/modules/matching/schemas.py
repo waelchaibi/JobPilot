@@ -37,8 +37,11 @@ class MatchSettingsRead(BaseModel):
     score_disclaimer: str = SCORE_DISCLAIMER
     score_is_hiring_probability: bool = False
     semantic_matching: str = (
-        "Scoring version 1.0 is deterministic. Embeddings are deferred until an "
-        "embedding model is selected; no vector dimension is hardcoded."
+        "Scoring version 2.0 classifies each requirement as equivalent, strongly "
+        "related, partially related, unrelated, or uncertain. Exact names and "
+        "aliases are checked first. Different expressions with the same meaning "
+        "are compared with a local multilingual embedding model. Related concepts "
+        "never receive a full skill match."
     )
 
 
@@ -105,6 +108,7 @@ class MatchRead(MatchListItem):
     concerns: list[str]
     missing_required_skills: list[str] = []
     missing_preferred_skills: list[str] = []
+    requirement_matches: list[dict] = []
     evidence_refs: list[EvidenceRefRead]
     profile_snapshot_version: str
     job_snapshot_version: str

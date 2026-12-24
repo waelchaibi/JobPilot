@@ -209,6 +209,7 @@ def job_snapshot(
                 category=item.category,
                 importance=item.importance,
                 evidence_text=item.evidence_text,
+                confidence=item.confidence,
             )
             for item in sorted(requirements, key=lambda row: (row.normalized_name, str(row.id)))
         ),

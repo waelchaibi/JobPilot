@@ -47,9 +47,9 @@ The first approach is recommended for v1. Display a data-coverage indicator so t
 
 Sprint 4 implements the first approach. A dimension with insufficient known data is stored as `null`, excluded from the overall score, and listed under `unknowns`. Coverage is the share of configured weight that belonged to scored dimensions.
 
-Scoring version `1.0` is deterministic. Synonym tables classify exact and equivalent skills. Related skills receive a partial score and an explanation that they are not equivalent. A skill absent from the profile is unverified, not a confirmed gap.
+Scoring version `2.0` is deterministic. Each technical requirement is classified as equivalent, strongly related, partially related, unrelated, or uncertain. Exact names match first. Known aliases map to a canonical skill. Different expressions with the same meaning are compared with the local multilingual model `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`. Related skills receive a partial score and an explanation that they are not equivalent. A skill absent from the profile is unverified, not a confirmed gap.
 
-Embeddings are not required for this version. No embedding model has been selected, so no pgvector dimension is hardcoded. Semantic matching can be added later without changing the score-disclaimer rule.
+The original requirement wording, canonical skill, context, supporting evidence, relationship, confidence, and source section are stored on the match. Model output is not flattened to a keyword array. Embeddings are computed in process. No pgvector dimension is hardcoded, because this version compares short phrases rather than stored document vectors.
 
 ## Skill matching
 

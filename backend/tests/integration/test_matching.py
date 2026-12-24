@@ -86,7 +86,7 @@ def test_recalculate_creates_ranked_explainable_matches(client) -> None:
     run = client.get(f"/api/v1/matches/runs/{accepted.json()['run_id']}")
     assert run.status_code == 200
     assert run.json()["status"] == "succeeded"
-    assert run.json()["scoring_version"] == "1.0"
+    assert run.json()["scoring_version"] == "2.0"
 
     listed = client.get("/api/v1/matches")
     assert listed.status_code == 200
@@ -125,7 +125,7 @@ def test_same_profile_job_and_version_reproduce_the_same_score(client) -> None:
     assert latest["overall_score"] == previous["overall_score"]
     assert latest["coverage"] == previous["coverage"]
     assert latest["score_breakdown"] == previous["score_breakdown"]
-    assert latest["scoring_version"] == previous["scoring_version"] == "1.0"
+    assert latest["scoring_version"] == previous["scoring_version"] == "2.0"
     assert latest["id"] != previous["id"]
 
     second = client.post("/api/v1/matches/recalculate", json={"job_id": job["id"]})

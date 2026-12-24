@@ -2,9 +2,9 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-EXTRACTION_SCHEMA_VERSION = "1.0"
+EXTRACTION_SCHEMA_VERSION = "1.1"
 
-RequirementType = Literal["required", "preferred", "inferred"]
+RequirementType = Literal["required", "preferred", "inferred", "unknown"]
 RequirementCategory = Literal["technical", "language", "experience", "education", "other"]
 
 UNKNOWN_SENTINELS = {
@@ -43,6 +43,13 @@ class ExtractedRequirement(BaseModel):
     evidence_text: str | None = Field(default=None, max_length=2000)
     confidence: float | None = Field(default=None, ge=0, le=1)
 
+    @field_validator("requirement_type", mode="before")
+    @classmethod
+    def normalize_requirement_type(cls, value: Any) -> Any:
+        if isinstance(value, str) and value.strip().lower() == "explicit":
+            return "required"
+        return value
+
     @field_validator("name")
     @classmethod
     def strip_name(cls, value: str) -> str:
@@ -72,7 +79,28 @@ class JobExtractionResult(BaseModel):
     salary_currency: str | None = Field(default=None, min_length=3, max_length=3)
     salary_period: str | None = Field(default=None, max_length=20)
     language_requirements: list[str] | None = None
+    required_experience: str | None = Field(default=None, max_length=255)
+    education_requirements: str | None = None
+    responsibilities: list[str] | None = None
+    application_requirements: list[str] | None = None
     requirements: list[ExtractedRequirement] = Field(default_factory=list)
+
+    @field_validator("required_experience", "education_requirements", mode="before")
+    @classmethod
+    def clean_requirement_text(cls, value: Any) -> str | None:
+        return _clean_optional_str(value)
+
+    @field_validator("responsibilities", "application_requirements")
+    @classmethod
+    def clean_optional_lists(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+        cleaned: list[str] = []
+        for item in value:
+            text = _clean_optional_str(item)
+            if text:
+                cleaned.append(text)
+        return cleaned
 
     @field_validator(
         "title",
@@ -138,6 +166,8 @@ def normalize_extraction_payload(payload: dict[str, Any]) -> dict[str, Any]:
         "seniority",
         "salary_currency",
         "salary_period",
+        "required_experience",
+        "education_requirements",
     ):
         if key in normalized:
             normalized[key] = _clean_optional_str(normalized.get(key))

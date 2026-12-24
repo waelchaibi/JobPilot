@@ -103,6 +103,8 @@ class MatchRead(MatchListItem):
     gaps: list[str]
     unknowns: list[str]
     concerns: list[str]
+    missing_required_skills: list[str] = []
+    missing_preferred_skills: list[str] = []
     evidence_refs: list[EvidenceRefRead]
     profile_snapshot_version: str
     job_snapshot_version: str

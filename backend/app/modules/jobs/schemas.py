@@ -169,6 +169,10 @@ class ExtractedJobFields(BaseModel):
     salary_currency: str | None = None
     salary_period: str | None = None
     language_requirements: list[str] | None = None
+    required_experience: str | None = None
+    education_requirements: str | None = None
+    responsibilities: list[str] | None = None
+    application_requirements: list[str] | None = None
 
 
 class JobRequirementsRead(BaseModel):

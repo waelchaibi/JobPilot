@@ -12,6 +12,7 @@ from app.modules.auth.service import session_username
 PUBLIC_PATHS = {
     "/api/v1/health",
     "/api/v1/ready",
+    "/api/v1/health/ai",
     "/api/v1/auth/status",
     "/api/v1/auth/login",
 }

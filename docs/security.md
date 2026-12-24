@@ -16,6 +16,7 @@ Treat all candidate and recruitment data as private.
 - Keep API keys in environment variables or a secrets manager.
 - Commit only `.env.example` with placeholder values.
 - Never put credentials in prompts, source code, logs, screenshots or Git history.
+- Never send `XAI_API_KEY` or another provider key to the frontend.
 - Rotate any key that may have been exposed.
 
 ## 3. External content and prompt injection

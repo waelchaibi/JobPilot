@@ -151,22 +151,55 @@ export type Profile = {
     languages: string[];
   };
   skills: Array<{ id: string; name: string }>;
+  experience?: Array<{
+    id: string;
+    company: string | null;
+    job_title: string | null;
+    location: string | null;
+    description: string | null;
+  }>;
+  education?: Array<{
+    id: string;
+    institution: string | null;
+    degree: string | null;
+    field_of_study: string | null;
+    description: string | null;
+  }>;
+  projects?: Array<{
+    id: string;
+    name: string | null;
+    description: string | null;
+  }>;
+};
+
+export type CvFacts = {
+  full_name?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  location?: string | null;
+  professional_summary?: string | null;
+  skills?: string[];
+  technical_skills?: string[];
+  programming_languages?: string[];
+  frameworks_and_tools?: string[];
+  languages?: string[];
+  experience?: Array<Record<string, unknown>>;
+  education?: Array<Record<string, unknown>>;
+  projects?: Array<Record<string, unknown>>;
+  certifications?: Array<Record<string, unknown>>;
+  years_of_experience?: string | null;
+  facts?: Array<Record<string, unknown>>;
 };
 
 export type CvExtraction = {
   id: string;
   document_id: string;
   status: string;
-  extracted_facts: {
-    full_name?: string | null;
-    location?: string | null;
-    professional_summary?: string | null;
-    skills?: string[];
-    languages?: string[];
-    experience?: Array<Record<string, unknown>>;
-    education?: Array<Record<string, unknown>>;
-  } | null;
+  extracted_facts: CvFacts | null;
   verified: boolean;
   authoritative: boolean;
   error_summary: string | null;
+  error_code?: string | null;
+  provider?: string | null;
+  model_name?: string | null;
 };

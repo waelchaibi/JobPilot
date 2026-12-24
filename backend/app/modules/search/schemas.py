@@ -213,12 +213,34 @@ class NotificationPreferencePatch(BaseModel):
 
 class CvFacts(BaseModel):
     full_name: str | None = None
+    email: str | None = None
+    phone: str | None = None
     location: str | None = None
     professional_summary: str | None = None
     skills: list[str] = Field(default_factory=list)
+    technical_skills: list[str] = Field(default_factory=list)
+    programming_languages: list[str] = Field(default_factory=list)
+    frameworks_and_tools: list[str] = Field(default_factory=list)
     experience: list[dict[str, Any]] = Field(default_factory=list)
     education: list[dict[str, Any]] = Field(default_factory=list)
+    projects: list[dict[str, Any]] = Field(default_factory=list)
+    certifications: list[dict[str, Any]] = Field(default_factory=list)
     languages: list[str] = Field(default_factory=list)
+    years_of_experience: str | None = None
+    facts: list[dict[str, Any]] = Field(default_factory=list)
+
+    def combined_skills(self) -> list[str]:
+        combined: list[str] = []
+        for item in [
+            *self.skills,
+            *self.technical_skills,
+            *self.programming_languages,
+            *self.frameworks_and_tools,
+        ]:
+            text = item.strip()
+            if text and text not in combined:
+                combined.append(text)
+        return combined
 
 
 class CvExtractionRead(BaseModel):
@@ -229,9 +251,13 @@ class CvExtractionRead(BaseModel):
     verified: bool
     verified_at: datetime | None
     error_summary: str | None
+    error_code: str | None = None
+    provider: str | None = None
+    model_name: str | None = None
     authoritative: bool = False
 
 
 class CvVerifyRequest(BaseModel):
     facts: CvFacts
     confirm: bool = True
+    overwrite_existing: bool = False

@@ -23,6 +23,10 @@ UNKNOWN_OUTPUT: dict[str, Any] = {
     "salary_currency": None,
     "salary_period": None,
     "language_requirements": None,
+    "required_experience": None,
+    "education_requirements": None,
+    "responsibilities": None,
+    "application_requirements": None,
     "requirements": [],
 }
 
@@ -190,12 +194,21 @@ def _interview_from_context(context: dict[str, Any]) -> dict[str, Any]:
 def _cv_from_text(text: str) -> dict[str, Any]:
     facts: dict[str, Any] = {
         "full_name": None,
+        "email": None,
+        "phone": None,
         "location": None,
         "professional_summary": None,
         "skills": [],
+        "technical_skills": [],
+        "programming_languages": [],
+        "frameworks_and_tools": [],
         "experience": [],
         "education": [],
+        "projects": [],
+        "certifications": [],
         "languages": [],
+        "years_of_experience": None,
+        "facts": [],
     }
     for raw_line in text.splitlines():
         line = raw_line.strip()
@@ -210,6 +223,7 @@ def _cv_from_text(text: str) -> dict[str, Any]:
             facts["skills"] = [
                 item.strip() for item in line.split(":", 1)[1].split(",") if item.strip()
             ]
+            facts["technical_skills"] = list(facts["skills"])
         elif lower.startswith("languages:"):
             facts["languages"] = [
                 item.strip() for item in line.split(":", 1)[1].split(",") if item.strip()

@@ -34,7 +34,7 @@ def test_analyze_returns_run_id_and_stores_structured_requirements(client) -> No
     assert run.status_code == 200
     assert run.json()["status"] == "succeeded"
     assert run.json()["prompt_name"] == "extract_job_requirements"
-    assert run.json()["schema_version"] == "1.0"
+    assert run.json()["schema_version"] == "1.1"
     assert run.json()["input_content_hash"] == job["description_hash"]
     assert "original_description" not in run.json()
 

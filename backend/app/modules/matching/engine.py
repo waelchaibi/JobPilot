@@ -169,6 +169,8 @@ class MatchResult:
     recommendation: str
     scoring_version: str
     weights: dict[str, float]
+    missing_required_skills: list[str] = field(default_factory=list)
+    missing_preferred_skills: list[str] = field(default_factory=list)
     score_disclaimer: str = SCORE_DISCLAIMER
     score_is_hiring_probability: bool = False
 
@@ -185,6 +187,8 @@ class MatchResult:
             "recommendation": self.recommendation,
             "scoring_version": self.scoring_version,
             "weights": self.weights,
+            "missing_required_skills": self.missing_required_skills,
+            "missing_preferred_skills": self.missing_preferred_skills,
             "score_disclaimer": self.score_disclaimer,
             "score_is_hiring_probability": self.score_is_hiring_probability,
         }
@@ -199,6 +203,8 @@ def _requirement_weight(requirement_type: str) -> float:
         return PREFERRED_REQUIREMENT_WEIGHT
     if requirement_type == "inferred":
         return INFERRED_REQUIREMENT_WEIGHT
+    if requirement_type == "unknown":
+        return 0.0
     return 1.0
 
 
@@ -342,6 +348,11 @@ def score_technical_skills(candidate: CandidateSnapshot, job: JobSnapshot) -> Di
         kind = requirement.requirement_type
         prefix = "Inferred requirement" if kind == "inferred" else kind.capitalize()
         weight = _requirement_weight(kind)
+        if weight == 0:
+            result.unknowns.append(
+                f"Technical item {label} has unknown requirement type and is not scored."
+            )
+            continue
         exact_key = canonical_skill_name(requirement.normalized_name or requirement.name)
         if exact_key in index:
             refs = index[exact_key]
@@ -373,6 +384,8 @@ def score_technical_skills(candidate: CandidateSnapshot, job: JobSnapshot) -> Di
             f"{prefix} skill {label} is unverified on the candidate profile; "
             "absence is not treated as a confirmed gap."
         )
+        # Missing skills stay unverified rather than confirmed gaps. They are listed
+        # separately so required and optional items are not mixed.
 
     if classified_weight == 0:
         result.score = None
@@ -734,6 +747,8 @@ def score_match(
         concerns.extend(dimensions[key].concerns)
         refs.extend(dimensions[key].evidence_refs)
 
+    missing_required, missing_preferred = _missing_skills(candidate, job)
+
     return MatchResult(
         overall_score=overall,
         coverage=coverage,
@@ -746,4 +761,26 @@ def score_match(
         recommendation=_recommendation(overall, coverage),
         scoring_version=SCORING_VERSION,
         weights=normalized_weights,
+        missing_required_skills=missing_required,
+        missing_preferred_skills=missing_preferred,
     )
+
+
+def _missing_skills(
+    candidate: CandidateSnapshot, job: JobSnapshot
+) -> tuple[list[str], list[str]]:
+    index = _skill_index(candidate)
+    required: list[str] = []
+    preferred: list[str] = []
+    for requirement in job.requirements:
+        if requirement.category != "technical":
+            continue
+        key = canonical_skill_name(requirement.normalized_name or requirement.name)
+        related = _related_evidence(requirement.normalized_name or requirement.name, index)
+        if key in index or related:
+            continue
+        if requirement.requirement_type == "preferred":
+            preferred.append(requirement.name)
+        elif requirement.requirement_type in {"required", "explicit"}:
+            required.append(requirement.name)
+    return _unique(required), _unique(preferred)

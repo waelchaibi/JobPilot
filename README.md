@@ -44,7 +44,7 @@ These are initial defaults, not permanent constraints. All search filters and ro
 | Background tasks | Celery |
 | Broker | Redis |
 | Stateful AI workflows | LangGraph, introduced only where useful |
-| LLM integration | Provider abstraction; OpenAI initially |
+| LLM integration | Provider abstraction; fixture by default, xAI or OpenAI when configured |
 | Testing | Pytest, Vitest |
 | Local infrastructure | Docker Compose |
 | Deployment | Cloud VM using Docker Compose, when ready |
@@ -130,7 +130,7 @@ docker compose up --build
 
 Sprint 0 through Sprint 8 are implemented. Local Docker Compose starts the FastAPI API, PostgreSQL with pgvector, Redis, a Celery worker, a Celery scheduler, and the React/Vite ranked dashboard, job explorer, document review, application pipeline, and weekly report UI. Production deployment uses `docker-compose.prod.yml` with an HTTPS reverse proxy, authentication, backups, monitoring and private document storage. See `docs/deployment.md`.
 
-Structured extraction uses an LLM provider abstraction. The default local provider is `fixture`, which needs no API key. Set `LLM_PROVIDER=openai` and `OPENAI_API_KEY` only when a live key is available. Never commit a real key.
+Structured extraction uses an LLM provider abstraction. The default local provider is `fixture`, which needs no API key. Set `AI_PROVIDER=xai`, `XAI_API_KEY`, and `AI_MODEL` only when a live xAI key is available. `LLM_PROVIDER` remains an alias for `AI_PROVIDER`. If `AI_PROVIDER=xai` and the key is missing, JobPilot reports a configuration error and does not fall back to the fixture provider. Never commit a real key. See `docs/ai-providers.md`.
 
 ### Local setup
 
@@ -144,6 +144,7 @@ The API container applies Alembic migrations on startup, then serves on `http://
 
 - Liveness: `GET /api/v1/health`
 - Readiness: `GET /api/v1/ready`
+- AI provider diagnostic: `GET /api/v1/health/ai`
 - Empty candidate profile: `GET /api/v1/profile`
 - Job list: `GET /api/v1/jobs`
 - Manual import: `POST /api/v1/jobs/import`
@@ -164,7 +165,7 @@ The API container applies Alembic migrations on startup, then serves on `http://
 - Create application: `POST /api/v1/applications`
 - Weekly report: `GET /api/v1/analytics/weekly`
 
-Generated CVs and cover letters remain drafts until the candidate reviews and approves them. Every generated claim is either supported by profile evidence or flagged as unsupported. Preparing or approving a draft does not submit an application. If no OpenAI key is configured, draft generation uses the documented fixture provider.
+Generated CVs and cover letters remain drafts until the candidate reviews and approves them. Every generated claim is either supported by profile evidence or flagged as unsupported. Preparing or approving a draft does not submit an application. Draft generation uses the configured provider. The fixture provider is used only when it is explicitly selected.
 
 Applications start from a shortlisted job. Pipeline status changes are validated, timeline events are recorded by the candidate, and follow-up reminders stay in-app. Interview preparation packs never claim to know the interviewer's actual questions. JobPilot does not submit applications or send recruiter messages.
 
@@ -191,9 +192,17 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
 # Requires PostgreSQL with pgvector and DATABASE_URL
+# From the host, point DATABASE_URL at localhost.
+export DATABASE_URL=postgresql+psycopg://jobpilot:change-me@localhost:5432/jobpilot
 alembic upgrade head
 pytest
 ruff check app tests
+```
+
+Live xAI checks stay off by default. To run the opt-in probe:
+
+```bash
+XAI_LIVE_TEST=1 XAI_API_KEY=... pytest tests/unit/test_xai_provider.py::test_live_xai_probe_opt_in
 ```
 
 Frontend tests:

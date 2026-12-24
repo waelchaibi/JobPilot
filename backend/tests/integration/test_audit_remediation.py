@@ -98,9 +98,56 @@ def test_unverified_requirement_is_not_listed_as_missing(client) -> None:
         name for name in statuses if "appétence" in name.lower() or "appetence" in name.lower()
     )
     assert statuses[appetence] == "unverified_potential_match"
+    appetence_match = next(
+        item for item in detail["requirement_matches"] if item["original_wording"] == appetence
+    )
+    assert appetence_match["verification_status"] == "unverified_potential_match"
     assert appetence not in detail["missing_required_skills"]
     assert detail["score_breakdown"]["technical_skills"] == 100.0
     assert detail["compatibility_status"] == "scored"
+
+
+def test_kubernetes_has_one_confirmed_missing_status(client) -> None:
+    client.put(
+        "/api/v1/profile",
+        json={"full_name": "Alex Martin", "location": "Montpellier, France"},
+    )
+    skill = client.post("/api/v1/profile/skills", json={"name": "Python"})
+    assert skill.status_code == 201
+    imported = client.post(
+        "/api/v1/jobs/import",
+        json={
+            "text": (
+                "Stage Data IA in Montpellier, France. Python is required. "
+                "Kubernetes is required."
+            ),
+            "title": "Stage Python Kubernetes",
+            "company_name": "Example Kubernetes",
+            "location_text": "Montpellier, France",
+            "country": "FR",
+        },
+    )
+    assert imported.status_code == 201
+    job_id = imported.json()["job"]["id"]
+    analyzed = client.post(f"/api/v1/jobs/{job_id}/analyze")
+    assert analyzed.status_code == 202
+    accepted = client.post("/api/v1/matches/recalculate", json={"job_id": job_id})
+    assert accepted.status_code == 202
+    listed = client.get("/api/v1/matches").json()
+    current = next(item for item in listed["items"] if item["job_id"] == job_id)
+    detail = client.get(f"/api/v1/matches/{current['id']}").json()
+    kubernetes = next(
+        item for item in detail["requirement_matches"] if item["original_wording"] == "Kubernetes"
+    )
+    assert kubernetes["relationship"] == "unrelated"
+    assert kubernetes["skill_status"] == "confirmed_missing"
+    assert kubernetes["verification_status"] == "confirmed_missing"
+    assert "Kubernetes" in detail["missing_required_skills"]
+    assert detail["score_breakdown"]["technical_skills"] == 50.0
+    assert any("Kubernetes" in item and "confirmed missing" in item for item in detail["gaps"])
+    assert not any(
+        "Kubernetes" in item and "not a confirmed" in item for item in detail["unknowns"]
+    )
 
 
 def test_location_only_match_is_insufficient_evidence(client) -> None:

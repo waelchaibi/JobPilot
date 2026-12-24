@@ -300,6 +300,17 @@ def _skill_evidence_coverage(match: JobMatch) -> float | None:
     return round(100.0 * done / len(scored), 1)
 
 
+def _requirement_matches_with_one_status(matches: list | None) -> list[dict]:
+    aligned: list[dict] = []
+    for item in matches or []:
+        payload = dict(item)
+        status = payload.get("skill_status")
+        if status:
+            payload["verification_status"] = status
+        aligned.append(payload)
+    return aligned
+
+
 def serialize_match(match: JobMatch) -> MatchRead:
     job = match.job
     return MatchRead(
@@ -332,7 +343,7 @@ def serialize_match(match: JobMatch) -> MatchRead:
         concerns=list(match.concerns or []),
         missing_required_skills=list(match.missing_required_skills or []),
         missing_preferred_skills=list(match.missing_preferred_skills or []),
-        requirement_matches=list(match.requirement_matches or []),
+        requirement_matches=_requirement_matches_with_one_status(match.requirement_matches),
         evidence_refs=list(match.evidence_refs or []),
         profile_snapshot_version=match.profile_snapshot_version,
         job_snapshot_version=match.job_snapshot_version,

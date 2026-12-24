@@ -463,6 +463,7 @@ def score_technical_skills(candidate: CandidateSnapshot, job: JobSnapshot) -> Di
         status = skill_evidence_status(candidate, requirement, classified.relationship)
         payload = classified.as_dict()
         payload["skill_status"] = status
+        payload["verification_status"] = status
         matches.append(payload)
         if weight == 0:
             result.unknowns.append(

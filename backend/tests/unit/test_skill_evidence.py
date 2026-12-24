@@ -72,6 +72,12 @@ def test_four_skill_evidence_states_are_distinct() -> None:
     )
     assert _status(unverified, "Python") == "verified_match"
     assert _status(unverified, "Appétence pour la data") == "unverified_potential_match"
+    appetence = next(
+        item
+        for item in unverified.requirement_matches
+        if item["original_wording"] == "Appétence pour la data"
+    )
+    assert appetence["verification_status"] == "unverified_potential_match"
     assert "Appétence pour la data" not in unverified.missing_required_skills
     assert unverified.score_breakdown["technical_skills"] == 100.0
     assert unverified.skill_evidence_coverage == 50.0
@@ -86,8 +92,16 @@ def test_four_skill_evidence_states_are_distinct() -> None:
         ),
     )
     assert _status(missing, "Kubernetes") == "confirmed_missing"
+    kubernetes = next(
+        item for item in missing.requirement_matches if item["original_wording"] == "Kubernetes"
+    )
+    assert kubernetes["relationship"] == "unrelated"
+    assert kubernetes["verification_status"] == "confirmed_missing"
+    assert kubernetes["skill_status"] == kubernetes["verification_status"]
     assert "Kubernetes" in missing.missing_required_skills
     assert missing.score_breakdown["technical_skills"] == 50.0
+    assert any("confirmed missing" in item for item in missing.gaps)
+    assert not any("not a confirmed" in item for item in missing.unknowns)
 
     unknown = score_match(
         _candidate(skills=(), projects=(), experience=(), evidence=()),

@@ -43,6 +43,26 @@ _SOFT_OR_AMBIGUOUS = (
     "soft skill",
     "esprit d equipe",
     "team spirit",
+    "business understanding",
+    "customer obsession",
+    "grit",
+    "nice to have",
+    "tasks",
+    "evaluation criteria",
+    "verification steps",
+)
+
+_GENERIC_SKILL_HEADINGS = frozenset(
+    {
+        "languages",
+        "language",
+        "programming",
+        "skills",
+        "competences",
+        "competencies",
+        "competences techniques",
+        "technical skills",
+    }
 )
 
 PROGRAMMING_LANGUAGES = frozenset(
@@ -145,4 +165,6 @@ def _canonical_from_core(core: str, mentioned: tuple[str, ...]) -> str | None:
 def _is_ambiguous(folded: str, mentioned: tuple[str, ...]) -> bool:
     if mentioned:
         return False
+    if folded in _GENERIC_SKILL_HEADINGS:
+        return True
     return any(marker in folded for marker in _SOFT_OR_AMBIGUOUS)

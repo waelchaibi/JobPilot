@@ -157,6 +157,8 @@ def list_search_results(db: Session, run_id: UUID) -> list[dict]:
             .order_by(SearchRunJob.rank.asc())
         )
     )
+    progress = dict(run.progress or {})
+    supplemented_ids = {str(item) for item in (progress.get("supplemented_job_ids") or [])}
     items = []
     for row in rows:
         job = db.get(Job, row.job_id)
@@ -178,6 +180,11 @@ def list_search_results(db: Session, run_id: UUID) -> list[dict]:
         items.append(
             {
                 "job_id": job.id,
+                "discovery_origin": (
+                    "previously_stored"
+                    if str(job.id) in supplemented_ids
+                    else "fresh_fetch"
+                ),
                 "match_id": match.id if match else None,
                 "rank": row.rank,
                 "junior_priority": row.junior_priority,

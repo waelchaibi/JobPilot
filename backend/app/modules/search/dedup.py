@@ -18,6 +18,41 @@ from app.modules.sources.models import JobSource
 from app.modules.sources.protocol import NormalizedJobListing
 
 DESCRIPTION_SIMILARITY_THRESHOLD = 0.62
+# Same title + location: require strong description overlap, not title alone.
+SAME_TITLE_SIMILARITY_THRESHOLD = 0.85
+
+
+def _normalize_company(value: str | None) -> str:
+    return normalize_token(value)
+
+
+def _career_site_slug_company(company: str | None, title: str | None) -> bool:
+    """Treat hyphenated career-site slugs as the same employer when they match the title."""
+    if not company or not title or "-" not in company:
+        return False
+    company_tokens = set(_normalize_company(company).split())
+    title_tokens = set(_normalize_company(title).split())
+    if len(company_tokens) < 3:
+        return False
+    overlap = company_tokens & title_tokens
+    return len(overlap) >= max(2, len(company_tokens) // 2)
+
+
+def _company_matches(company_a: str | None, company_b: str | None, title: str | None) -> bool:
+    left = _normalize_company(company_a)
+    right = _normalize_company(company_b)
+    if left and right and left == right:
+        return True
+    title_norm = _normalize_company(title)
+    if left and title_norm and left == title_norm:
+        return True
+    if right and title_norm and right == title_norm:
+        return True
+    if left and right and (left in right or right in left) and min(len(left), len(right)) >= 6:
+        return True
+    if _career_site_slug_company(company_a, title) or _career_site_slug_company(company_b, title):
+        return True
+    return not left or not right
 
 
 def _specific_city(location_text: str | None) -> str | None:
@@ -35,12 +70,8 @@ def _specific_city(location_text: str | None) -> str | None:
     return None
 
 
-def _same_role(
-    company_a: str | None, title_a: str | None, company_b: str | None, title_b: str | None
-) -> bool:
-    return normalize_token(company_a) == normalize_token(company_b) and normalize_token(
-        title_a
-    ) == normalize_token(title_b)
+def _same_title(title_a: str | None, title_b: str | None) -> bool:
+    return normalize_token(title_a) == normalize_token(title_b)
 
 
 def same_vacancy_records(
@@ -54,14 +85,18 @@ def same_vacancy_records(
     location_b: str | None,
     description_b: str | None,
 ) -> bool:
-    if not _same_role(company_a, title_a, company_b, title_b):
+    if not _same_title(title_a, title_b):
         return False
     city_a = _specific_city(location_a)
     city_b = _specific_city(location_b)
     if city_a and city_b and city_a != city_b:
         return False
     similarity = description_similarity(description_a, description_b)
-    return similarity >= DESCRIPTION_SIMILARITY_THRESHOLD
+    if similarity < DESCRIPTION_SIMILARITY_THRESHOLD:
+        return False
+    if _company_matches(company_a, company_b, title_a):
+        return True
+    return similarity >= SAME_TITLE_SIMILARITY_THRESHOLD
 
 
 def _same_vacancy(job: Job, listing: NormalizedJobListing) -> bool:

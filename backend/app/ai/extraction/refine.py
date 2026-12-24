@@ -15,7 +15,17 @@ _BENEFIT = re.compile(
     r"\b(tickets?(?:\s+restaurant)?|meal(?:\s+vouchers?|\s+card)?|swile|"
     r"carte\s+restaurant|titres?(?:\s+restaurant)?|remboursement|"
     r"transport|mutuelle|prévoyance|prevoyance|rtt|congés|conges|"
-    r"navigo|prime|bonus annuel|intéressement|interessement)\b",
+    r"navigo|prime|bonus annuel|intéressement|interessement|"
+    r"macbook|laptop|equipment|internship\s+allowance|allowance|"
+    r"what we offer|ce que nous offrons)\b",
+    re.I,
+)
+_LANGUAGE = re.compile(
+    r"\b(english|french|anglais|français|francais|german|allemand|spanish|espagnol)\b",
+    re.I,
+)
+_COMPANY_TENURE = re.compile(
+    r"\b(for over|depuis plus de|more than)\s+\d+\s+(years?|ans)\b",
     re.I,
 )
 _SOFT = re.compile(
@@ -62,10 +72,21 @@ def refine_job_requirements(
     for item in result.requirements:
         category = item.category
         requirement_type = item.requirement_type
+        blob = f"{item.name} {item.evidence_text or ''}"
+        if _LANGUAGE.search(item.name) and category == "technical":
+            category = "language"
         if _is_benefit_or_soft(item.name, item.evidence_text):
             category = "other"
             if requirement_type == "required":
                 requirement_type = "preferred"
+        elif _COMPANY_TENURE.search(blob) and category == "experience":
+            category = "other"
+        elif (
+            _LANGUAGE.search(item.name)
+            and len(item.name.split()) <= 4
+            and not _TECH_HINT.search(item.name)
+        ):
+            category = "language"
         elif category in {"experience", "other"} and _stated_technical_skill(
             item.name, item.evidence_text
         ):

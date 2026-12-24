@@ -1,13 +1,20 @@
 import logging
 from uuid import UUID
 
+from celery.exceptions import SoftTimeLimitExceeded
+from celery.signals import task_failure
+
 from app.modules.analytics.service import generate_scheduled_weekly_report
 from app.modules.applications.service import evaluate_follow_up_reminders as run_follow_up_reminders
 from app.modules.applications.service import execute_interview_prep_run
 from app.modules.documents.service import execute_generation_run
 from app.modules.jobs.analysis import execute_extraction_run
 from app.modules.matching.service import execute_match_run
-from app.modules.search.orchestrator import execute_search_run, run_due_saved_searches
+from app.modules.search.orchestrator import (
+    execute_search_run,
+    fail_interrupted_search_run,
+    run_due_saved_searches,
+)
 from app.modules.sources.discovery import discover_enabled_sources
 from app.workers.celery_app import celery_app
 
@@ -67,17 +74,55 @@ def generate_weekly_report(self) -> dict[str, str]:
     return {"report_id": report_id}
 
 
+# Live analysis of up to SEARCH_MAX_JOBS_TO_ANALYZE listings can exceed the
+# previous 900s hard limit when each listing needs a local model extraction.
+SEARCH_TASK_TIME_LIMIT = 3600
+SEARCH_TASK_SOFT_TIME_LIMIT = 3540
+
+
 @celery_app.task(
     name="app.workers.tasks.execute_search",
     bind=True,
     acks_late=True,
-    time_limit=900,
-    soft_time_limit=840,
+    time_limit=SEARCH_TASK_TIME_LIMIT,
+    soft_time_limit=SEARCH_TASK_SOFT_TIME_LIMIT,
 )
 def execute_search(self, run_id: str) -> dict[str, str]:
     logger.info("Executing search run %s task_id=%s", run_id, getattr(self.request, "id", None))
-    run = execute_search_run(UUID(run_id))
+    try:
+        run = execute_search_run(UUID(run_id))
+    except SoftTimeLimitExceeded:
+        fail_interrupted_search_run(
+            UUID(run_id),
+            "The search stopped because the worker soft time limit was reached.",
+        )
+        raise
     return {"run_id": run_id, "status": run.status if run is not None else "missing"}
+
+
+@task_failure.connect
+def mark_search_failed_after_worker_stop(
+    sender=None,
+    task_id=None,
+    exception=None,
+    args=None,
+    kwargs=None,
+    **_extra,
+) -> None:
+    task_name = getattr(sender, "name", None)
+    if task_name != "app.workers.tasks.execute_search":
+        return
+    run_id = None
+    if args:
+        run_id = args[0]
+    elif kwargs:
+        run_id = kwargs.get("run_id")
+    if not run_id:
+        return
+    fail_interrupted_search_run(
+        UUID(str(run_id)),
+        "The search stopped because the worker ended before the run finished.",
+    )
 
 
 @celery_app.task(name="app.workers.tasks.run_saved_searches", bind=True, acks_late=True)

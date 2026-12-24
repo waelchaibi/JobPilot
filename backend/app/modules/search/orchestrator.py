@@ -26,7 +26,8 @@ from app.modules.matching.models import JobMatch
 from app.modules.matching.service import match_job_now
 from app.modules.notifications.models import Notification
 from app.modules.search.dedup import consolidate_jobs
-from app.modules.search.filters import job_matches_query
+from app.modules.search.discovery import supplement_matching_jobs_from_database
+from app.modules.search.filters import job_matches_query, summarize_query_exclusions
 from app.modules.search.market import build_market_report
 from app.modules.search.models import (
     MarketReport,
@@ -37,7 +38,12 @@ from app.modules.search.models import (
     SearchRunSource,
 )
 from app.modules.search.normalize import normalize_listing
-from app.modules.search.ranking import compatibility_score, junior_priority, sort_key
+from app.modules.search.ranking import (
+    adjust_recommendation,
+    compatibility_score,
+    junior_priority,
+    sort_key,
+)
 from app.modules.sources.discovery import _min_interval, queue_source_fetch
 from app.modules.sources.ingest import ingest_listing
 from app.modules.sources.models import JobSource, SourceFetchRun
@@ -137,6 +143,23 @@ def _fetch_one(
         db.close()
 
 
+def fail_interrupted_search_run(run_id: UUID, summary: str) -> None:
+    """Mark a search failed when the worker stops before the run can finish."""
+    db = SessionLocal()
+    try:
+        run = db.get(SearchRun, run_id)
+        if run is None or run.status in TERMINAL_STATUSES:
+            return
+        run.status = "failed"
+        run.stage = "partial"
+        run.error_code = "SEARCH_INTERRUPTED"
+        run.error_summary = _safe_error(summary)
+        run.completed_at = _now()
+        db.commit()
+    finally:
+        db.close()
+
+
 def execute_search_run(run_id: UUID) -> SearchRun | None:
     db = SessionLocal()
     try:
@@ -195,6 +218,7 @@ def execute_search_run(run_id: UUID) -> SearchRun | None:
         updated = 0
         failed_sources = 0
         succeeded_sources = 0
+        reused_sources = 0
         ingested_job_ids: list[UUID] = []
 
         for source in sources:
@@ -216,21 +240,27 @@ def execute_search_run(run_id: UUID) -> SearchRun | None:
                     discovered += 1
                     if job.id not in ingested_job_ids:
                         ingested_job_ids.append(job.id)
-                row.status = "succeeded"
+                row.status = "reused"
                 row.fetched_count = 0
                 row.kept_count = len(reused)
                 row.error_code = "RATE_LIMITED"
-                row.error_summary = (
-                    "Reused listings from the last successful fetch because the "
-                    "source rate limit has not elapsed."
-                )
+                if reused:
+                    row.error_summary = (
+                        "Reused listings from the last successful fetch because the "
+                        "source rate limit has not elapsed."
+                    )
+                else:
+                    row.error_summary = (
+                        "Rate limited; no listings were available to reuse from the "
+                        "last successful fetch (0 stored)."
+                    )
                 row.completed_at = _now()
                 fetch_run.status = "skipped"
                 fetch_run.error_code = "RATE_LIMITED"
                 fetch_run.error_summary = row.error_summary
                 fetch_run.skipped_count = len(reused)
                 fetch_run.completed_at = _now()
-                succeeded_sources += 1
+                reused_sources += 1
                 db.commit()
                 continue
 
@@ -305,7 +335,15 @@ def execute_search_run(run_id: UUID) -> SearchRun | None:
             row.status = "succeeded"
             row.fetched_count = len(result.listings)
             row.kept_count = kept
-            row.error_summary = _safe_error("; ".join(result.errors)) if result.errors else None
+            summaries: list[str] = []
+            if result.errors:
+                summaries.extend(result.errors)
+            if result.filter_stats:
+                stats = ", ".join(
+                    f"{key}={value}" for key, value in sorted(result.filter_stats.items())
+                )
+                summaries.append(f"Connector filter stats: {stats}")
+            row.error_summary = _safe_error("; ".join(summaries)) if summaries else None
             row.completed_at = _now()
             fetch_run.fetched_count = len(result.listings)
             fetch_run.created_count = source_created
@@ -317,6 +355,14 @@ def execute_search_run(run_id: UUID) -> SearchRun | None:
             succeeded_sources += 1
             db.commit()
 
+        supplement_result = supplement_matching_jobs_from_database(
+            db, query=query, ingested_job_ids=ingested_job_ids
+        )
+        supplemented = supplement_result.count
+        supplemented_job_ids = list(supplement_result.job_ids)
+        if supplemented:
+            discovered += supplemented
+
         run = db.get(SearchRun, run_id)
         if run is None:
             return None
@@ -327,7 +373,10 @@ def execute_search_run(run_id: UUID) -> SearchRun | None:
             run,
             "sources_queried",
             succeeded=succeeded_sources,
+            reused=reused_sources,
             failed=failed_sources,
+            supplemented_from_database=supplemented,
+            supplemented_job_ids=supplemented_job_ids,
         )
         _set_progress(db, run, "discovered", discovered_count=discovered)
 
@@ -342,12 +391,20 @@ def execute_search_run(run_id: UUID) -> SearchRun | None:
         duplicate_count = max(0, discovered - len(unique_ids))
         run.duplicate_count = duplicate_count
         db.commit()
-        _set_progress(db, run, "duplicates_removed", duplicate_count=duplicate_count)
-
-        matched_jobs = [db.get(Job, job_id) for job_id in unique_ids]
-        matched_jobs = [
-            job for job in matched_jobs if job is not None and job_matches_query(job, query)
-        ]
+        candidate_jobs = [db.get(Job, job_id) for job_id in unique_ids]
+        candidate_jobs = [job for job in candidate_jobs if job is not None]
+        exclusion_summary = summarize_query_exclusions(candidate_jobs, query)
+        matched_jobs = [job for job in candidate_jobs if job_matches_query(job, query)]
+        _set_progress(
+            db,
+            run,
+            "duplicates_removed",
+            duplicate_count=duplicate_count,
+            query_exclusions=exclusion_summary,
+            unique_listings=len(candidate_jobs),
+            matched_after_filter=len(matched_jobs),
+            supplemented_job_ids=supplemented_job_ids,
+        )
 
         analyzed = 0
         max_analyze = settings.search_max_jobs_to_analyze
@@ -378,6 +435,23 @@ def execute_search_run(run_id: UUID) -> SearchRun | None:
             except Exception:
                 logger.exception("Matching failed for job %s during search %s", job.id, run_id)
                 match = None
+            if match is not None:
+                breakdown = match.score_breakdown or {}
+                adjusted = adjust_recommendation(
+                    match.recommendation,
+                    job,
+                    query,
+                    overall_score=match.overall_score,
+                    compatibility_status=(
+                        "insufficient_evidence"
+                        if breakdown.get("technical_skills") is None
+                        else "scored"
+                    ),
+                    seniority_score=breakdown.get("seniority_alignment"),
+                )
+                if adjusted != match.recommendation:
+                    match.recommendation = adjusted
+                    db.commit()
             _run, requirements = get_current_requirements(db, job.id)
             scored_rows.append((job, match, compatibility_score(match, requirements)))
         run = db.get(SearchRun, run_id)
@@ -417,6 +491,11 @@ def execute_search_run(run_id: UUID) -> SearchRun | None:
                     "error_code": row.error_code,
                     "error_summary": row.error_summary,
                     "completed_at": row.completed_at.isoformat() if row.completed_at else None,
+                    "status_kind": (
+                        "reused"
+                        if row.status == "reused" or row.error_code == "RATE_LIMITED"
+                        else row.status
+                    ),
                 }
             )
         report_jobs = [item[0] for item in scored_rows]
@@ -431,8 +510,8 @@ def execute_search_run(run_id: UUID) -> SearchRun | None:
         )
         db.add(MarketReport(search_run_id=run.id, payload=payload))
 
-        partial = failed_sources > 0 and succeeded_sources > 0
-        if succeeded_sources == 0 and sources:
+        partial = failed_sources > 0 and (succeeded_sources + reused_sources) > 0
+        if succeeded_sources == 0 and reused_sources == 0 and sources:
             run.status = "failed"
             run.stage = "partial"
             run.error_code = "ALL_SOURCES_FAILED"

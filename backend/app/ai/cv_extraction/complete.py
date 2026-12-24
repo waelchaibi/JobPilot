@@ -88,7 +88,7 @@ _SCHOOL_HINT = re.compile(
     re.I,
 )
 _EMAIL_RE = re.compile(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", re.I)
-_PHONE_RE = re.compile(r"\+?\d[\d\s().-]{7,}\d")
+_PHONE_RE = re.compile(r"\+\d{1,3}(?:[\s.-]*\d){8,12}")
 _PROJECT_START = re.compile(
     r"^(développement d['’]une |developpement d['’]une |conception d['’]une |"
     r"conception d['’]un |development of |design of )",
@@ -448,7 +448,12 @@ def _recover_identity(lines: list[str], text: str) -> dict[str, str | None]:
         identity["phone"] = " ".join(phone.group(0).split())
     for line in lines[:8]:
         if re.search(r"\b(france|montpellier|paris|lyon)\b", line, re.I) and re.search(r"\d", line):
-            identity["location"] = line
+            located = re.search(
+                r"\b\d{5}\b.*\b(?:france|montpellier|paris|lyon)\b.*",
+                line,
+                re.I,
+            )
+            identity["location"] = _clean_line(located.group(0) if located else line)
             break
     for line in lines:
         if re.search(r"recherche un stage|avec une expertise", line, re.I):

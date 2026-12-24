@@ -97,6 +97,19 @@ def test_owner_cv_completion_keeps_stated_skills_projects_and_schools() -> None:
     assert completed.experience[0]["duration"] == "Janvier 2025 à octobre 2025"
     assert classify_cv_extraction(completed, _owner_text()) == "succeeded"
     assert "Kubernetes" not in completed.combined_skills()
+    assert completed.location == "34070 Montpellier France"
+    assert completed.email is None or "@" in completed.email
+
+
+def test_location_line_drops_email_and_phone() -> None:
+    text = (
+        "Alex Martin\n"
+        "alex.martin@example.com +33 600000000 34070 Montpellier France\n"
+        "Compétences\nPython\n"
+    )
+    completed = complete_cv_extraction(CvExtractionResult(), text)
+    assert completed.location == "34070 Montpellier France"
+    assert completed.email == "alex.martin@example.com"
 
 
 def test_language_levels_are_not_stored_as_separate_languages() -> None:

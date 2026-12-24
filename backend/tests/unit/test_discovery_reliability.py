@@ -24,6 +24,11 @@ from app.modules.search.filters import job_matches_query, query_exclusion_reason
 from app.modules.search.locations import location_matches
 from app.modules.search.market import build_market_report
 from app.modules.search.ranking import adjust_recommendation, sort_key
+from app.workers.tasks import (
+    SEARCH_TASK_SOFT_TIME_LIMIT,
+    SEARCH_TASK_TIME_LIMIT,
+    execute_search,
+)
 from tests.fixtures.decathlon_internship_descriptions import (
     DECATHLON_DESCRIPTION_A,
     DECATHLON_DESCRIPTION_B,
@@ -74,6 +79,26 @@ def test_radius_expands_montpellier_area() -> None:
         requested=["Montpellier"],
         location_text="Lattes, France",
         country="FR",
+        radius_km=50,
+    )
+    assert not location_matches(
+        requested=["Montpellier"],
+        location_text="Lattes, France",
+        country="FR",
+        radius_km=None,
+    )
+    assert not location_matches(
+        requested=["Montpellier"],
+        location_text="Béziers, France",
+        country="FR",
+        work_arrangement="on-site",
+        radius_km=50,
+    )
+    assert not location_matches(
+        requested=["Montpellier"],
+        location_text="Paris, France",
+        country="FR",
+        work_arrangement="on-site",
         radius_km=50,
     )
 
@@ -322,6 +347,13 @@ def test_market_report_counts_reused_sources_separately(mock_profile) -> None:
     )
     assert payload["coverage"]["sources_fresh"] == 1
     assert payload["coverage"]["sources_reused"] == 1
+
+
+def test_search_worker_limit_covers_full_analysis_batch() -> None:
+    assert SEARCH_TASK_TIME_LIMIT >= 3600
+    assert SEARCH_TASK_SOFT_TIME_LIMIT < SEARCH_TASK_TIME_LIMIT
+    assert execute_search.time_limit == SEARCH_TASK_TIME_LIMIT
+    assert execute_search.soft_time_limit == SEARCH_TASK_SOFT_TIME_LIMIT
 
 
 def test_scientist_plural_matches_data_scientist_role() -> None:

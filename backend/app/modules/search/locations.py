@@ -82,7 +82,6 @@ MONTPELLIER_NEARBY_50KM = frozenset(
         "villeneuve les maguelone",
         "palavas les flots",
         "sete",
-        "beziers",
         "nimes",
     }
 )

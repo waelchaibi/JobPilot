@@ -143,6 +143,23 @@ def _fetch_one(
         db.close()
 
 
+def fail_interrupted_search_run(run_id: UUID, summary: str) -> None:
+    """Mark a search failed when the worker stops before the run can finish."""
+    db = SessionLocal()
+    try:
+        run = db.get(SearchRun, run_id)
+        if run is None or run.status in TERMINAL_STATUSES:
+            return
+        run.status = "failed"
+        run.stage = "partial"
+        run.error_code = "SEARCH_INTERRUPTED"
+        run.error_summary = _safe_error(summary)
+        run.completed_at = _now()
+        db.commit()
+    finally:
+        db.close()
+
+
 def execute_search_run(run_id: UUID) -> SearchRun | None:
     db = SessionLocal()
     try:

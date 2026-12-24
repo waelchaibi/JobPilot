@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     openai_base_url: str = "https://api.openai.com/v1"
     xai_api_key: str | None = None
     xai_base_url: str = "https://api.x.ai/v1"
+    ollama_base_url: str = "http://localhost:11434"
     ai_model: str | None = None
     llm_timeout_seconds: float = 60
     llm_max_retries: int = 2
@@ -65,6 +66,8 @@ class Settings(BaseSettings):
             return self.openai_model
         if name == "xai":
             return "grok-4.7"
+        if name == "ollama":
+            return ""
         return "fixture"
 
 

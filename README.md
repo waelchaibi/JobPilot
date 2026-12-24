@@ -44,7 +44,7 @@ These are initial defaults, not permanent constraints. All search filters and ro
 | Background tasks | Celery |
 | Broker | Redis |
 | Stateful AI workflows | LangGraph, introduced only where useful |
-| LLM integration | Provider abstraction; fixture by default, xAI or OpenAI when configured |
+| LLM integration | Provider abstraction; fixture by default, Ollama, xAI, or OpenAI when configured |
 | Testing | Pytest, Vitest |
 | Local infrastructure | Docker Compose |
 | Deployment | Cloud VM using Docker Compose, when ready |
@@ -130,15 +130,26 @@ docker compose up --build
 
 Sprint 0 through Sprint 8 are implemented. Local Docker Compose starts the FastAPI API, PostgreSQL with pgvector, Redis, a Celery worker, a Celery scheduler, and the React/Vite ranked dashboard, job explorer, document review, application pipeline, and weekly report UI. Production deployment uses `docker-compose.prod.yml` with an HTTPS reverse proxy, authentication, backups, monitoring and private document storage. See `docs/deployment.md`.
 
-Structured extraction uses an LLM provider abstraction. The default local provider is `fixture`, which needs no API key. Set `AI_PROVIDER=xai`, `XAI_API_KEY`, and `AI_MODEL` only when a live xAI key is available. `LLM_PROVIDER` remains an alias for `AI_PROVIDER`. If `AI_PROVIDER=xai` and the key is missing, JobPilot reports a configuration error and does not fall back to the fixture provider. Never commit a real key. See `docs/ai-providers.md`.
+Structured extraction uses an LLM provider abstraction. The default code provider is `fixture`, which needs no API key. For temporary local use, install Ollama, pull a model, and set `AI_PROVIDER=ollama`, `OLLAMA_BASE_URL`, and `AI_MODEL`. Set `AI_PROVIDER=xai`, `XAI_API_KEY`, and `AI_MODEL` only when a live xAI key is available. `LLM_PROVIDER` remains an alias for `AI_PROVIDER`. If the selected live provider is unavailable, the model is missing, or the response is invalid, JobPilot reports a configuration or provider error and does not fall back to the fixture provider. Never commit a real key. See `docs/ai-providers.md`.
 
 ### Local setup
+
+Install Ollama for temporary local extraction, then pull a model:
+
+```bash
+curl -fsSL https://ollama.com/install.sh | sh
+ollama pull llama3.2
+```
 
 ```bash
 cp .env.example .env
 # Edit .env and replace POSTGRES_PASSWORD / DATABASE_URL placeholders.
+# Set AI_MODEL to the model you pulled, for example llama3.2.
+# If the API runs in Docker Compose, set OLLAMA_BASE_URL=http://host.docker.internal:11434.
 docker compose up --build
 ```
+
+To keep using the deterministic fixture provider, set `AI_PROVIDER=fixture` and `LLM_PROVIDER=fixture` in `.env`.
 
 The API container applies Alembic migrations on startup, then serves on `http://127.0.0.1:8000`. Redis, the Celery worker and the scheduler start with the stack. The search page, profile, ranked dashboard, job explorer, document review, application pipeline, and weekly report UI are served on `http://127.0.0.1:5173`. Scheduled discovery runs daily at 06:17 UTC. Follow-up reminders are evaluated daily at 07:23 UTC. The weekly report is generated on Mondays at 07:41 UTC. Saved daily or weekly searches are checked hourly. Uploaded and generated documents are stored privately under `data/documents` and are not committed.
 
@@ -197,6 +208,12 @@ export DATABASE_URL=postgresql+psycopg://jobpilot:change-me@localhost:5432/jobpi
 alembic upgrade head
 pytest
 ruff check app tests
+```
+
+Live Ollama checks stay off by default. To run the opt-in probe:
+
+```bash
+OLLAMA_LIVE_TEST=1 AI_MODEL=llama3.2 pytest tests/unit/test_ollama_provider.py::test_live_ollama_probe_opt_in
 ```
 
 Live xAI checks stay off by default. To run the opt-in probe:

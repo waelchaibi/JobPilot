@@ -37,6 +37,8 @@ class ConnectorFetchResult(BaseModel):
     listings: list[NormalizedJobListing]
     pages_fetched: int = 0
     errors: list[str] = Field(default_factory=list)
+    raw_items_seen: int = 0
+    filter_stats: dict[str, int] = Field(default_factory=dict)
 
 
 class JobSourceConnector(Protocol):

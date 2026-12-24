@@ -89,6 +89,14 @@ class ArbeitnowConnector:
         errors: list[str] = []
         pages_fetched = 0
         seen: set[str] = set()
+        filter_stats = {
+            "raw_items": 0,
+            "skipped_incomplete": 0,
+            "skipped_location": 0,
+            "skipped_role": 0,
+            "skipped_duplicate": 0,
+        }
+        radius_km = search.get("radius_km")
 
         for page in range(1, max_pages + 1):
             url = f"{ARBEITNOW_API_URL}?{urlencode({'page': page})}"
@@ -109,22 +117,27 @@ class ArbeitnowConnector:
                 if not isinstance(raw, dict):
                     errors.append("Skipped an Arbeitnow listing that was not an object.")
                     continue
+                filter_stats["raw_items"] += 1
                 listing = map_arbeitnow_job(raw, fetched_at=fetched_at)
                 if listing is None:
-                    errors.append("Skipped an Arbeitnow listing missing a URL or description.")
+                    filter_stats["skipped_incomplete"] += 1
                     continue
                 if locations and not location_matches(
                     requested=locations,
                     location_text=listing.location_text,
                     country=listing.country,
                     work_arrangement=listing.work_arrangement,
+                    radius_km=radius_km,
                 ):
+                    filter_stats["skipped_location"] += 1
                     continue
                 role_text = listing.title or plain_text(listing.description)
-                if not role_matches_text(role_text, role):
+                if role and not role_matches_text(role_text, role):
+                    filter_stats["skipped_role"] += 1
                     continue
                 key = listing.external_id or listing.url or ""
                 if key in seen:
+                    filter_stats["skipped_duplicate"] += 1
                     continue
                 seen.add(key)
                 listings.append(listing)
@@ -132,7 +145,21 @@ class ArbeitnowConnector:
             if not next_link:
                 break
 
-        return ConnectorFetchResult(listings=listings, pages_fetched=pages_fetched, errors=errors)
+        if filter_stats["raw_items"] and not listings:
+            errors.append(
+                "Arbeitnow connector filter: "
+                f"raw={filter_stats['raw_items']}, "
+                f"location={filter_stats['skipped_location']}, "
+                f"role={filter_stats['skipped_role']}, "
+                f"incomplete={filter_stats['skipped_incomplete']}."
+            )
+        return ConnectorFetchResult(
+            listings=listings,
+            pages_fetched=pages_fetched,
+            errors=errors,
+            raw_items_seen=filter_stats["raw_items"],
+            filter_stats=filter_stats,
+        )
 
     def fetch_job_details(
         self, external_id: str, configuration: dict[str, Any]

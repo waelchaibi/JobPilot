@@ -67,6 +67,11 @@ def _blob(job: Job) -> str:
 def _option_in_blob(blob: str, option: str) -> bool:
     if " " in option:
         return option in blob
+    if option == "scientist":
+        return (
+            re.search(rf"(?<![a-z0-9]){re.escape(option)}(?![a-z0-9])", blob) is not None
+            or re.search(r"(?<![a-z0-9])scientists(?![a-z0-9])", blob) is not None
+        )
     return re.search(rf"(?<![a-z0-9]){re.escape(option)}(?![a-z0-9])", blob) is not None
 
 
@@ -94,12 +99,15 @@ def role_matches_text(blob: str, role: str | None) -> bool:
         "ml": ("ml", "machine learning", "ai"),
         "data": ("data",),
         "engineer": ("engineer", "engineering"),
-        "scientist": ("scientist", "science"),
+        "scientist": ("scientist", "scientists", "science"),
     }
     for token in tokens:
         options = synonyms.get(token, (token,))
-        if not any(_option_in_blob(haystack, option) for option in options):
-            return False
+        if any(_option_in_blob(haystack, option) for option in options):
+            continue
+        if token == "engineer" and _option_in_blob(haystack, "enineer"):
+            continue
+        return False
     return True
 
 

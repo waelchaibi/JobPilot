@@ -235,6 +235,10 @@ def test_market_report_counts_reused_sources_separately(mock_profile) -> None:
     assert payload["coverage"]["sources_reused"] == 1
 
 
+def test_scientist_plural_matches_data_scientist_role() -> None:
+    assert role_matches_text("Data Scientists — Machine Learning", "Data Scientist")
+
+
 def test_senior_listing_recommendation_softened_on_junior_search() -> None:
     senior = _job(title="Senior Data Scientist", seniority="senior")
     adjusted = adjust_recommendation(

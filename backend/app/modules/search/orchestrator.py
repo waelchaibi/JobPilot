@@ -26,6 +26,7 @@ from app.modules.matching.models import JobMatch
 from app.modules.matching.service import match_job_now
 from app.modules.notifications.models import Notification
 from app.modules.search.dedup import consolidate_jobs
+from app.modules.search.discovery import supplement_matching_jobs_from_database
 from app.modules.search.filters import job_matches_query, summarize_query_exclusions
 from app.modules.search.market import build_market_report
 from app.modules.search.models import (
@@ -200,6 +201,7 @@ def execute_search_run(run_id: UUID) -> SearchRun | None:
         updated = 0
         failed_sources = 0
         succeeded_sources = 0
+        reused_sources = 0
         ingested_job_ids: list[UUID] = []
 
         for source in sources:
@@ -225,17 +227,23 @@ def execute_search_run(run_id: UUID) -> SearchRun | None:
                 row.fetched_count = 0
                 row.kept_count = len(reused)
                 row.error_code = "RATE_LIMITED"
-                row.error_summary = (
-                    "Reused listings from the last successful fetch because the "
-                    "source rate limit has not elapsed."
-                )
+                if reused:
+                    row.error_summary = (
+                        "Reused listings from the last successful fetch because the "
+                        "source rate limit has not elapsed."
+                    )
+                else:
+                    row.error_summary = (
+                        "Rate limited; no listings were available to reuse from the "
+                        "last successful fetch (0 stored)."
+                    )
                 row.completed_at = _now()
                 fetch_run.status = "skipped"
                 fetch_run.error_code = "RATE_LIMITED"
                 fetch_run.error_summary = row.error_summary
                 fetch_run.skipped_count = len(reused)
                 fetch_run.completed_at = _now()
-                succeeded_sources += 1
+                reused_sources += 1
                 db.commit()
                 continue
 
@@ -310,7 +318,15 @@ def execute_search_run(run_id: UUID) -> SearchRun | None:
             row.status = "succeeded"
             row.fetched_count = len(result.listings)
             row.kept_count = kept
-            row.error_summary = _safe_error("; ".join(result.errors)) if result.errors else None
+            summaries: list[str] = []
+            if result.errors:
+                summaries.extend(result.errors)
+            if result.filter_stats:
+                summaries.append(
+                    "Connector filter stats: "
+                    + ", ".join(f"{key}={value}" for key, value in sorted(result.filter_stats.items()))
+                )
+            row.error_summary = _safe_error("; ".join(summaries)) if summaries else None
             row.completed_at = _now()
             fetch_run.fetched_count = len(result.listings)
             fetch_run.created_count = source_created
@@ -322,6 +338,12 @@ def execute_search_run(run_id: UUID) -> SearchRun | None:
             succeeded_sources += 1
             db.commit()
 
+        supplemented = supplement_matching_jobs_from_database(
+            db, query=query, ingested_job_ids=ingested_job_ids
+        )
+        if supplemented:
+            discovered += supplemented
+
         run = db.get(SearchRun, run_id)
         if run is None:
             return None
@@ -332,7 +354,9 @@ def execute_search_run(run_id: UUID) -> SearchRun | None:
             run,
             "sources_queried",
             succeeded=succeeded_sources,
+            reused=reused_sources,
             failed=failed_sources,
+            supplemented_from_database=supplemented,
         )
         _set_progress(db, run, "discovered", discovered_count=discovered)
 
@@ -446,6 +470,11 @@ def execute_search_run(run_id: UUID) -> SearchRun | None:
                     "error_code": row.error_code,
                     "error_summary": row.error_summary,
                     "completed_at": row.completed_at.isoformat() if row.completed_at else None,
+                    "status_kind": (
+                        "reused"
+                        if row.status == "reused" or row.error_code == "RATE_LIMITED"
+                        else row.status
+                    ),
                 }
             )
         report_jobs = [item[0] for item in scored_rows]

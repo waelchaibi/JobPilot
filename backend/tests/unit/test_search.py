@@ -34,6 +34,11 @@ def _job(**overrides):
     return SimpleNamespace(**values)
 
 
+def test_role_match_ignores_optional_junior_token() -> None:
+    assert role_matches_text("Data Engineer", "Junior Data Engineer")
+    assert not role_matches_text("Engineering Manager", "Junior Data Engineer")
+
+
 def test_role_match_does_not_treat_ai_as_a_substring() -> None:
     assert role_matches_text("Junior AI Engineer in Paris", "AI Engineer")
     assert role_matches_text("Machine learning engineer", "AI Engineer")

@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+from app.modules.matching.concepts import interpret_skill_text
 from app.modules.matching.normalize import (
     canonical_contract,
     canonical_country,
@@ -34,6 +35,18 @@ SCORE_DISCLAIMER = (
 RELATED_SKILL_SCORE = 60.0
 PREFERRED_REQUIREMENT_WEIGHT = 0.5
 INFERRED_REQUIREMENT_WEIGHT = 0.4
+SKILL_STATUS_VERIFIED = "verified_match"
+SKILL_STATUS_UNVERIFIED = "unverified_potential_match"
+SKILL_STATUS_MISSING = "confirmed_missing"
+SKILL_STATUS_INSUFFICIENT = "insufficient_evidence"
+SKILL_STATUS_RELATED = "related_partial"
+COMPATIBILITY_SCORED = "scored"
+COMPATIBILITY_INSUFFICIENT = "insufficient_evidence"
+CONCLUDED_SKILL_STATUSES = {
+    SKILL_STATUS_VERIFIED,
+    SKILL_STATUS_RELATED,
+    SKILL_STATUS_MISSING,
+}
 
 
 @dataclass(frozen=True)
@@ -160,6 +173,8 @@ class DimensionResult:
     concerns: list[str] = field(default_factory=list)
     evidence_refs: list[EvidenceRef] = field(default_factory=list)
     requirement_matches: list[dict[str, Any]] = field(default_factory=list)
+    evidence_total_weight: float = 0.0
+    evidence_concluded_weight: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -180,11 +195,17 @@ class MatchResult:
     requirement_matches: list[dict[str, Any]] = field(default_factory=list)
     score_disclaimer: str = SCORE_DISCLAIMER
     score_is_hiring_probability: bool = False
+    compatibility_status: str = COMPATIBILITY_SCORED
+    confidence: float | None = None
+    skill_evidence_coverage: float | None = None
 
     def as_output(self) -> dict[str, Any]:
         return {
             "overall_score": self.overall_score,
             "coverage": self.coverage,
+            "compatibility_status": self.compatibility_status,
+            "confidence": self.confidence,
+            "skill_evidence_coverage": self.skill_evidence_coverage,
             "score_breakdown": self.score_breakdown,
             "strengths": self.strengths,
             "gaps": self.gaps,
@@ -370,6 +391,44 @@ def _has_candidate_background(candidate: CandidateSnapshot) -> bool:
     )
 
 
+def _has_skill_inventory(candidate: CandidateSnapshot) -> bool:
+    if candidate.skills:
+        return True
+    return any(project.technologies for project in candidate.projects)
+
+
+def _concrete_skill_requirement(requirement: RequirementFact, relationship: str) -> bool:
+    if relationship == "uncertain":
+        return False
+    concept = interpret_skill_text(requirement.name or requirement.normalized_name)
+    if concept.ambiguous:
+        return False
+    if concept.canonical or concept.mentioned_skills:
+        return True
+    words = [part for part in (requirement.name or "").split() if part]
+    return 1 <= len(words) <= 3
+
+
+def skill_evidence_status(
+    candidate: CandidateSnapshot,
+    requirement: RequirementFact,
+    relationship: str,
+) -> str:
+    if requirement.requirement_type == "unknown":
+        return SKILL_STATUS_INSUFFICIENT
+    if relationship == "equivalent":
+        return SKILL_STATUS_VERIFIED
+    if relationship in {"strongly_related", "partially_related"}:
+        return SKILL_STATUS_RELATED
+    if relationship == "uncertain" or not _concrete_skill_requirement(requirement, relationship):
+        return SKILL_STATUS_UNVERIFIED
+    if not _has_skill_inventory(candidate):
+        return SKILL_STATUS_INSUFFICIENT
+    if relationship == "unrelated":
+        return SKILL_STATUS_MISSING
+    return SKILL_STATUS_UNVERIFIED
+
+
 def score_technical_skills(candidate: CandidateSnapshot, job: JobSnapshot) -> DimensionResult:
     technical = [item for item in job.requirements if item.category == "technical"]
     result = DimensionResult(score=None)
@@ -401,15 +460,20 @@ def score_technical_skills(candidate: CandidateSnapshot, job: JobSnapshot) -> Di
             extraction_confidence=requirement.confidence,
             evidence=evidence,
         )
-        matches.append(classified.as_dict())
+        status = skill_evidence_status(candidate, requirement, classified.relationship)
+        payload = classified.as_dict()
+        payload["skill_status"] = status
+        matches.append(payload)
         if weight == 0:
             result.unknowns.append(
                 f"Technical item {label} has unknown requirement type and is not scored."
             )
             continue
+        result.evidence_total_weight += weight
         score = relationship_score(classified.relationship)
-        if classified.relationship == "equivalent" and score is not None:
+        if status == SKILL_STATUS_VERIFIED and score is not None:
             classified_weight += weight
+            result.evidence_concluded_weight += weight
             weighted_score += score * weight
             match_kind = "exact" if classified.comparison_method == "exact" else "equivalent"
             article = "an"
@@ -428,9 +492,9 @@ def score_technical_skills(candidate: CandidateSnapshot, job: JobSnapshot) -> Di
                     )
                 )
             continue
-        related_hit = classified.relationship in {"strongly_related", "partially_related"}
-        if related_hit and score is not None:
+        if status == SKILL_STATUS_RELATED and score is not None:
             classified_weight += weight
+            result.evidence_concluded_weight += weight
             weighted_score += score * weight
             related_name = classified.candidate_skill or "a candidate record"
             wording = classified.relationship.replace("_", " ")
@@ -448,10 +512,21 @@ def score_technical_skills(candidate: CandidateSnapshot, job: JobSnapshot) -> Di
                     )
                 )
             continue
-        classified_weight += weight
+        if status == SKILL_STATUS_MISSING:
+            classified_weight += weight
+            result.evidence_concluded_weight += weight
+            result.gaps.append(
+                f"{prefix} skill {label} is a confirmed missing skill on the candidate profile."
+            )
+            continue
+        if status == SKILL_STATUS_UNVERIFIED:
+            result.unknowns.append(
+                f"{prefix} skill {label} is an unverified potential match "
+                f"({classified.relationship}). It is not a confirmed skill gap."
+            )
+            continue
         result.unknowns.append(
-            f"{prefix} skill {label} is unverified ({classified.relationship}) on the "
-            "candidate profile; absence is not treated as a confirmed gap."
+            f"{prefix} skill {label} has insufficient evidence to confirm a match or a gap."
         )
 
     result.requirement_matches = matches
@@ -768,7 +843,9 @@ def score_salary(candidate: CandidateSnapshot, job: JobSnapshot) -> DimensionRes
 
 
 def _recommendation(overall: float | None, coverage: float) -> str:
-    if overall is None or coverage < 40:
+    if overall is None:
+        return "insufficient_evidence"
+    if coverage < 40:
         return "consider"
     if overall >= 75 and coverage >= 50:
         return "prioritize"
@@ -828,10 +905,28 @@ def score_match(
         overall = _round_score(
             sum(score * weight for _, score, weight in applicable) / applicable_weight
         )
-    technical_not_compared = dimensions["technical_skills"].score is None and overall is not None
+    technical = dimensions["technical_skills"]
+    skill_evidence_coverage = None
+    confidence = None
+    if technical.evidence_total_weight > 0:
+        skill_evidence_coverage = _round_score(
+            100.0 * technical.evidence_concluded_weight / technical.evidence_total_weight
+        )
+        confidence = skill_evidence_coverage
+        if technical.score is not None and skill_evidence_coverage < 100 and total_weight:
+            unconcluded = 1.0 - (skill_evidence_coverage / 100.0)
+            coverage = _round_score(
+                coverage
+                - 100.0 * (normalized_weights["technical_skills"] / total_weight) * unconcluded
+            )
+    technical_not_compared = technical.score is None
+    compatibility_status = COMPATIBILITY_SCORED
     if technical_not_compared:
-        # Location, language, or contract alignment alone is not a technical fit.
-        overall = min(overall, 49.0)
+        # Location, language, or contract alignment is not overall job compatibility.
+        overall = None
+        compatibility_status = COMPATIBILITY_INSUFFICIENT
+        if confidence is None:
+            confidence = 0.0
 
     strengths: list[str] = []
     gaps: list[str] = []
@@ -840,7 +935,7 @@ def score_match(
     refs: list[EvidenceRef] = []
     if technical_not_compared:
         unknowns.append(
-            "Technical skills were not compared, so this is not a strong technical fit."
+            "Technical skills were not compared, so overall compatibility is insufficient evidence."
         )
     for key in DIMENSION_KEYS:
         strengths.extend(dimensions[key].strengths)
@@ -849,7 +944,9 @@ def score_match(
         concerns.extend(dimensions[key].concerns)
         refs.extend(dimensions[key].evidence_refs)
 
-    missing_required, missing_preferred = _missing_skills(candidate, job)
+    missing_required, missing_preferred = _missing_skills(
+        list(dimensions["technical_skills"].requirement_matches)
+    )
 
     return MatchResult(
         overall_score=overall,
@@ -866,31 +963,23 @@ def score_match(
         missing_required_skills=missing_required,
         missing_preferred_skills=missing_preferred,
         requirement_matches=list(dimensions["technical_skills"].requirement_matches),
+        compatibility_status=compatibility_status,
+        confidence=confidence,
+        skill_evidence_coverage=skill_evidence_coverage,
     )
 
 
-def _missing_skills(
-    candidate: CandidateSnapshot, job: JobSnapshot
-) -> tuple[list[str], list[str]]:
-    evidence = _candidate_evidence(candidate)
+def _missing_skills(matches: list[dict[str, Any]]) -> tuple[list[str], list[str]]:
     required: list[str] = []
     preferred: list[str] = []
-    for requirement in job.requirements:
-        if requirement.category != "technical":
+    for item in matches:
+        if item.get("skill_status") != SKILL_STATUS_MISSING:
             continue
-        classified = match_requirement(
-            original_wording=requirement.name,
-            normalized_name=requirement.normalized_name,
-            requirement_type=requirement.requirement_type,
-            source_section=requirement.category,
-            context=requirement.evidence_text,
-            extraction_confidence=requirement.confidence,
-            evidence=evidence,
-        )
-        if classified.relationship in {"equivalent", "strongly_related", "partially_related"}:
+        name = str(item.get("original_wording") or "")
+        if not name:
             continue
-        if requirement.requirement_type == "preferred":
-            preferred.append(requirement.name)
-        elif requirement.requirement_type in {"required", "explicit"}:
-            required.append(requirement.name)
+        if item.get("requirement_type") == "preferred":
+            preferred.append(name)
+        elif item.get("requirement_type") in {"required", "explicit"}:
+            required.append(name)
     return _unique(required), _unique(preferred)

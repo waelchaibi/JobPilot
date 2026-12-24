@@ -39,6 +39,7 @@ export type RequirementMatch = {
   semantic_similarity: number | null;
   embedding_model: string | null;
   full_skill_match: boolean;
+  skill_status?: string;
 };
 
 export type MatchListItem = {
@@ -56,6 +57,9 @@ export type MatchListItem = {
   scoring_version: string;
   score_disclaimer: string;
   score_is_hiring_probability: boolean;
+  compatibility_status?: string;
+  confidence?: number | null;
+  skill_evidence_coverage?: number | null;
   created_at: string;
 };
 

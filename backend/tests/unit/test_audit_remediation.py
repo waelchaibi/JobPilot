@@ -193,6 +193,10 @@ def test_unverified_required_skill_lowers_technical_score() -> None:
     )
     result = score_match(_candidate(), job)
     assert result.score_breakdown["technical_skills"] == 50.0
+    kubernetes = next(
+        item for item in result.requirement_matches if item["original_wording"] == "Kubernetes"
+    )
+    assert kubernetes["skill_status"] == "confirmed_missing"
     assert "Kubernetes" in result.missing_required_skills
     python = next(
         item for item in result.requirement_matches if item["original_wording"] == "Python"
@@ -228,10 +232,10 @@ def test_location_only_match_is_not_a_strong_technical_fit() -> None:
     result = score_match(_candidate(), job)
     assert result.score_breakdown["technical_skills"] is None
     assert result.score_breakdown["location_contract"] == 100.0
-    assert result.overall_score is not None
-    assert result.overall_score <= 49.0
-    assert result.recommendation != "prioritize"
-    assert any("not a strong technical fit" in item for item in result.unknowns)
+    assert result.overall_score is None
+    assert result.compatibility_status == "insufficient_evidence"
+    assert result.recommendation == "insufficient_evidence"
+    assert any("insufficient evidence" in item for item in result.unknowns)
 
 
 def test_maitrise_de_python_still_full_match() -> None:

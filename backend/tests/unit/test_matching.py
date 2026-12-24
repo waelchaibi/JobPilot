@@ -111,16 +111,16 @@ def test_unknown_salary_is_excluded_and_not_scored_as_zero() -> None:
     assert result.score_disclaimer == SCORE_DISCLAIMER
 
 
-def test_unverified_skill_is_unknown_not_a_confirmed_gap() -> None:
+def test_confirmed_missing_preferred_skill_lowers_the_average() -> None:
     result = score_match(_candidate(), _job())
-    assert any("Looker" in item and "unverified" in item for item in result.unknowns)
     looker = next(
         item for item in result.requirement_matches if item["original_wording"] == "Looker"
     )
     assert looker["relationship"] in {"unrelated", "uncertain"}
     assert looker["full_skill_match"] is False
-    assert result.gaps == []
-    # Python and SQL match. Preferred Looker stays unverified and lowers the average.
+    assert looker["skill_status"] == "confirmed_missing"
+    assert "Looker" in result.missing_preferred_skills
+    # Python and SQL match. Preferred Looker is a confirmed gap and lowers the average.
     assert result.score_breakdown["technical_skills"] == 80.0
 
 
@@ -152,7 +152,7 @@ def test_missing_required_and_preferred_skills_are_listed_separately() -> None:
     )
     assert "SQL" in incomplete.missing_required_skills
     assert "Looker" in incomplete.missing_preferred_skills
-    assert incomplete.gaps == []
+    assert any("SQL" in item and "confirmed missing" in item for item in incomplete.gaps)
 
 
 def test_empty_profile_does_not_invent_skills() -> None:

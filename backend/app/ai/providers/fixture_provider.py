@@ -8,6 +8,7 @@ from app.ai.providers.base import (
     StructuredGeneration,
     StructuredGenerationRequest,
 )
+from app.modules.matching.concepts import interpret_skill_text
 from app.modules.search.normalize import plain_text
 
 UNKNOWN_OUTPUT: dict[str, Any] = {
@@ -351,6 +352,24 @@ def extract_explicit_job_facts(description: str | None) -> dict[str, Any]:
                 "importance": None,
                 "evidence_text": evidence,
                 "confidence": 0.7,
+            }
+        )
+    for sentence in re.split(r"(?<=[.!?])\s+", text):
+        cleaned = sentence.strip()
+        if not cleaned or not _REQUIRED.search(cleaned):
+            continue
+        concept = interpret_skill_text(cleaned)
+        if not concept.ambiguous:
+            continue
+        requirements.append(
+            {
+                "name": cleaned[:255],
+                "normalized_name": " ".join(cleaned.lower().split())[:255],
+                "requirement_type": "required",
+                "category": "technical",
+                "importance": None,
+                "evidence_text": cleaned[:2000],
+                "confidence": 0.6,
             }
         )
     data["requirements"] = requirements

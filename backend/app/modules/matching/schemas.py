@@ -97,6 +97,9 @@ class MatchListItem(BaseModel):
     scoring_version: str
     score_disclaimer: str
     score_is_hiring_probability: bool = False
+    compatibility_status: str = "scored"
+    confidence: float | None = None
+    skill_evidence_coverage: float | None = None
     created_at: datetime
 
 

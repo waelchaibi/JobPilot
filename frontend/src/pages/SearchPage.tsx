@@ -327,7 +327,11 @@ export function SearchPage() {
                     <span className="font-medium">{item.title || "Untitled listing"}</span>
                     <span className="mt-1 block text-sm text-slate-600">
                       {item.company_name || "Unknown company"} · {item.location_text || "Unknown location"} ·
-                      score {item.overall_score === null ? "Unknown" : item.overall_score.toFixed(1)}
+                      {item.compatibility_status === "insufficient_evidence" ||
+                      item.technical_skills_compared === false ||
+                      item.overall_score === null
+                        ? "insufficient evidence"
+                        : `score ${item.overall_score.toFixed(1)}`}
                       {item.technical_skills_compared === false
                         ? " · technical skills not compared"
                         : ""}
@@ -361,10 +365,14 @@ export function SearchPage() {
               )}
               <p data-testid="search-score-disclaimer">{selected.score_disclaimer}</p>
               <p>
-                Score {selected.overall_score === null ? "unknown" : selected.overall_score.toFixed(1)}
+                {selected.compatibility_status === "insufficient_evidence" ||
+                selected.technical_skills_compared === false ||
+                selected.overall_score === null
+                  ? "Compatibility: insufficient evidence"
+                  : `Score ${selected.overall_score.toFixed(1)}`}
                 {match ? ` · coverage ${match.coverage.toFixed(0)}%` : ""}.
                 {selected.technical_skills_compared === false || selected.overall_score === null
-                  ? " Technical skills were not compared, so this is not a strong technical fit."
+                  ? " Location and other compared dimensions stay visible. They do not establish overall job compatibility."
                   : " Unknown dimensions are excluded from the score."}
               </p>
               {match || selected.strengths.length ? (
@@ -386,6 +394,9 @@ export function SearchPage() {
                             {item.relationship.replace("_", " ")}
                             {item.candidate_skill ? ` · candidate skill ${item.candidate_skill}` : ""}
                             {item.canonical_skill ? ` · canonical ${item.canonical_skill}` : ""}
+                            {item.skill_status
+                              ? ` · ${item.skill_status.split("_").join(" ")}`
+                              : ""}
                             {item.full_skill_match ? " · full skill match" : " · not a full skill match"}
                             {item.supporting_evidence
                               ? ` · evidence ${item.supporting_evidence.entity_type}: ${item.supporting_evidence.label}`

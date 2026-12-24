@@ -130,6 +130,7 @@ class SearchResultItem(BaseModel):
     junior_priority: bool
     overall_score: float | None
     technical_skills_compared: bool = False
+    compatibility_status: str = "scored"
     coverage: float | None = None
     title: str | None
     company_name: str | None

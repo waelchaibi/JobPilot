@@ -62,6 +62,35 @@ COUNTRY_NAMES = {
     "MX": "Mexico",
 }
 
+# Communes commonly within ~50 km of Montpellier city centre (for radius expansion).
+MONTPELLIER_NEARBY_50KM = frozenset(
+    {
+        "montpellier",
+        "lattes",
+        "perols",
+        "castelnau le lez",
+        "juvignac",
+        "baillargues",
+        "mauguio",
+        "grabels",
+        "clapiers",
+        "jacou",
+        "le crès",
+        "le cres",
+        "prades le lez",
+        "saint jean de vedas",
+        "villeneuve les maguelone",
+        "palavas les flots",
+        "sete",
+        "beziers",
+        "nimes",
+    }
+)
+
+CITY_NEARBY: dict[str, dict[int, frozenset[str]]] = {
+    "montpellier": {50: MONTPELLIER_NEARBY_50KM},
+}
+
 CITY_TO_COUNTRY = {
     "paris": "FR",
     "lyon": "FR",
@@ -209,15 +238,35 @@ def _region_covers(region: str, country: str | None) -> bool:
     return bool(country and covered and country in covered)
 
 
+def _expand_requested_locations(requested: list[str], radius_km: int | None) -> list[str]:
+    if not radius_km or radius_km <= 0:
+        return requested
+    expanded = list(requested)
+    for item in requested:
+        parsed = parse_location_token(item)
+        if parsed["kind"] != "city":
+            continue
+        city_key = normalize_text(str(parsed.get("value") or item))
+        nearby = CITY_NEARBY.get(city_key, {})
+        for limit, places in nearby.items():
+            if radius_km >= limit:
+                for place in places:
+                    if place not in expanded:
+                        expanded.append(place)
+    return expanded
+
+
 def location_matches(
     *,
     requested: list[str],
     location_text: str | None,
     country: str | None,
     work_arrangement: str | None = None,
+    radius_km: int | None = None,
 ) -> bool:
     if not requested:
         return True
+    requested = _expand_requested_locations(requested, radius_km)
     blob = normalize_text(" ".join(part for part in [location_text or "", country or ""] if part))
     mentioned = mentioned_countries(location_text, country)
     regions = mentioned_regions(location_text)

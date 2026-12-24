@@ -18,6 +18,26 @@ from app.modules.sources.models import JobSource
 from app.modules.sources.protocol import NormalizedJobListing
 
 DESCRIPTION_SIMILARITY_THRESHOLD = 0.62
+HIGH_SIMILARITY_WITHOUT_COMPANY = 0.78
+
+
+def _normalize_company(value: str | None) -> str:
+    return normalize_token(value)
+
+
+def _company_matches(company_a: str | None, company_b: str | None, title: str | None) -> bool:
+    left = _normalize_company(company_a)
+    right = _normalize_company(company_b)
+    if left and right and left == right:
+        return True
+    title_norm = _normalize_company(title)
+    if left and title_norm and left == title_norm:
+        return True
+    if right and title_norm and right == title_norm:
+        return True
+    if left and right and (left in right or right in left) and min(len(left), len(right)) >= 6:
+        return True
+    return not left or not right
 
 
 def _specific_city(location_text: str | None) -> str | None:
@@ -35,12 +55,8 @@ def _specific_city(location_text: str | None) -> str | None:
     return None
 
 
-def _same_role(
-    company_a: str | None, title_a: str | None, company_b: str | None, title_b: str | None
-) -> bool:
-    return normalize_token(company_a) == normalize_token(company_b) and normalize_token(
-        title_a
-    ) == normalize_token(title_b)
+def _same_title(title_a: str | None, title_b: str | None) -> bool:
+    return normalize_token(title_a) == normalize_token(title_b)
 
 
 def same_vacancy_records(
@@ -54,14 +70,18 @@ def same_vacancy_records(
     location_b: str | None,
     description_b: str | None,
 ) -> bool:
-    if not _same_role(company_a, title_a, company_b, title_b):
+    if not _same_title(title_a, title_b):
         return False
     city_a = _specific_city(location_a)
     city_b = _specific_city(location_b)
     if city_a and city_b and city_a != city_b:
         return False
     similarity = description_similarity(description_a, description_b)
-    return similarity >= DESCRIPTION_SIMILARITY_THRESHOLD
+    if similarity >= DESCRIPTION_SIMILARITY_THRESHOLD and _company_matches(
+        company_a, company_b, title_a
+    ):
+        return True
+    return similarity >= HIGH_SIMILARITY_WITHOUT_COMPANY
 
 
 def _same_vacancy(job: Job, listing: NormalizedJobListing) -> bool:

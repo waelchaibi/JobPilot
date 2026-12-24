@@ -8,6 +8,7 @@ embeddings, and contextual evidence. Related concepts never receive a full match
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -47,6 +48,10 @@ CONCLUDED_SKILL_STATUSES = {
     SKILL_STATUS_RELATED,
     SKILL_STATUS_MISSING,
 }
+_DEGREE_REQUIREMENT = re.compile(
+    r"\b(bachelor|master|masters|phd|doctorate|bs\b|ba\b|ms\b|mba|degree|diplom|licence|license)\b",
+    re.I,
+)
 
 
 @dataclass(frozen=True)
@@ -295,6 +300,8 @@ def _candidate_evidence(candidate: CandidateSnapshot) -> list[EvidenceCandidate]
                 )
             )
     for item in candidate.experience:
+        if not (item.description or "").strip():
+            continue
         text = " ".join(part for part in (item.job_title, item.company, item.description) if part)
         if text:
             items.append(
@@ -538,7 +545,22 @@ def score_technical_skills(candidate: CandidateSnapshot, job: JobSnapshot) -> Di
     return result
 
 
+def _education_records_with_content(candidate: CandidateSnapshot) -> list[EducationFact]:
+    records: list[EducationFact] = []
+    for item in candidate.education:
+        if any(
+            (part or "").strip()
+            for part in (item.degree, item.field_of_study, item.institution, item.description)
+        ):
+            records.append(item)
+    return records
+
+
 def _experience_supports_requirement(text: str, requirement: RequirementFact) -> bool:
+    if requirement.category == "education" or _DEGREE_REQUIREMENT.search(
+        requirement.name or ""
+    ):
+        return False
     classified = match_requirement(
         original_wording=requirement.name,
         normalized_name=requirement.normalized_name,
@@ -564,45 +586,106 @@ def _experience_supports_requirement(text: str, requirement: RequirementFact) ->
 
 
 def score_experience(candidate: CandidateSnapshot, job: JobSnapshot) -> DimensionResult:
-    relevant = [item for item in job.requirements if item.category in {"experience", "education"}]
+    experience_reqs = [item for item in job.requirements if item.category == "experience"]
+    education_reqs = [item for item in job.requirements if item.category == "education"]
+    relevant = experience_reqs + education_reqs
     result = DimensionResult(score=None)
     if not relevant:
         result.unknowns.append("The job does not state experience or education requirements.")
         return result
-    if not _has_candidate_background(candidate):
-        result.unknowns.append(
-            "No candidate experience, education, projects or evidence are recorded, "
-            "so alignment is unknown."
-        )
-        return result
 
-    corpus = _text_corpus(candidate)
     weighted_score = 0.0
     classified_weight = 0.0
-    for requirement in relevant:
-        weight = _requirement_weight(requirement.requirement_type)
-        kind = requirement.requirement_type
-        prefix = "Inferred requirement" if kind == "inferred" else kind.capitalize()
-        matches = [
-            ref
-            for text, ref, _ in corpus
-            if contains_term(text, requirement.name)
-            or contains_term(text, requirement.normalized_name)
-            or _experience_supports_requirement(text, requirement)
-        ]
-        if matches:
-            classified_weight += weight
-            weighted_score += 100.0 * weight
-            result.strengths.append(
-                f"{prefix} {requirement.category} item '{requirement.name}' "
-                "is supported by candidate records."
-            )
-            result.evidence_refs.extend(matches)
-        else:
+
+    experience_corpus = [
+        item for item in _text_corpus(candidate) if item[1].entity_type in {"experience", "project"}
+    ]
+    if experience_reqs:
+        if not experience_corpus and not candidate.projects:
             result.unknowns.append(
-                f"{prefix} {requirement.category} item '{requirement.name}' is unverified; "
-                "missing profile text is not treated as a confirmed gap."
+                "No candidate experience descriptions or projects are recorded, "
+                "so experience alignment is unknown."
             )
+        else:
+            for requirement in experience_reqs:
+                weight = _requirement_weight(requirement.requirement_type)
+                kind = requirement.requirement_type
+                prefix = "Inferred requirement" if kind == "inferred" else kind.capitalize()
+                matches = [
+                    ref
+                    for text, ref, _ in experience_corpus
+                    if contains_term(text, requirement.name)
+                    or contains_term(text, requirement.normalized_name)
+                    or _experience_supports_requirement(text, requirement)
+                ]
+                if matches:
+                    classified_weight += weight
+                    weighted_score += 100.0 * weight
+                    result.strengths.append(
+                        f"{prefix} experience item '{requirement.name}' "
+                        "is supported by candidate records."
+                    )
+                    result.evidence_refs.extend(matches)
+                else:
+                    result.unknowns.append(
+                        f"{prefix} experience item '{requirement.name}' is unverified; "
+                        "missing profile text is not treated as a confirmed gap."
+                    )
+
+    education_records = _education_records_with_content(candidate)
+    education_corpus: list[tuple[str, EvidenceRef, str]] = []
+    for item in education_records:
+        text = " ".join(
+            part
+            for part in (item.degree, item.field_of_study, item.institution, item.description)
+            if part
+        )
+        if text.strip():
+            education_corpus.append(
+                (
+                    text,
+                    EvidenceRef(
+                        "education",
+                        item.id,
+                        item.degree or item.field_of_study or item.institution or "Education",
+                    ),
+                    text,
+                )
+            )
+    if education_reqs:
+        if not education_records:
+            for requirement in education_reqs:
+                kind = requirement.requirement_type
+                prefix = "Inferred requirement" if kind == "inferred" else kind.capitalize()
+                result.unknowns.append(
+                    f"{prefix} education item '{requirement.name}' is unverified because "
+                    "no education record with degree, field, institution, or description exists."
+                )
+        else:
+            for requirement in education_reqs:
+                weight = _requirement_weight(requirement.requirement_type)
+                kind = requirement.requirement_type
+                prefix = "Inferred requirement" if kind == "inferred" else kind.capitalize()
+                matches = [
+                    ref
+                    for text, ref, _ in education_corpus
+                    if contains_term(text, requirement.name)
+                    or contains_term(text, requirement.normalized_name)
+                ]
+                if matches:
+                    classified_weight += weight
+                    weighted_score += 100.0 * weight
+                    result.strengths.append(
+                        f"{prefix} education item '{requirement.name}' "
+                        "is supported by candidate education records."
+                    )
+                    result.evidence_refs.extend(matches)
+                else:
+                    result.unknowns.append(
+                        f"{prefix} education item '{requirement.name}' is unverified against "
+                        "saved education records."
+                    )
+
     if classified_weight == 0:
         return result
     result.score = _round_score(weighted_score / classified_weight)

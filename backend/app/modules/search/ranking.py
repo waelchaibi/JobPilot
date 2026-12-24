@@ -53,6 +53,33 @@ def technical_fit_compared(match: JobMatch | None) -> bool:
     return breakdown.get("technical_skills") is not None
 
 
+def adjust_recommendation(
+    recommendation: str,
+    job: Job,
+    query: dict,
+    *,
+    overall_score: float | None,
+    compatibility_status: str,
+    seniority_score: float | None,
+) -> str:
+    """Keep scores unchanged; soften recommendations on junior searches for senior listings."""
+    if recommendation == "insufficient_evidence":
+        return recommendation
+    if not _junior_search(query):
+        return recommendation
+    if not is_senior_listing(job):
+        return recommendation
+    if seniority_score is not None and seniority_score < 60:
+        return "low_priority"
+    if (overall_score or 0) >= 75 and compatibility_status == "scored":
+        return "consider"
+    if recommendation == "prioritize":
+        return "consider"
+    if (overall_score or 0) < 50:
+        return "low_priority"
+    return recommendation
+
+
 def sort_key(job: Job, score: float | None, query: dict) -> tuple:
     band = experience_band(job, query)
     if score is None:

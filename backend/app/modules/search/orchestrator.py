@@ -322,10 +322,10 @@ def execute_search_run(run_id: UUID) -> SearchRun | None:
             if result.errors:
                 summaries.extend(result.errors)
             if result.filter_stats:
-                summaries.append(
-                    "Connector filter stats: "
-                    + ", ".join(f"{key}={value}" for key, value in sorted(result.filter_stats.items()))
+                stats = ", ".join(
+                    f"{key}={value}" for key, value in sorted(result.filter_stats.items())
                 )
+                summaries.append(f"Connector filter stats: {stats}")
             row.error_summary = _safe_error("; ".join(summaries)) if summaries else None
             row.completed_at = _now()
             fetch_run.fetched_count = len(result.listings)
@@ -338,9 +338,11 @@ def execute_search_run(run_id: UUID) -> SearchRun | None:
             succeeded_sources += 1
             db.commit()
 
-        supplemented = supplement_matching_jobs_from_database(
+        supplement_result = supplement_matching_jobs_from_database(
             db, query=query, ingested_job_ids=ingested_job_ids
         )
+        supplemented = supplement_result.count
+        supplemented_job_ids = list(supplement_result.job_ids)
         if supplemented:
             discovered += supplemented
 
@@ -357,6 +359,7 @@ def execute_search_run(run_id: UUID) -> SearchRun | None:
             reused=reused_sources,
             failed=failed_sources,
             supplemented_from_database=supplemented,
+            supplemented_job_ids=supplemented_job_ids,
         )
         _set_progress(db, run, "discovered", discovered_count=discovered)
 
@@ -383,6 +386,7 @@ def execute_search_run(run_id: UUID) -> SearchRun | None:
             query_exclusions=exclusion_summary,
             unique_listings=len(candidate_jobs),
             matched_after_filter=len(matched_jobs),
+            supplemented_job_ids=supplemented_job_ids,
         )
 
         analyzed = 0
@@ -489,8 +493,8 @@ def execute_search_run(run_id: UUID) -> SearchRun | None:
         )
         db.add(MarketReport(search_run_id=run.id, payload=payload))
 
-        partial = failed_sources > 0 and succeeded_sources > 0
-        if succeeded_sources == 0 and sources:
+        partial = failed_sources > 0 and (succeeded_sources + reused_sources) > 0
+        if succeeded_sources == 0 and reused_sources == 0 and sources:
             run.status = "failed"
             run.stage = "partial"
             run.error_code = "ALL_SOURCES_FAILED"

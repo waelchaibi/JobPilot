@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -16,6 +17,12 @@ DEFAULT_SUPPLEMENT_DAYS = 60
 DEFAULT_SUPPLEMENT_LIMIT = 250
 
 
+@dataclass(frozen=True)
+class DatabaseSupplementResult:
+    count: int
+    job_ids: tuple[str, ...]
+
+
 def supplement_matching_jobs_from_database(
     db: Session,
     *,
@@ -23,13 +30,13 @@ def supplement_matching_jobs_from_database(
     ingested_job_ids: list[UUID],
     max_jobs: int = DEFAULT_SUPPLEMENT_LIMIT,
     max_age_days: int = DEFAULT_SUPPLEMENT_DAYS,
-) -> int:
-    """Add recently seen DB jobs that match the query but were not in this fetch batch."""
+) -> DatabaseSupplementResult:
+    """Add recently seen DB jobs that pass the same hard filters as live discovery."""
     if max_jobs <= 0:
-        return 0
+        return DatabaseSupplementResult(0, ())
     cutoff = datetime.now(UTC) - timedelta(days=max_age_days)
     already = set(ingested_job_ids)
-    added = 0
+    added: list[str] = []
     candidates = db.scalars(
         select(Job)
         .where(
@@ -47,7 +54,7 @@ def supplement_matching_jobs_from_database(
             continue
         ingested_job_ids.append(job.id)
         already.add(job.id)
-        added += 1
-        if added >= max_jobs:
+        added.append(str(job.id))
+        if len(added) >= max_jobs:
             break
-    return added
+    return DatabaseSupplementResult(len(added), tuple(added))

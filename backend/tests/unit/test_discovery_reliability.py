@@ -23,7 +23,13 @@ from app.modules.search.dedup import same_vacancy_records
 from app.modules.search.filters import job_matches_query, query_exclusion_reason, role_matches_text
 from app.modules.search.locations import location_matches
 from app.modules.search.market import build_market_report
-from app.modules.search.ranking import adjust_recommendation
+from app.modules.search.ranking import adjust_recommendation, sort_key
+from tests.fixtures.decathlon_internship_descriptions import (
+    DECATHLON_DESCRIPTION_A,
+    DECATHLON_DESCRIPTION_B,
+    DECATHLON_LOCATION,
+    DECATHLON_TITLE,
+)
 
 
 def _job(**overrides):
@@ -174,21 +180,104 @@ def test_degree_requirement_not_verified_from_empty_education() -> None:
     assert not any("supported by candidate" in item for item in dim.strengths)
 
 
-def test_decathlon_duplicate_listings_merge() -> None:
-    description = (
-        "Data science internship in forecasting. Python, PySpark, and SQL required. "
-        "Professional English required."
-    )
+def test_decathlon_duplicate_listings_merge_with_real_descriptions() -> None:
     assert same_vacancy_records(
         company_a="Decathlontechnology",
-        title_a="Data Scientist - Internship - Downstream Forecast",
-        location_a="Lille; Paris",
-        description_a=description,
+        title_a=DECATHLON_TITLE,
+        location_a=DECATHLON_LOCATION,
+        description_a=DECATHLON_DESCRIPTION_A,
         company_b="junior-data-scientist-downstream-demand-forecast-value-chain",
-        title_b="Data Scientist - Internship - Downstream Forecast",
-        location_b="Lille; Paris",
-        description_b=description,
+        title_b=DECATHLON_TITLE,
+        location_b=DECATHLON_LOCATION,
+        description_b=DECATHLON_DESCRIPTION_B,
     )
+
+
+def test_similar_title_alone_does_not_merge_vacancies() -> None:
+    assert not same_vacancy_records(
+        company_a="Acme",
+        title_a="Data Scientist",
+        location_a="Paris",
+        description_a="Unique role A: pandas pipelines for retail analytics only.",
+        company_b="Beta",
+        title_b="Data Scientist II",
+        location_b="Paris",
+        description_b="Unique role B: fraud models for payments risk only.",
+    )
+
+
+def test_programming_heading_not_related_to_java() -> None:
+    relationship, _method, _confidence, _similarity = classify_pair("Programming", "Java")
+    assert relationship == "uncertain"
+
+
+def test_forecasting_sentence_not_equivalent_to_job_title() -> None:
+    sentence = (
+        "Develop and implement advanced statistical models and machine learning algorithms "
+        "for demand forecasting applied for product purchase and replenishment."
+    )
+    relationship, _method, _confidence, _similarity = classify_pair(sentence, "AI & ML Engineer")
+    assert relationship != "equivalent"
+
+
+def test_job_title_is_not_technical_skill_evidence() -> None:
+    candidate = CandidateSnapshot(
+        id="c1",
+        location="France",
+        skills=(),
+        experience=(ExperienceFact("e1", "Co", "AI & ML Engineer", None),),
+        education=(),
+        projects=(),
+        evidence=(),
+        preferences=PreferenceFact(),
+    )
+    result = score_match(
+        candidate,
+        JobSnapshot(
+            id="j1",
+            title="ML Engineer",
+            country="FR",
+            location_text="Remote",
+            work_arrangement="remote",
+            contract_type=None,
+            seniority="junior",
+            salary_min=None,
+            salary_max=None,
+            salary_currency=None,
+            salary_period=None,
+            language_requirements=(),
+            requirements=(RequirementFact("Python", "python", "required", "technical"),),
+            description_hash="py",
+        ),
+    )
+    assert result.score_breakdown["technical_skills"] is None
+
+
+def test_python_matches_python_programming_french_and_english() -> None:
+    for label in ("Python programming", "Programmation Python", "Maîtrise de Python"):
+        relationship, _method, _confidence, _similarity = classify_pair(label, "Python")
+        assert relationship == "equivalent", label
+
+
+def test_pytorch_related_to_machine_learning_not_equivalent() -> None:
+    relationship, _method, _confidence, _similarity = classify_pair("PyTorch", "machine learning")
+    assert relationship == "strongly_related"
+    assert relationship != "equivalent"
+
+
+def test_junior_priority_reorders_without_changing_compatibility_scores() -> None:
+    junior = _job(title="Junior Data Scientist", seniority="junior")
+    senior = _job(title="Senior Data Scientist", seniority="senior")
+    query = {"experience_levels": ["Junior"], "prioritize_junior": True}
+    junior_score = 69.3
+    senior_score = 64.0
+    ranked = sorted(
+        [(junior, junior_score), (senior, senior_score)],
+        key=lambda item: sort_key(item[0], item[1], query),
+    )
+    assert ranked[0][0].title.startswith("Junior")
+    assert ranked[0][1] == junior_score
+    assert ranked[1][1] == senior_score
 
 
 def test_refine_moves_macbook_and_english_out_of_technical() -> None:

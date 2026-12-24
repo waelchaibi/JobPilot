@@ -270,6 +270,11 @@ def _classify_concepts(
         return "equivalent", "exact", 0.98, 1.0
 
     if left.canonical and right.canonical and left.canonical == right.canonical:
+        if _blocked_equivalent(left, right):
+            similarity = _best_similarity(left, right)
+            if similarity is not None and similarity >= PARTIAL_SIMILARITY:
+                return "partially_related", "semantic", round(similarity, 3), round(similarity, 3)
+            return "uncertain", "blocked_phrase", 0.45, similarity
         method = "alias" if left.folded != right.folded else "exact"
         return "equivalent", method, 0.96, None
 
@@ -364,8 +369,36 @@ def _language_conflict(left: SkillConcept, right: SkillConcept) -> bool:
     return bool(left_langs and right_langs and left_langs.isdisjoint(right_langs))
 
 
+def _job_title_like(concept: SkillConcept) -> bool:
+    original = concept.original or ""
+    words = original.split()
+    if concept.canonical in PROGRAMMING_LANGUAGES:
+        return False
+    lowered = original.lower()
+    if len(words) <= 6 and "&" in original:
+        return True
+    if len(words) <= 6 and any(
+        marker in lowered
+        for marker in ("engineer", "developer", "scientist", "manager", "analyst", "intern")
+    ):
+        return True
+    if concept.mentioned_skills and len(words) > 6:
+        return False
+    return len(words) <= 4 and not concept.canonical
+
+
+def _responsibility_phrase(concept: SkillConcept) -> bool:
+    return len((concept.original or "").split()) >= 8
+
+
 def _blocked_equivalent(left: SkillConcept, right: SkillConcept) -> bool:
-    return _language_conflict(left, right) or _related_concepts(left, right)
+    if _language_conflict(left, right) or _related_concepts(left, right):
+        return True
+    if _responsibility_phrase(left) and _job_title_like(right):
+        return True
+    if _responsibility_phrase(right) and _job_title_like(left):
+        return True
+    return False
 
 
 def _requirement_supported_by_text(requirement: SkillConcept, text: str) -> bool:

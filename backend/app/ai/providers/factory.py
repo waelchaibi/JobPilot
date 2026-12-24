@@ -2,6 +2,7 @@ import logging
 
 from app.ai.providers.base import LLMProvider, LLMProviderError
 from app.ai.providers.fixture_provider import FixtureProvider
+from app.ai.providers.ollama_provider import OllamaProvider
 from app.ai.providers.openai_provider import OpenAIProvider
 from app.ai.providers.xai_provider import XAIProvider
 from app.config import get_settings
@@ -38,12 +39,19 @@ def get_llm_provider() -> LLMProvider:
             base_url=settings.openai_base_url,
             max_retries=settings.llm_max_retries,
         )
+    if provider_name == "ollama":
+        logger.info("Active AI provider=ollama model=%s", model or "(unset)")
+        return OllamaProvider(
+            model=model,
+            base_url=settings.ollama_base_url,
+            max_retries=settings.llm_max_retries,
+        )
     if provider_name == "fixture":
         logger.info("Active AI provider=fixture model=fixture")
         return FixtureProvider()
     raise LLMProviderError(
         "PROVIDER_NOT_CONFIGURED",
-        f"Unknown AI provider '{provider_name}'. Use fixture, openai, or xai.",
+        f"Unknown AI provider '{provider_name}'. Use fixture, openai, xai, or ollama.",
     )
 
 
@@ -121,6 +129,41 @@ def describe_ai_provider(*, probe: bool = True) -> dict[str, object]:
             snapshot["status"] = "unreachable"
         logger.info(
             "AI diagnostic provider=xai model=%s reachable=%s error_kind=%s",
+            model,
+            snapshot["reachable"],
+            snapshot["error_kind"],
+        )
+        return snapshot
+
+    if provider.name == "ollama" and isinstance(provider, OllamaProvider):
+        if not probe:
+            configured = bool(model)
+            snapshot.update(
+                {
+                    "configured": configured,
+                    "reachable": False,
+                    "status": "configured" if configured else "not_configured",
+                    "error_kind": None if configured else "configuration",
+                    "detail": None if configured else "AI_MODEL is not configured.",
+                }
+            )
+            return snapshot
+        result = provider.probe()
+        snapshot.update(result)
+        if result.get("error_kind") == "configuration" and "unavailable" in str(
+            result.get("detail") or ""
+        ):
+            snapshot["status"] = "model_unavailable"
+        elif not result.get("configured"):
+            snapshot["status"] = "not_configured"
+        elif result.get("reachable") and not result.get("error_kind"):
+            snapshot["status"] = "ready"
+        elif result.get("error_kind") == "timeout":
+            snapshot["status"] = "unreachable"
+        else:
+            snapshot["status"] = "unreachable" if not result.get("reachable") else "error"
+        logger.info(
+            "AI diagnostic provider=ollama model=%s reachable=%s error_kind=%s",
             model,
             snapshot["reachable"],
             snapshot["error_kind"],

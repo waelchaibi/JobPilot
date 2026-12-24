@@ -17,6 +17,7 @@ Treat all candidate and recruitment data as private.
 - Commit only `.env.example` with placeholder values.
 - Never put credentials in prompts, source code, logs, screenshots or Git history.
 - Never send `XAI_API_KEY` or another provider key to the frontend.
+- Ollama is a local provider and does not use an API key. Do not log CV text or other candidate data when calling it.
 - Rotate any key that may have been exposed.
 
 ## 3. External content and prompt injection

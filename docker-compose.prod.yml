@@ -12,6 +12,7 @@ x-backend-env: &backend-env
   LLM_PROVIDER: ${LLM_PROVIDER:-fixture}
   AI_PROVIDER: ${AI_PROVIDER:-}
   AI_MODEL: ${AI_MODEL:-}
+  OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://localhost:11434}
   XAI_API_KEY: ${XAI_API_KEY:-}
   XAI_BASE_URL: ${XAI_BASE_URL:-https://api.x.ai/v1}
   OPENAI_API_KEY: ${OPENAI_API_KEY:-}

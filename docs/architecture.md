@@ -95,6 +95,8 @@ Sprint 3 implements the provider abstraction, versioned extraction prompts, the 
 
 xAI is a later live provider behind the same abstraction. Selection uses `AI_PROVIDER`, with `LLM_PROVIDER` kept as an alias. The model comes from `AI_MODEL`. The xAI key comes from `XAI_API_KEY`. A configured xAI provider that is unavailable does not fall back to the fixture provider. CV extraction and job analysis share that provider. Matching remains deterministic. Provider configuration is documented in `docs/ai-providers.md`.
 
+Ollama is a temporary local provider behind the same abstraction. The base URL comes from `OLLAMA_BASE_URL`, default `http://localhost:11434`. The model comes from `AI_MODEL`. If Ollama is unreachable, the model is missing, or the response is invalid, JobPilot reports a clear error and does not fall back to the fixture provider.
+
 Sprint 4 implements deterministic matching in `modules/matching`. Scoring version 1.0 uses documented synonym and related-skill tables rather than embeddings. Semantic matching with pgvector stays pending until an embedding model is selected.
 
 Sprint 5 implements Celery workers, Redis, scheduled discovery, the connector registry, and source fetch monitoring. LangGraph workflows remain pending.

@@ -36,6 +36,7 @@ services:
       LLM_PROVIDER: ${LLM_PROVIDER:-fixture}
       AI_PROVIDER: ${AI_PROVIDER:-}
       AI_MODEL: ${AI_MODEL:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://localhost:11434}
       XAI_API_KEY: ${XAI_API_KEY:-}
       XAI_BASE_URL: ${XAI_BASE_URL:-https://api.x.ai/v1}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
@@ -61,6 +62,8 @@ services:
       SAVED_SEARCH_CRON_MINUTE: ${SAVED_SEARCH_CRON_MINUTE:-11}
     ports:
       - "127.0.0.1:8000:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - ./data/documents:/data/documents
     depends_on:
@@ -85,6 +88,7 @@ services:
       LLM_PROVIDER: ${LLM_PROVIDER:-fixture}
       AI_PROVIDER: ${AI_PROVIDER:-}
       AI_MODEL: ${AI_MODEL:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://localhost:11434}
       XAI_API_KEY: ${XAI_API_KEY:-}
       XAI_BASE_URL: ${XAI_BASE_URL:-https://api.x.ai/v1}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
@@ -100,6 +104,8 @@ services:
       DOCUMENT_MAX_BYTES: ${DOCUMENT_MAX_BYTES:-5242880}
       SEARCH_SOURCE_CONCURRENCY: ${SEARCH_SOURCE_CONCURRENCY:-4}
       SEARCH_MAX_JOBS_TO_ANALYZE: ${SEARCH_MAX_JOBS_TO_ANALYZE:-80}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - ./data/documents:/data/documents
     depends_on:

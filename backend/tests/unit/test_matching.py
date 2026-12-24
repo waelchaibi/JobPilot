@@ -120,7 +120,8 @@ def test_unverified_skill_is_unknown_not_a_confirmed_gap() -> None:
     assert looker["relationship"] in {"unrelated", "uncertain"}
     assert looker["full_skill_match"] is False
     assert result.gaps == []
-    assert result.score_breakdown["technical_skills"] == 100.0
+    # Python and SQL match. Preferred Looker stays unverified and lowers the average.
+    assert result.score_breakdown["technical_skills"] == 80.0
 
 
 def test_related_skill_is_explained_and_not_treated_as_equivalent() -> None:

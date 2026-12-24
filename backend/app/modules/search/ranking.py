@@ -40,18 +40,24 @@ def experience_band(job: Job, query: dict) -> int:
 
 
 def compatibility_score(match: JobMatch | None, requirements: list[JobRequirement]) -> float | None:
+    del requirements
     if match is None or match.overall_score is None:
-        return None
-    if not any(item.category == "technical" for item in requirements):
-        return None
-    breakdown = match.score_breakdown or {}
-    if breakdown.get("technical_skills") is None:
         return None
     return match.overall_score
 
 
+def technical_fit_compared(match: JobMatch | None) -> bool:
+    if match is None:
+        return False
+    breakdown = match.score_breakdown or {}
+    return breakdown.get("technical_skills") is not None
+
+
 def sort_key(job: Job, score: float | None, query: dict) -> tuple:
     band = experience_band(job, query)
+    if score is None:
+        # Junior priority must not lift a listing that has no compared score.
+        band = 3
     score_key = -(score if score is not None else -1)
     unknown_score = 1 if score is None else 0
     return (band, unknown_score, score_key, job.title or "", str(job.id))

@@ -117,13 +117,19 @@ class CvExtractionResult(BaseModel):
         )
 
 
-def classify_cv_extraction(result: CvExtractionResult) -> str:
+def classify_cv_extraction(
+    result: CvExtractionResult, source_text: str | None = None
+) -> str:
     """Classify extraction quality. Empty facts are never succeeded."""
     if not result.has_any_fact():
         return "empty"
+    from app.ai.cv_extraction.complete import cv_record_is_incomplete
+
     has_identity = bool(result.full_name or result.email or result.phone)
     has_skills = bool(result.combined_skills())
     has_history = bool(result.experience or result.education)
+    if cv_record_is_incomplete(result, source_text):
+        return "partial"
     if has_identity and (has_skills or has_history):
         return "succeeded"
     return "partial"

@@ -10,6 +10,12 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.ai.cv_extraction.complete import (
+    canonicalize_education_item,
+    canonicalize_experience_item,
+    complete_cv_extraction,
+    normalize_languages,
+)
 from app.ai.cv_extraction.schema import (
     CV_SCHEMA_VERSION,
     CvExtractionResult,
@@ -101,6 +107,7 @@ def extract_cv_facts(document: Document) -> tuple[CvExtractionResult, dict]:
         raise
     try:
         result = CvExtractionResult.model_validate(normalize_cv_payload(generation.data))
+        result = complete_cv_extraction(result, text)
     except ValidationError as exc:
         raise LLMProviderError(
             "EXTRACTION_SCHEMA_INVALID",
@@ -160,7 +167,7 @@ def queue_cv_extraction(db: Session, document_id: UUID) -> CvExtractionRun:
             exc.code,
         )
         return run
-    status = classify_cv_extraction(result)
+    status = classify_cv_extraction(result, document.extracted_text)
     run.status = status
     run.provider = metadata["provider"]
     run.model_name = metadata["model_name"]
@@ -215,6 +222,22 @@ def latest_cv_extraction(db: Session, document_id: UUID) -> CvExtractionRun | No
     )
 
 
+def _normalized_verify_facts(facts: CvFacts) -> CvFacts:
+    payload = facts.model_dump()
+    payload["education"] = [
+        canonicalize_education_item(item)
+        for item in payload.get("education") or []
+        if isinstance(item, dict)
+    ]
+    payload["experience"] = [
+        canonicalize_experience_item(item)
+        for item in payload.get("experience") or []
+        if isinstance(item, dict)
+    ]
+    payload["languages"] = normalize_languages(payload.get("languages") or [])
+    return CvFacts.model_validate(payload)
+
+
 def _keep_existing(current: str | None, incoming: str | None, overwrite: bool) -> str | None:
     if incoming is None:
         return current
@@ -237,7 +260,7 @@ def verify_cv_extraction(db: Session, run_id: UUID, payload: CvVerifyRequest) ->
             "CV_VERIFICATION_REQUIRED",
             "Confirm the extracted facts before they become profile evidence.",
         )
-    facts: CvFacts = payload.facts
+    facts = _normalized_verify_facts(payload.facts)
     profile = get_or_create_profile(db)
     overwrite = bool(payload.overwrite_existing)
     incoming_email = facts.email if facts.email and "@" in facts.email else None
@@ -263,7 +286,9 @@ def verify_cv_extraction(db: Session, run_id: UUID, payload: CvVerifyRequest) ->
             company=item.get("company"),
             job_title=item.get("job_title") or item.get("title"),
             location=item.get("location"),
-            description=item.get("description"),
+            start_date=item.get("start_date"),
+            end_date=item.get("end_date"),
+            description=item.get("description") or item.get("duration"),
         )
         for item in facts.experience
         if isinstance(item, dict)
@@ -273,10 +298,12 @@ def verify_cv_extraction(db: Session, run_id: UUID, payload: CvVerifyRequest) ->
             institution=item.get("institution"),
             degree=item.get("degree"),
             field_of_study=item.get("field_of_study"),
-            description=item.get("description"),
+            start_date=item.get("start_date"),
+            end_date=item.get("end_date"),
+            description=item.get("description") or item.get("duration"),
         )
         for item in facts.education
-        if isinstance(item, dict)
+        if isinstance(item, dict) and (item.get("institution") or item.get("degree"))
     ]
     projects = [
         ProjectWrite(
@@ -292,8 +319,13 @@ def verify_cv_extraction(db: Session, run_id: UUID, payload: CvVerifyRequest) ->
         if isinstance(item, dict)
     ]
     current = get_or_create_profile(db)
+    blank_education = bool(current.education) and all(
+        not item.institution and not item.degree for item in current.education
+    )
     apply_experience = experience if (overwrite or not current.experience) else None
-    apply_education = education if (overwrite or not current.education) else None
+    apply_education = (
+        education if (overwrite or not current.education or blank_education) else None
+    )
     apply_projects = projects if (overwrite or not current.projects) else None
     prefs = None
     if facts.languages and (overwrite or not current.preferences.languages):
@@ -329,7 +361,13 @@ def verify_cv_extraction(db: Session, run_id: UUID, payload: CvVerifyRequest) ->
     for item in facts.education:
         if not isinstance(item, dict):
             continue
-        title = str(item.get("degree") or item.get("institution") or "").strip()
+        title = str(
+            item.get("degree")
+            or item.get("institution")
+            or item.get("title")
+            or item.get("school")
+            or ""
+        ).strip()
         if title and title.lower() not in existing_titles:
             add_evidence(
                 db,

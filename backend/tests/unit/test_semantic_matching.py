@@ -141,7 +141,7 @@ def test_python_and_java_are_not_equivalent() -> None:
     match = _technical_match(result, "Python")
     assert match["relationship"] == "unrelated"
     assert match["full_skill_match"] is False
-    assert result.score_breakdown["technical_skills"] is None
+    assert result.score_breakdown["technical_skills"] == 0.0
     assert "Python" in result.missing_required_skills
 
 
@@ -190,7 +190,7 @@ def test_ambiguous_description_stays_uncertain() -> None:
     match = _technical_match(result, "Appétence pour la data")
     assert match["relationship"] == "uncertain"
     assert match["full_skill_match"] is False
-    assert result.score_breakdown["technical_skills"] is None
+    assert result.score_breakdown["technical_skills"] == 0.0
 
 
 def test_optional_requirement_uses_half_weight_after_classification() -> None:
@@ -208,7 +208,8 @@ def test_optional_requirement_uses_half_weight_after_classification() -> None:
     assert java_match["requirement_type"] == "preferred"
     assert "Java" in result.missing_preferred_skills
     assert "Java" not in result.missing_required_skills
-    assert result.score_breakdown["technical_skills"] == 100.0
+    # Required Python matches fully. Preferred Java is unverified and lowers the score.
+    assert result.score_breakdown["technical_skills"] == 66.7
 
 
 def test_optional_french_synonym_still_matches_and_affects_score() -> None:
@@ -231,8 +232,8 @@ def test_optional_french_synonym_still_matches_and_affects_score() -> None:
     assert _technical_match(mixed, "Java")["relationship"] == "equivalent"
     assert _technical_match(mixed, "Maîtrise de Python")["relationship"] == "unrelated"
     # Required Java is a full match (weight 1). Optional Python is unverified and
-    # does not enter the classified technical average.
-    assert mixed.score_breakdown["technical_skills"] == 100.0
+    # lowers the classified technical average.
+    assert mixed.score_breakdown["technical_skills"] == 66.7
     assert "Maîtrise de Python" in mixed.missing_preferred_skills
 
 

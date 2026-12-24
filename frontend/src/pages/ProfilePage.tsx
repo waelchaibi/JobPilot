@@ -227,11 +227,17 @@ export function ProfilePage() {
             .map((item) => [item.job_title, item.company].filter(Boolean).join(" · "))
             .join("; ") || "No verified experience yet."}
         </p>
-        <p className="text-sm text-slate-600">
-          {(profile?.education ?? [])
-            .map((item) => [item.degree, item.institution].filter(Boolean).join(" · "))
-            .join("; ") || "No verified education yet."}
-        </p>
+        {(profile?.education ?? []).length ? (
+          <ul className="grid gap-1 text-sm text-slate-600">
+            {(profile?.education ?? []).map((item) => (
+              <li key={item.id}>
+                {[item.degree, item.institution].filter(Boolean).join(" · ") || "Education recorded"}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-slate-600">No verified education yet.</p>
+        )}
         <p className="text-sm text-slate-600">
           Languages: {(profile?.preferences.languages ?? []).join(", ") || "None recorded."}
         </p>
@@ -410,7 +416,12 @@ export function ProfilePage() {
                 <ul className="mt-2 grid gap-1 text-sm">
                   {(draftFacts.experience ?? []).map((item, index) => (
                     <li key={`experience-${index}`}>
-                      {recordLabel(item, ["job_title", "title", "company", "description"])}
+                      {[
+                        recordLabel(item, ["job_title", "title", "company", "description"]),
+                        typeof item.duration === "string" ? item.duration : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </li>
                   ))}
                 </ul>
@@ -420,7 +431,7 @@ export function ProfilePage() {
                 <ul className="mt-2 grid gap-1 text-sm">
                   {(draftFacts.education ?? []).map((item, index) => (
                     <li key={`education-${index}`}>
-                      {recordLabel(item, ["degree", "institution", "description"])}
+                      {recordLabel(item, ["degree", "title", "institution", "school", "description"])}
                     </li>
                   ))}
                 </ul>

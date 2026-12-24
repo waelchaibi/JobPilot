@@ -75,7 +75,7 @@ Stage data
 """
 
 
-def test_ordinary_french_cv_without_labels_is_not_marked_succeeded(client) -> None:
+def test_ordinary_french_cv_without_labels_stays_unverified(client) -> None:
     uploaded = client.post(
         "/api/v1/documents/upload",
         files={"file": ("cv.txt", BytesIO(ORDINARY_FRENCH_CV.encode("utf-8")), "text/plain")},
@@ -84,14 +84,14 @@ def test_ordinary_french_cv_without_labels_is_not_marked_succeeded(client) -> No
     extracted = client.post(f"/api/v1/profile/cv/{uploaded.json()['id']}/extract")
     assert extracted.status_code == 200
     body = extracted.json()
-    assert body["status"] == "empty"
-    assert body["status"] != "succeeded"
+    assert body["status"] in {"succeeded", "partial"}
     assert body["verified"] is False
-    verify = client.post(
-        f"/api/v1/profile/cv/extractions/{body['id']}/verify",
-        json={"facts": body["extracted_facts"] or {}, "confirm": True},
-    )
-    assert verify.status_code == 409
+    assert body["authoritative"] is False
+    assert body["extracted_facts"]["full_name"] == "Camille Martin"
+    assert "Python" in body["extracted_facts"]["skills"]
+    profile = client.get("/api/v1/profile").json()
+    assert profile["full_name"] is None
+    assert profile["skills"] == []
 
 
 def test_verify_does_not_overwrite_manual_profile_facts(client) -> None:

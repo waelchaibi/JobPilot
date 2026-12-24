@@ -20,8 +20,11 @@ const DIMENSION_LABELS: Record<string, string> = {
   salary: "Salary alignment",
 };
 
-function formatScore(score: number | null): string {
-  return score === null ? "Unknown" : score.toFixed(1);
+function formatScore(score: number | null, status?: string): string {
+  if (status === "insufficient_evidence" || score === null) {
+    return "Insufficient evidence";
+  }
+  return score.toFixed(1);
 }
 
 function displayTitle(match: MatchListItem | MatchDetail): string {
@@ -209,7 +212,9 @@ export function RankedDashboard() {
                     <span className="font-medium">
                       {index + 1}. {displayTitle(match)}
                     </span>
-                    <span className="text-sm font-semibold">{formatScore(match.overall_score)}</span>
+                    <span className="text-sm font-semibold">
+                      {formatScore(match.overall_score, match.compatibility_status)}
+                    </span>
                   </div>
                   <p className="mt-1 text-sm text-slate-600">
                     {[match.company_name, match.location_text].filter(Boolean).join(" · ") ||
@@ -231,8 +236,11 @@ export function RankedDashboard() {
               <div>
                 <h3 className="text-2xl font-semibold">{displayTitle(selected)}</h3>
                 <p className="text-sm text-slate-600">
-                  Ranking score {formatScore(selected.overall_score)} · coverage{" "}
-                  {selected.coverage.toFixed(1)}% · version {selected.scoring_version}
+                  Ranking score {formatScore(selected.overall_score, selected.compatibility_status)} ·
+                  coverage {selected.coverage.toFixed(1)}% · version {selected.scoring_version}
+                  {selected.compatibility_status === "insufficient_evidence"
+                    ? " · location and other compared dimensions do not establish overall compatibility"
+                    : ""}
                 </p>
                 <p className="mt-2 text-sm text-slate-700">{selected.score_disclaimer}</p>
               </div>
@@ -269,6 +277,7 @@ export function RankedDashboard() {
                     {(selected.requirement_matches ?? []).map((item) => (
                       <li key={`${item.original_wording}-${item.relationship}`}>
                         {item.original_wording}: {item.relationship.replace("_", " ")}
+                        {item.skill_status ? ` · ${item.skill_status.split("_").join(" ")}` : ""}
                         {item.candidate_skill ? ` · candidate skill ${item.candidate_skill}` : ""}
                         {item.canonical_skill ? ` · canonical ${item.canonical_skill}` : ""}
                         {item.full_skill_match ? " · full skill match" : " · not a full skill match"}
@@ -306,7 +315,8 @@ export function RankedDashboard() {
                 <ul className="mt-2 grid gap-1 text-sm">
                   {history.map((item) => (
                     <li key={item.id}>
-                      {new Date(item.created_at).toISOString()} · score {formatScore(item.overall_score)} ·
+                      {new Date(item.created_at).toISOString()} · score{" "}
+                      {formatScore(item.overall_score, item.compatibility_status)} ·
                       version {item.scoring_version}
                     </li>
                   ))}

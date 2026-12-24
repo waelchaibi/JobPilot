@@ -185,6 +185,13 @@ def list_search_results(db: Session, run_id: UUID) -> list[dict]:
                 "technical_skills_compared": bool(
                     match and (match.score_breakdown or {}).get("technical_skills") is not None
                 ),
+                "compatibility_status": (
+                    "scored"
+                    if match
+                    and (match.score_breakdown or {}).get("technical_skills") is not None
+                    and row.overall_score is not None
+                    else "insufficient_evidence"
+                ),
                 "coverage": match.coverage if match else None,
                 "title": job.title,
                 "company_name": job.company_name,

@@ -62,6 +62,7 @@ export type SearchResultItem = {
   junior_priority: boolean;
   overall_score: number | null;
   technical_skills_compared?: boolean;
+  compatibility_status?: string;
   coverage: number | null;
   title: string | null;
   company_name: string | null;

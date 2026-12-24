@@ -10,7 +10,13 @@ from app.core.errors import AppError
 from app.modules.jobs.analysis import get_current_requirements
 from app.modules.jobs.models import Job
 from app.modules.jobs.service import get_job
-from app.modules.matching.engine import SCORE_DISCLAIMER, SCORING_VERSION, score_match
+from app.modules.matching.engine import (
+    COMPATIBILITY_INSUFFICIENT,
+    COMPATIBILITY_SCORED,
+    SCORE_DISCLAIMER,
+    SCORING_VERSION,
+    score_match,
+)
 from app.modules.matching.models import JobMatch, MatchRun
 from app.modules.matching.schemas import MATCH_SORT_FIELDS, MatchRead, ScoreBreakdown
 from app.modules.matching.snapshot import (
@@ -271,6 +277,29 @@ def get_match(db: Session, match_id: UUID) -> JobMatch:
     return match
 
 
+def _compatibility_status(match: JobMatch) -> str:
+    breakdown = match.score_breakdown or {}
+    if breakdown.get("technical_skills") is None or match.overall_score is None:
+        return COMPATIBILITY_INSUFFICIENT
+    return COMPATIBILITY_SCORED
+
+
+def _skill_evidence_coverage(match: JobMatch) -> float | None:
+    matches = list(match.requirement_matches or [])
+    if not matches:
+        return None
+    concluded = {
+        "verified_match",
+        "related_partial",
+        "confirmed_missing",
+    }
+    scored = [item for item in matches if item.get("requirement_type") != "unknown"]
+    if not scored:
+        return None
+    done = sum(1 for item in scored if item.get("skill_status") in concluded)
+    return round(100.0 * done / len(scored), 1)
+
+
 def serialize_match(match: JobMatch) -> MatchRead:
     job = match.job
     return MatchRead(
@@ -288,6 +317,9 @@ def serialize_match(match: JobMatch) -> MatchRead:
         scoring_version=match.scoring_version,
         score_disclaimer=match.score_disclaimer,
         score_is_hiring_probability=False,
+        compatibility_status=_compatibility_status(match),
+        confidence=_skill_evidence_coverage(match),
+        skill_evidence_coverage=_skill_evidence_coverage(match),
         created_at=match.created_at,
         score_breakdown=ScoreBreakdown.model_validate(match.score_breakdown),
         strengths=list(match.strengths or []),

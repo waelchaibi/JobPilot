@@ -289,7 +289,6 @@ export function RankedDashboard() {
                           ? ` · evidence ${item.supporting_evidence.entity_type}: ${item.supporting_evidence.label}`
                           : ""}
                         {` · confidence ${item.confidence.toFixed(2)}`}
-                        {` · ${item.verification_status.split("_").join(" ")}`}
                       </li>
                     ))}
                   </ul>

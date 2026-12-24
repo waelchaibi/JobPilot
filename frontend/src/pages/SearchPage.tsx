@@ -401,7 +401,6 @@ export function SearchPage() {
                             {item.supporting_evidence
                               ? ` · evidence ${item.supporting_evidence.entity_type}: ${item.supporting_evidence.label}`
                               : ""}
-                            {` · ${item.verification_status.split("_").join(" ")}`}
                           </li>
                         ))}
                       </ul>

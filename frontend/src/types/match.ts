@@ -16,6 +16,31 @@ export type EvidenceRef = {
   detail: string | null;
 };
 
+export type RequirementMatch = {
+  original_wording: string;
+  canonical_skill: string | null;
+  requirement_type: string;
+  source_section: string;
+  context: string | null;
+  relationship: string;
+  confidence: number;
+  comparison_method: string;
+  candidate_skill: string | null;
+  supporting_evidence: {
+    entity_type: string;
+    entity_id: string | null;
+    label: string;
+    detail: string | null;
+    source_section?: string;
+    description?: string | null;
+  } | null;
+  evidence_strength: string;
+  verification_status: string;
+  semantic_similarity: number | null;
+  embedding_model: string | null;
+  full_skill_match: boolean;
+};
+
 export type MatchListItem = {
   id: string;
   job_id: string;
@@ -42,6 +67,7 @@ export type MatchDetail = MatchListItem & {
   concerns: string[];
   missing_required_skills?: string[];
   missing_preferred_skills?: string[];
+  requirement_matches?: RequirementMatch[];
   evidence_refs: EvidenceRef[];
   profile_snapshot_version: string;
   job_snapshot_version: string;

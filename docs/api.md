@@ -113,7 +113,7 @@ A score is a prioritization aid. Responses include `score_disclaimer` and `score
 
 `PUT /matches/settings` accepts `{ "weights": { ... } }` for the six documented dimensions. Weights must be non-negative numbers and at least one must be greater than zero. If they do not sum to 100, they are scaled so the stored weights sum to 100 while keeping the same proportions.
 
-Scoring version `1.0` is deterministic. The same profile snapshot, job snapshot, weights and scoring version reproduce the same score. Embeddings are not used until an embedding model is selected.
+Scoring version `2.0` is deterministic. The same profile snapshot, job snapshot, weights and scoring version reproduce the same score. Match explanations include `requirement_matches`, with original wording, canonical skill, relationship, confidence, evidence, and verification status. Related skills never receive a full skill match.
 
 ## 5. Sources and discovery
 

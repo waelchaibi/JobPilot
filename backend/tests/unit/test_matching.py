@@ -114,6 +114,11 @@ def test_unknown_salary_is_excluded_and_not_scored_as_zero() -> None:
 def test_unverified_skill_is_unknown_not_a_confirmed_gap() -> None:
     result = score_match(_candidate(), _job())
     assert any("Looker" in item and "unverified" in item for item in result.unknowns)
+    looker = next(
+        item for item in result.requirement_matches if item["original_wording"] == "Looker"
+    )
+    assert looker["relationship"] in {"unrelated", "uncertain"}
+    assert looker["full_skill_match"] is False
     assert result.gaps == []
     assert result.score_breakdown["technical_skills"] == 100.0
 

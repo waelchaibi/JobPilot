@@ -1,8 +1,9 @@
-"""Deterministic scoring engine for matching version 1.0.
+"""Deterministic scoring engine for matching version 2.0.
 
 A score is a prioritization aid. It is never a probability of interview, hiring,
 or success. Unknown job or profile data stays unknown and is not treated as a
-negative fact.
+negative fact. Skill comparison uses exact names, aliases, local multilingual
+embeddings, and contextual evidence. Related concepts never receive a full match.
 """
 
 from __future__ import annotations
@@ -14,15 +15,18 @@ from app.modules.matching.normalize import (
     canonical_contract,
     canonical_country,
     canonical_language,
-    canonical_skill_name,
     canonical_work_arrangement,
     contains_term,
     seniority_rank,
-    skills_related,
+)
+from app.modules.matching.relations import (
+    EvidenceCandidate,
+    match_requirement,
+    relationship_score,
 )
 from app.modules.matching.weights import DIMENSION_KEYS, normalize_weights
 
-SCORING_VERSION = "1.0"
+SCORING_VERSION = "2.0"
 SCORE_DISCLAIMER = (
     "This score is a prioritization aid for ranking opportunities. "
     "It is not a probability of interview, hiring, or success."
@@ -125,6 +129,7 @@ class RequirementFact:
     category: str
     importance: str | None = None
     evidence_text: str | None = None
+    confidence: float | None = None
 
 
 @dataclass(frozen=True)
@@ -154,6 +159,7 @@ class DimensionResult:
     unknowns: list[str] = field(default_factory=list)
     concerns: list[str] = field(default_factory=list)
     evidence_refs: list[EvidenceRef] = field(default_factory=list)
+    requirement_matches: list[dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -171,6 +177,7 @@ class MatchResult:
     weights: dict[str, float]
     missing_required_skills: list[str] = field(default_factory=list)
     missing_preferred_skills: list[str] = field(default_factory=list)
+    requirement_matches: list[dict[str, Any]] = field(default_factory=list)
     score_disclaimer: str = SCORE_DISCLAIMER
     score_is_hiring_probability: bool = False
 
@@ -189,6 +196,7 @@ class MatchResult:
             "weights": self.weights,
             "missing_required_skills": self.missing_required_skills,
             "missing_preferred_skills": self.missing_preferred_skills,
+            "requirement_matches": self.requirement_matches,
             "score_disclaimer": self.score_disclaimer,
             "score_is_hiring_probability": self.score_is_hiring_probability,
         }
@@ -208,63 +216,98 @@ def _requirement_weight(requirement_type: str) -> float:
     return 1.0
 
 
-def _skill_index(candidate: CandidateSnapshot) -> dict[str, list[EvidenceRef]]:
-    index: dict[str, list[EvidenceRef]] = {}
-
-    def add(name: str, ref: EvidenceRef) -> None:
-        key = canonical_skill_name(name)
-        if key:
-            index.setdefault(key, []).append(ref)
-
+def _candidate_evidence(candidate: CandidateSnapshot) -> list[EvidenceCandidate]:
+    items: list[EvidenceCandidate] = []
     for skill in candidate.skills:
-        add(
-            skill.normalized_name or skill.name,
-            EvidenceRef(
-                "skill",
-                skill.id,
-                skill.name,
-                "Candidate-listed skill; proficiency is self-assessed when present.",
-            ),
+        items.append(
+            EvidenceCandidate(
+                original=skill.name,
+                entity_type="skill",
+                entity_id=skill.id,
+                label=skill.name,
+                detail="Candidate-listed skill; proficiency is self-assessed when present.",
+                evidence_strength="listed_skill",
+                verification_status="candidate_listed",
+                source_section="skills",
+                context_text=skill.name,
+            )
         )
     for project in candidate.projects:
         for technology in project.technologies:
-            add(
-                technology,
-                EvidenceRef(
-                    "project",
-                    project.id,
-                    project.name or "Project",
-                    f"Candidate-listed project technology: {technology}.",
-                ),
+            items.append(
+                EvidenceCandidate(
+                    original=technology,
+                    entity_type="project",
+                    entity_id=project.id,
+                    label=project.name or "Project",
+                    detail=f"Candidate-listed project technology: {technology}.",
+                    evidence_strength="project_technology",
+                    verification_status="supported_by_record",
+                    source_section="projects",
+                    context_text=" ".join(
+                        part
+                        for part in (
+                            project.name,
+                            project.description,
+                            technology,
+                            project.outcomes,
+                        )
+                        if part
+                    ),
+                )
+            )
+        description = " ".join(
+            part for part in (project.name, project.description, project.outcomes) if part
+        )
+        if description:
+            items.append(
+                EvidenceCandidate(
+                    original=project.name or "Project",
+                    entity_type="project",
+                    entity_id=project.id,
+                    label=project.name or "Project",
+                    detail=project.description,
+                    evidence_strength="project_description",
+                    verification_status="supported_by_record",
+                    source_section="projects",
+                    context_text=description,
+                )
+            )
+    for item in candidate.experience:
+        text = " ".join(part for part in (item.job_title, item.company, item.description) if part)
+        if text:
+            items.append(
+                EvidenceCandidate(
+                    original=item.job_title or item.company or "Experience",
+                    entity_type="experience",
+                    entity_id=item.id,
+                    label=item.job_title or item.company or "Experience",
+                    detail=item.description,
+                    evidence_strength="experience_description",
+                    verification_status="supported_by_record",
+                    source_section="experience",
+                    context_text=text,
+                )
             )
     for item in candidate.evidence:
-        add(
-            item.title,
-            EvidenceRef(
-                "evidence",
-                item.id,
-                item.title,
-                "Candidate evidence title.",
-            ),
-        )
-        if item.description:
-            for skill in candidate.skills:
-                if contains_term(item.description, skill.name):
-                    add(
-                        skill.name,
-                        EvidenceRef("evidence", item.id, item.title, item.description),
-                    )
-    return index
-
-
-def _related_evidence(
-    required_name: str, index: dict[str, list[EvidenceRef]]
-) -> tuple[str, list[EvidenceRef]] | None:
-    required_key = canonical_skill_name(required_name)
-    for candidate_key, refs in index.items():
-        if skills_related(required_key, candidate_key):
-            return candidate_key, refs
-    return None
+        text = " ".join(part for part in (item.title, item.description) if part)
+        if text:
+            items.append(
+                EvidenceCandidate(
+                    original=item.title,
+                    entity_type="evidence",
+                    entity_id=item.id,
+                    label=item.title,
+                    detail=item.description,
+                    evidence_strength="evidence_record",
+                    verification_status=(
+                        "verified_by_candidate" if item.verified_by_candidate else "unverified"
+                    ),
+                    source_section="evidence",
+                    context_text=text,
+                )
+            )
+    return items
 
 
 def _text_corpus(candidate: CandidateSnapshot) -> list[tuple[str, EvidenceRef, str]]:
@@ -334,8 +377,8 @@ def score_technical_skills(candidate: CandidateSnapshot, job: JobSnapshot) -> Di
         result.unknowns.append("No technical requirements were extracted for this job.")
         return result
 
-    index = _skill_index(candidate)
-    if not index:
+    evidence = _candidate_evidence(candidate)
+    if not evidence:
         result.unknowns.append(
             "No candidate skills or project technologies are recorded, so technical fit is unknown."
         )
@@ -343,55 +386,104 @@ def score_technical_skills(candidate: CandidateSnapshot, job: JobSnapshot) -> Di
 
     weighted_score = 0.0
     classified_weight = 0.0
+    matches: list[dict[str, Any]] = []
     for requirement in technical:
         label = requirement.name
         kind = requirement.requirement_type
         prefix = "Inferred requirement" if kind == "inferred" else kind.capitalize()
         weight = _requirement_weight(kind)
+        classified = match_requirement(
+            original_wording=requirement.name,
+            normalized_name=requirement.normalized_name,
+            requirement_type=requirement.requirement_type,
+            source_section=requirement.category,
+            context=requirement.evidence_text,
+            extraction_confidence=requirement.confidence,
+            evidence=evidence,
+        )
+        matches.append(classified.as_dict())
         if weight == 0:
             result.unknowns.append(
                 f"Technical item {label} has unknown requirement type and is not scored."
             )
             continue
-        exact_key = canonical_skill_name(requirement.normalized_name or requirement.name)
-        if exact_key in index:
-            refs = index[exact_key]
-            raw_required = (requirement.normalized_name or requirement.name).strip().lower()
-            raw_listed = {
-                (skill.normalized_name or skill.name).strip().lower() for skill in candidate.skills
-            }
-            match_kind = "exact" if raw_required in raw_listed else "equivalent"
+        score = relationship_score(classified.relationship)
+        if classified.relationship == "equivalent" and score is not None:
             classified_weight += weight
-            weighted_score += 100.0 * weight
-            article = "an" if match_kind == "exact" else "an"
-            result.strengths.append(f"{prefix} skill {label} is {article} {match_kind} match.")
-            result.evidence_refs.extend(refs)
-            continue
-
-        related = _related_evidence(requirement.normalized_name or requirement.name, index)
-        if related is not None:
-            related_name, refs = related
-            classified_weight += weight
-            weighted_score += RELATED_SKILL_SCORE * weight
+            weighted_score += score * weight
+            match_kind = "exact" if classified.comparison_method == "exact" else "equivalent"
+            article = "an"
+            skill_label = classified.candidate_skill or classified.canonical_skill or label
             result.strengths.append(
-                f"{prefix} skill {label} is related to candidate skill {related_name}, "
+                f"{prefix} skill {label} is {article} {match_kind} match "
+                f"for candidate skill {skill_label}."
+            )
+            if classified.supporting_evidence:
+                result.evidence_refs.append(
+                    EvidenceRef(
+                        classified.supporting_evidence["entity_type"],
+                        classified.supporting_evidence.get("entity_id"),
+                        classified.supporting_evidence["label"],
+                        classified.supporting_evidence.get("detail"),
+                    )
+                )
+            continue
+        related_hit = classified.relationship in {"strongly_related", "partially_related"}
+        if related_hit and score is not None:
+            classified_weight += weight
+            weighted_score += score * weight
+            related_name = classified.candidate_skill or "a candidate record"
+            wording = classified.relationship.replace("_", " ")
+            result.strengths.append(
+                f"{prefix} skill {label} is {wording} to {related_name}, "
                 "which is not treated as equivalent."
             )
-            result.evidence_refs.extend(refs)
+            if classified.supporting_evidence:
+                result.evidence_refs.append(
+                    EvidenceRef(
+                        classified.supporting_evidence["entity_type"],
+                        classified.supporting_evidence.get("entity_id"),
+                        classified.supporting_evidence["label"],
+                        classified.supporting_evidence.get("detail"),
+                    )
+                )
             continue
-
         result.unknowns.append(
-            f"{prefix} skill {label} is unverified on the candidate profile; "
-            "absence is not treated as a confirmed gap."
+            f"{prefix} skill {label} is unverified ({classified.relationship}) on the "
+            "candidate profile; absence is not treated as a confirmed gap."
         )
-        # Missing skills stay unverified rather than confirmed gaps. They are listed
-        # separately so required and optional items are not mixed.
 
+    result.requirement_matches = matches
     if classified_weight == 0:
         result.score = None
         return result
     result.score = _round_score(weighted_score / classified_weight)
     return result
+
+
+def _experience_supports_requirement(text: str, requirement: RequirementFact) -> bool:
+    classified = match_requirement(
+        original_wording=requirement.name,
+        normalized_name=requirement.normalized_name,
+        requirement_type=requirement.requirement_type,
+        source_section=requirement.category,
+        context=requirement.evidence_text,
+        extraction_confidence=requirement.confidence,
+        evidence=[
+            EvidenceCandidate(
+                original=text,
+                entity_type="experience",
+                entity_id=None,
+                label="Candidate record",
+                detail=text,
+                evidence_strength="experience_description",
+                verification_status="supported_by_record",
+                source_section="experience",
+                context_text=text,
+            )
+        ],
+    )
+    return classified.relationship == "equivalent"
 
 
 def score_experience(candidate: CandidateSnapshot, job: JobSnapshot) -> DimensionResult:
@@ -419,6 +511,7 @@ def score_experience(candidate: CandidateSnapshot, job: JobSnapshot) -> Dimensio
             for text, ref, _ in corpus
             if contains_term(text, requirement.name)
             or contains_term(text, requirement.normalized_name)
+            or _experience_supports_requirement(text, requirement)
         ]
         if matches:
             classified_weight += weight
@@ -763,21 +856,29 @@ def score_match(
         weights=normalized_weights,
         missing_required_skills=missing_required,
         missing_preferred_skills=missing_preferred,
+        requirement_matches=list(dimensions["technical_skills"].requirement_matches),
     )
 
 
 def _missing_skills(
     candidate: CandidateSnapshot, job: JobSnapshot
 ) -> tuple[list[str], list[str]]:
-    index = _skill_index(candidate)
+    evidence = _candidate_evidence(candidate)
     required: list[str] = []
     preferred: list[str] = []
     for requirement in job.requirements:
         if requirement.category != "technical":
             continue
-        key = canonical_skill_name(requirement.normalized_name or requirement.name)
-        related = _related_evidence(requirement.normalized_name or requirement.name, index)
-        if key in index or related:
+        classified = match_requirement(
+            original_wording=requirement.name,
+            normalized_name=requirement.normalized_name,
+            requirement_type=requirement.requirement_type,
+            source_section=requirement.category,
+            context=requirement.evidence_text,
+            extraction_confidence=requirement.confidence,
+            evidence=evidence,
+        )
+        if classified.relationship in {"equivalent", "strongly_related", "partially_related"}:
             continue
         if requirement.requirement_type == "preferred":
             preferred.append(requirement.name)

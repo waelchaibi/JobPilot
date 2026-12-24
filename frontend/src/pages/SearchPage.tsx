@@ -372,6 +372,27 @@ export function SearchPage() {
                       <li key={item}>{item}</li>
                     ))}
                   </ul>
+                  {(match?.requirement_matches ?? []).length ? (
+                    <div className="mt-3" data-testid="requirement-matches">
+                      <h4 className="font-semibold">Requirement relationships</h4>
+                      <ul className="mt-2 grid gap-2">
+                        {(match?.requirement_matches ?? []).map((item) => (
+                          <li key={`${item.original_wording}-${item.relationship}`}>
+                            <span className="font-medium">{item.original_wording}</span>
+                            {": "}
+                            {item.relationship.replace("_", " ")}
+                            {item.candidate_skill ? ` · candidate skill ${item.candidate_skill}` : ""}
+                            {item.canonical_skill ? ` · canonical ${item.canonical_skill}` : ""}
+                            {item.full_skill_match ? " · full skill match" : " · not a full skill match"}
+                            {item.supporting_evidence
+                              ? ` · evidence ${item.supporting_evidence.entity_type}: ${item.supporting_evidence.label}`
+                              : ""}
+                            {` · ${item.verification_status.split("_").join(" ")}`}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
                   {(match?.gaps ?? selected.gaps).length ? (
                     <p className="mt-2 text-slate-600">
                       Gaps: {(match?.gaps ?? selected.gaps).join(" ")}

@@ -334,9 +334,17 @@ def extract_explicit_job_facts(description: str | None) -> dict[str, Any]:
             requirement_type = "preferred"
         else:
             requirement_type = "inferred"
+        display_name = name
+        french_phrase = re.search(
+            rf"(ma[iî]trises?\s+(?:de\s+|du\s+|des\s+)?{re.escape(name)})",
+            evidence,
+            re.I,
+        )
+        if french_phrase:
+            display_name = french_phrase.group(1)
         requirements.append(
             {
-                "name": name,
+                "name": display_name,
                 "normalized_name": normalized,
                 "requirement_type": requirement_type,
                 "category": "technical",

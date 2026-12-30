@@ -151,22 +151,35 @@ def _cv_extraction_for_profile(
 ) -> dict[str, Any]:
     pdf = render_cv_pdf(profile_row)
     text = extract_text(pdf, "application/pdf") or extract_pdf_text(pdf)
-    document = Document(
-        candidate_id=candidate.id,
-        family_id=candidate.id,
-        document_type="base_cv",
-        title=f"Synthetic CV {profile_row['profile_key']}",
-        storage_key=f"eval-{profile_row['profile_key']}.pdf",
-        mime_type="application/pdf",
-        original_filename=f"{profile_row['profile_key']}.pdf",
-        size_bytes=len(pdf),
-        version=1,
-        generated_by_ai=False,
-        approval_status="uploaded",
-        extracted_text=text,
+    document = (
+        db.query(Document)
+        .filter(
+            Document.candidate_id == candidate.id,
+            Document.family_id == candidate.id,
+            Document.version == 1,
+        )
+        .one_or_none()
     )
-    db.add(document)
-    db.flush()
+    if document is None:
+        document = Document(
+            candidate_id=candidate.id,
+            family_id=candidate.id,
+            document_type="base_cv",
+            title=f"Synthetic CV {profile_row['profile_key']}",
+            storage_key=f"eval-{profile_row['profile_key']}.pdf",
+            mime_type="application/pdf",
+            original_filename=f"{profile_row['profile_key']}.pdf",
+            size_bytes=len(pdf),
+            version=1,
+            generated_by_ai=False,
+            approval_status="uploaded",
+            extracted_text=text,
+        )
+        db.add(document)
+        db.flush()
+    else:
+        document.extracted_text = text
+        db.flush()
     result, metadata = extract_cv_facts(document)
     extracted_skills = result.combined_skills()
     truth_skills = [skill["name"] for skill in profile_row["skills"]]

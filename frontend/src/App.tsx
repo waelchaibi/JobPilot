@@ -4,6 +4,7 @@ import { getAuthStatus, logout } from "./api/client";
 import { ApplicationPipeline } from "./pages/ApplicationPipeline";
 import { DocumentReview } from "./pages/DocumentReview";
 import { EvaluationDashboard } from "./pages/EvaluationDashboard";
+import { ExecutionWorkspace } from "./pages/ExecutionWorkspace";
 import { JobExplorer } from "./pages/JobExplorer";
 import { PreparationWorkspace } from "./pages/PreparationWorkspace";
 import { ProfilePage } from "./pages/ProfilePage";
@@ -22,7 +23,8 @@ type View =
   | "weekly"
   | "profile"
   | "evaluation"
-  | "preparation";
+  | "preparation"
+  | "execution";
 
 export default function App() {
   const [view, setView] = useState<View>("search");
@@ -33,6 +35,11 @@ export default function App() {
   function openPreparation(jobId: string) {
     setPrepareJobId(jobId);
     setView("preparation");
+  }
+
+  function openExecution(jobId: string) {
+    setPrepareJobId(jobId);
+    setView("execution");
   }
 
   useEffect(() => {
@@ -165,8 +172,9 @@ export default function App() {
         <ApplicationPipeline onPrepareApplication={openPreparation} />
       ) : null}
       {view === "preparation" && prepareJobId ? (
-        <PreparationWorkspace jobId={prepareJobId} />
+        <PreparationWorkspace jobId={prepareJobId} onExecuteApplication={openExecution} />
       ) : null}
+      {view === "execution" && prepareJobId ? <ExecutionWorkspace jobId={prepareJobId} /> : null}
       {view === "weekly" ? <WeeklyReport /> : null}
       {view === "profile" ? <ProfilePage /> : null}
       {view === "evaluation" ? <EvaluationDashboard /> : null}

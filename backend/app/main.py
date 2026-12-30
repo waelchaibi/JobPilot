@@ -20,6 +20,8 @@ from app.modules.auth.middleware import AuthenticationMiddleware
 from app.modules.auth.service import validate_auth_configuration
 from app.modules.documents import models as _document_models  # noqa: F401
 from app.modules.documents.storage import storage_root
+from app.modules.execution import models as _execution_models  # noqa: F401
+from app.modules.execution.portal import mount_synthetic_portal
 from app.modules.jobs import models as _job_models  # noqa: F401
 from app.modules.matching import models as _matching_models  # noqa: F401
 from app.modules.notifications import models as _notification_models  # noqa: F401
@@ -66,6 +68,7 @@ def create_app() -> FastAPI:
     application.add_exception_handler(RequestValidationError, validation_exception_handler)
     application.add_exception_handler(Exception, unhandled_exception_handler)
     application.include_router(api_router, prefix="/api/v1")
+    mount_synthetic_portal(application)
     return application
 
 

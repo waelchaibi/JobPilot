@@ -53,7 +53,8 @@ def _touch(application: Application) -> None:
     now = _now()
     application.last_activity_at = now
     application.updated_at = now
-    application.submitted_externally = False
+    if not application.submitted_externally:
+        application.submitted_externally = False
 
 
 def _add_event(
@@ -90,9 +91,11 @@ def application_payload(application: Application, job: Job | None = None) -> dic
         "company_name": job.company_name if job is not None else None,
         "job_status": job.status if job is not None else None,
         "allowed_next_statuses": allowed_next_statuses(application.status),
-        "submitted_externally": False,
+        "submitted_externally": bool(application.submitted_externally),
         "pipeline_disclaimer": (
-            "JobPilot records pipeline activity. It does not submit applications or send messages."
+            "Pipeline status is separate from execution. "
+            "A candidate-recorded applied status is not portal confirmation. "
+            "Verified execution submission stores confirmation evidence."
         ),
     }
 

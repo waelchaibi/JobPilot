@@ -608,7 +608,7 @@ describe("Application pipeline", () => {
       job_status: "shortlisted",
       allowed_next_statuses: ["preparing", "withdrawn", "archived"],
       pipeline_disclaimer:
-        "JobPilot records pipeline activity. It does not submit applications or send messages.",
+        "Pipeline status is separate from execution. A candidate-recorded applied status is not portal confirmation.",
     };
     const events = [
       {
@@ -1225,3 +1225,145 @@ describe("Application preparation", () => {
     expect(screen.queryByRole("button", { name: /submit/i })).not.toBeInTheDocument();
   });
 });
+
+describe("Application execution", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("shows execution policy, missing work authorization, and submitted confirmation", async () => {
+    const user = userEvent.setup();
+    const preparationId = "99999999-9999-9999-9999-999999999999";
+    const executionId = "77777777-7777-7777-7777-777777777777";
+    const runId = "66666666-6666-6666-6666-666666666666";
+    const preparation = {
+      id: preparationId,
+      job_id: job.id,
+      status: "ready",
+      current_version: 1,
+      submitted_externally: false,
+      allowed_next_statuses: ["preparing"],
+      disclaimer: "JobPilot prepares drafts for candidate review. It does not submit applications or send messages.",
+      job: {
+        id: job.id,
+        title: job.title,
+        company_name: job.company_name,
+        location_text: job.location_text,
+        original_description: job.original_description,
+        status: "new",
+      },
+      analysis: {},
+      questions: [],
+      tailored_cv: {
+        id: "aaaaaaa1-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+        document_type: "tailored_cv",
+        title: "Tailored CV",
+        version: 1,
+        mime_type: "application/pdf",
+        body_text: "Lea Martin",
+        approval_status: "draft",
+        unsupported_claim_count: 0,
+      },
+      cover_letter: null,
+      claims: [],
+      versions: [1],
+      created_at: "2026-12-30T08:00:00Z",
+      updated_at: "2026-12-30T08:00:00Z",
+    };
+    let executionStatus = "awaiting_user";
+    const executionPayload = () => ({
+      id: executionId,
+      job_id: job.id,
+      preparation_id: preparationId,
+      preparation_version: 1,
+      application_id: null,
+      adapter_key: "synthetic_local",
+      destination_url: "http://127.0.0.1:8000/synthetic-portal/jobs/j11/apply",
+      status: executionStatus,
+      authorization_mode: null,
+      authorized_at: executionStatus === "submitted" ? "2026-12-30T09:00:00Z" : null,
+      policy: { mode: "authorized_automation", paused: false, disabled: false },
+      disclaimer: "Execution can fill and submit only on the synthetic local portal after explicit authorization.",
+      synthetic_portal: true,
+      job: { id: job.id, title: job.title, company_name: job.company_name, canonical_url: null },
+      preparation_status: "ready",
+      tailored_cv: { id: "aaaaaaa1-aaaa-aaaa-aaaa-aaaaaaaaaaaa", title: "Tailored CV", version: 1, original_filename: "tailored_cv-v1.pdf" },
+      cover_letter: null,
+      form: {},
+      challenge_kind: executionStatus === "blocked_challenge" ? "captcha" : null,
+      mappings: [],
+      unresolved_fields:
+        executionStatus === "awaiting_user"
+          ? [{ field_key: "work_authorization", field_label: "Work authorization", status: "unresolved", source_kind: null, source_ref: null, value_present: false, required: true, mapped_value: null }]
+          : [],
+      evidence:
+        executionStatus === "submitted"
+          ? [{ id: "ev1", kind: "confirmation", confirmation_id: "abc123", final_url: "http://127.0.0.1/confirmation/abc123", reliable: true, has_screenshot: false, created_at: "2026-12-30T09:00:00Z" }]
+          : [],
+      created_at: "2026-12-30T08:00:00Z",
+      updated_at: "2026-12-30T08:00:00Z",
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.endsWith("/api/v1/auth/status")) {
+          return jsonResponse({ auth_required: false, authenticated: true, username: null });
+        }
+        if (url.includes("/api/v1/jobs?") || url.endsWith("/api/v1/jobs")) {
+          return jsonResponse({ items: [job], total: 1, skip: 0, limit: 50 });
+        }
+        if (url.endsWith(`/api/v1/jobs/${job.id}`)) {
+          return jsonResponse(job);
+        }
+        if (url.endsWith(`/api/v1/jobs/${job.id}/preparations`) && init?.method === "POST") {
+          return jsonResponse(preparation);
+        }
+        if (url.endsWith(`/api/v1/preparations/${preparationId}`)) {
+          return jsonResponse(preparation);
+        }
+        if (url.endsWith(`/api/v1/preparations/${preparationId}/compare`)) {
+          return jsonResponse({ master_cv: null, tailored_cv: null, master_unchanged: true, submitted_externally: false });
+        }
+        if (url.endsWith(`/api/v1/preparations/${preparationId}/executions`) && init?.method === "POST") {
+          return jsonResponse(executionPayload());
+        }
+        if (url.endsWith("/api/v1/execution/policy") && (!init?.method || init.method === "GET")) {
+          return jsonResponse({
+            mode: "preparation_only",
+            paused: false,
+            disabled: false,
+            adapters: [{ adapter_key: "synthetic_local", implemented: true, enabled: true }],
+            updated_at: null,
+          });
+        }
+        if (url.endsWith(`/api/v1/executions/${executionId}`)) {
+          return jsonResponse(executionPayload());
+        }
+        if (url.endsWith(`/api/v1/executions/${executionId}/start`) && init?.method === "POST") {
+          return jsonResponse({ run_id: runId, execution_id: executionId, job_id: job.id, status: "queued", action: "fill" }, 202);
+        }
+        if (url.endsWith(`/api/v1/executions/runs/${runId}`)) {
+          return jsonResponse({ id: runId, execution_id: executionId, job_id: job.id, action: "fill", status: "succeeded", adapter_key: "synthetic_local", error_code: null, error_summary: null });
+        }
+        return jsonResponse({ detail: { message: `Unhandled ${url}` } }, 500);
+      }),
+    );
+
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Job explorer" }));
+    await user.click(await screen.findByRole("button", { name: /Junior Data Engineer/ }));
+    await user.click(await screen.findByRole("button", { name: "Prepare application" }));
+    expect(await screen.findByRole("button", { name: "Execute application" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Execute application" }));
+    expect(await screen.findByRole("heading", { name: "Application execution" })).toBeInTheDocument();
+    expect(screen.getByText(/preparation only/i)).toBeInTheDocument();
+    expect(screen.getByTestId("execution-missing")).toHaveTextContent("Work authorization");
+    expect(screen.getByTestId("execution-missing")).toHaveTextContent("Needs user input");
+    executionStatus = "submitted";
+    await user.click(screen.getByRole("button", { name: "Fill portal form" }));
+    expect(await screen.findByTestId("execution-submitted")).toHaveTextContent("abc123");
+  });
+});
+

@@ -319,6 +319,17 @@ class FixtureProvider:
                 model_version="1",
                 usage=ProviderUsage(),
             )
+        if (
+            request.purpose == "classify_form_field"
+            or request.schema.__name__ == "FormFieldClassification"
+        ):
+            return StructuredGeneration(
+                data={"canonical_key": None},
+                raw_text="",
+                model_name="fixture",
+                model_version="1",
+                usage=ProviderUsage(),
+            )
         if request.purpose == "extract_cv_facts" or request.schema.__name__ == "CvExtractionResult":
             return StructuredGeneration(
                 data=_cv_from_text(request.untrusted_text),

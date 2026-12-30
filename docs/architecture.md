@@ -107,6 +107,8 @@ Sprint 7 implements the application pipeline, event timeline, follow-up reminder
 
 Phase 5 implements application preparation in `modules/preparation`. For one job it drafts a tailored CV, cover letter, and application questions from the verified profile, stores PDF versions, and lists missing salary or start date as needing user input. Generation does not overwrite the master CV or the saved profile. Preparation status stays independent of the application pipeline and has no submission value. Matching scoring version 2.0 and the evaluation laboratory stay unchanged. Existing Sprint 6 document generation remains available.
 
+Phase 6 implements controlled application execution in `modules/execution`. Playwright drives a synthetic local portal. Browser work runs on the existing Celery worker and is not retried automatically. The only implemented adapter is `synthetic_local`. Greenhouse, Lever, Workday, SmartRecruiters, LinkedIn Easy Apply, and generic career pages stay planned and disabled. Default policy is preparation only. Submit requires explicit authorization and reliable portal confirmation. CAPTCHA, MFA, and anti-bot challenges stop the run without submitting. Matching scoring version 2.0, the evaluation laboratory, and preparation factual rules stay unchanged.
+
 ### `workers`
 Owns Celery configuration, task definitions, schedules, retries and task routing.
 

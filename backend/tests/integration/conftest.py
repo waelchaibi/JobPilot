@@ -9,6 +9,13 @@ from app.modules.sources.models import JobSource
 from app.modules.sources.service import LIVE_SOURCE_NAMES, ensure_default_sources
 
 TABLES = (
+    "application_execution_evidence",
+    "application_execution_interventions",
+    "application_execution_mappings",
+    "application_execution_forms",
+    "application_execution_runs",
+    "application_executions",
+    "application_execution_policies",
     "application_preparation_answers",
     "application_preparation_versions",
     "application_preparation_runs",

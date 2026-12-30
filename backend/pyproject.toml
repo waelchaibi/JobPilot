@@ -25,6 +25,7 @@ dependencies = [
   "python-multipart==0.0.20",
   "pypdf==5.4.0",
   "fastembed==0.7.4",
+  "playwright==1.49.1",
 ]
 
 [project.optional-dependencies]

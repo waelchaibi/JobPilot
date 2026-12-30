@@ -45,6 +45,12 @@ import type {
   PreparationWorkspace,
 } from "../types/preparation";
 import type {
+  ExecutionPolicy,
+  ExecutionRun,
+  ExecutionRunAccepted,
+  ExecutionWorkspace,
+} from "../types/execution";
+import type {
   CvExtraction,
   MarketReport,
   CvFacts,
@@ -564,4 +570,84 @@ export async function downloadPreparationPdf(
     throw new Error("The PDF could not be downloaded.");
   }
   return response.blob();
+}
+
+export function getExecutionPolicy(): Promise<ExecutionPolicy> {
+  return request<ExecutionPolicy>("/api/v1/execution/policy");
+}
+
+export function updateExecutionPolicy(payload: {
+  mode?: string;
+  paused?: boolean;
+  disabled?: boolean;
+}): Promise<ExecutionPolicy> {
+  return request<ExecutionPolicy>("/api/v1/execution/policy", {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function createExecution(preparationId: string): Promise<ExecutionWorkspace> {
+  return request<ExecutionWorkspace>(`/api/v1/preparations/${preparationId}/executions`, {
+    method: "POST",
+    body: JSON.stringify({}),
+  });
+}
+
+export function getExecution(executionId: string): Promise<ExecutionWorkspace> {
+  return request<ExecutionWorkspace>(`/api/v1/executions/${executionId}`);
+}
+
+export function startExecution(executionId: string): Promise<ExecutionRunAccepted> {
+  return request<ExecutionRunAccepted>(`/api/v1/executions/${executionId}/start`, {
+    method: "POST",
+  });
+}
+
+export function resumeExecution(executionId: string): Promise<ExecutionRunAccepted> {
+  return request<ExecutionRunAccepted>(`/api/v1/executions/${executionId}/resume`, {
+    method: "POST",
+  });
+}
+
+export function getExecutionRun(runId: string): Promise<ExecutionRun> {
+  return request<ExecutionRun>(`/api/v1/executions/runs/${runId}`);
+}
+
+export function saveExecutionAnswers(
+  executionId: string,
+  answers: Array<{ field_key: string; answer_text: string }>,
+): Promise<ExecutionWorkspace> {
+  return request<ExecutionWorkspace>(`/api/v1/executions/${executionId}/answers`, {
+    method: "POST",
+    body: JSON.stringify({ answers }),
+  });
+}
+
+export function authorizeExecution(executionId: string): Promise<ExecutionWorkspace> {
+  return request<ExecutionWorkspace>(`/api/v1/executions/${executionId}/authorize`, {
+    method: "POST",
+  });
+}
+
+export function submitExecution(executionId: string): Promise<ExecutionRunAccepted> {
+  return request<ExecutionRunAccepted>(`/api/v1/executions/${executionId}/submit`, {
+    method: "POST",
+  });
+}
+
+export function pauseExecution(executionId: string): Promise<ExecutionWorkspace> {
+  return request<ExecutionWorkspace>(`/api/v1/executions/${executionId}/pause`, {
+    method: "POST",
+  });
+}
+
+export function cancelExecution(executionId: string): Promise<ExecutionWorkspace> {
+  return request<ExecutionWorkspace>(`/api/v1/executions/${executionId}/cancel`, {
+    method: "POST",
+  });
+}
+
+export function executionScreenshotUrl(executionId: string, evidenceId: string): string {
+  return `${API_BASE_URL}/api/v1/executions/${executionId}/evidence/${evidenceId}/screenshot`;
 }

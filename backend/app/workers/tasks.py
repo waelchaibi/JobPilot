@@ -8,6 +8,7 @@ from app.modules.analytics.service import generate_scheduled_weekly_report
 from app.modules.applications.service import evaluate_follow_up_reminders as run_follow_up_reminders
 from app.modules.applications.service import execute_interview_prep_run
 from app.modules.documents.service import execute_generation_run
+from app.modules.execution.service import execute_execution_run
 from app.modules.jobs.analysis import execute_extraction_run
 from app.modules.matching.service import execute_match_run
 from app.modules.preparation.service import execute_preparation_run
@@ -60,6 +61,21 @@ def execute_preparation(self, run_id: str) -> None:
         "Executing preparation run %s task_id=%s", run_id, getattr(self.request, "id", None)
     )
     execute_preparation_run(UUID(run_id))
+
+
+@celery_app.task(
+    name="app.workers.tasks.execute_application_execution",
+    bind=True,
+    acks_late=True,
+    autoretry_for=(),
+)
+def execute_application_execution(self, run_id: str) -> None:
+    logger.info(
+        "Executing application execution run %s task_id=%s",
+        run_id,
+        getattr(self.request, "id", None),
+    )
+    execute_execution_run(UUID(run_id))
 
 
 @celery_app.task(name="app.workers.tasks.execute_interview_prep", bind=True, acks_late=True)

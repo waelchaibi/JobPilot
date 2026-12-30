@@ -115,7 +115,8 @@ class ApplicationRead(ORMModel):
     job_status: str | None = None
     allowed_next_statuses: list[str] = Field(default_factory=list)
     pipeline_disclaimer: str = (
-        "JobPilot records pipeline activity. It does not submit applications or send messages."
+        "Pipeline status is separate from execution. "
+        "A candidate-recorded applied status is not portal confirmation."
     )
 
 

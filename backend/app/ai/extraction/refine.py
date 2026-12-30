@@ -16,7 +16,8 @@ _BENEFIT = re.compile(
     r"carte\s+restaurant|titres?(?:\s+restaurant)?|remboursement|"
     r"transport|mutuelle|prévoyance|prevoyance|rtt|congés|conges|"
     r"navigo|prime|bonus annuel|intéressement|interessement|"
-    r"macbook|laptop|equipment|internship\s+allowance|allowance|"
+    r"macbook|laptop|equipment|hardware|internship\s+allowance|allowance|"
+    r"internship\s+package|\bpackage\s+with\s+hardware\b|"
     r"what we offer|ce que nous offrons)\b",
     re.I,
 )

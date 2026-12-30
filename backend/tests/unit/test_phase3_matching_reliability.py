@@ -209,6 +209,24 @@ def test_benefits_not_kept_as_experience_requirement() -> None:
     assert refined.requirements[0].requirement_type == "preferred"
 
 
+def test_internship_package_hardware_not_experience_or_technical() -> None:
+    sentence = "Competitive internship package with hardware"
+    raw = JobExtractionResult(
+        requirements=[
+            ExtractedRequirement(
+                name=sentence[:255],
+                normalized_name=sentence.lower()[:255],
+                requirement_type="required",
+                category="experience",
+                evidence_text=sentence,
+            )
+        ]
+    )
+    refined = refine_job_requirements(raw)
+    assert refined.requirements[0].category == "other"
+    assert refined.requirements[0].requirement_type == "preferred"
+
+
 def test_invalid_education_label_not() -> None:
     raw = JobExtractionResult(
         education_requirements="Not",

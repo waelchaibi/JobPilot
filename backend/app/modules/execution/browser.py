@@ -90,6 +90,7 @@ class _PlaywrightThread:
 
     def __init__(self) -> None:
         self._jobs: queue.Queue[Any] = queue.Queue()
+        self._pump = None
         self._thread = threading.Thread(
             target=self._run,
             name="jobpilot-playwright",
@@ -97,9 +98,21 @@ class _PlaywrightThread:
         )
         self._thread.start()
 
+    def set_pump(self, pump) -> None:
+        self._pump = pump
+
     def _run(self) -> None:
         while True:
-            item = self._jobs.get()
+            try:
+                item = self._jobs.get(timeout=0.1)
+            except queue.Empty:
+                pump = self._pump
+                if pump is not None:
+                    try:
+                        pump()
+                    except Exception:
+                        logger.info("Browser event pump skipped")
+                continue
             if item is None:
                 return
             fn, args, kwargs, done = item
@@ -249,6 +262,7 @@ class PersistentBrowserManager:
                 self._context = context
                 self._page_raw = page
                 self.page = PlaywrightProxy(page)
+                _PLAYWRIGHT_THREAD.set_pump(self._pump_events)
                 self._candidate_id = profile.id
                 self._user_dir = user_dir
                 row.profile_dir_key = str(profile.id)
@@ -464,6 +478,12 @@ class PersistentBrowserManager:
         )
         db.commit()
 
+    def _pump_events(self) -> None:
+        page = self._page_raw
+        if page is None:
+            return
+        page.wait_for_timeout(50)
+
     def _close_runtime(self) -> None:
         context = self._context
         playwright = self._playwright
@@ -483,6 +503,7 @@ class PersistentBrowserManager:
                 except Exception:
                     logger.info("Playwright runtime already stopped")
 
+        _PLAYWRIGHT_THREAD.set_pump(None)
         if context is not None or playwright is not None:
             _PLAYWRIGHT_THREAD.call(closer)
         self._context = None

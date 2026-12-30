@@ -187,10 +187,12 @@ export function ExecutionWorkspace({ jobId }: Props) {
     }
   }
 
-  const filled = workspace?.evidence.find((item) => item.kind === "filled_form");
-  const confirmation = workspace?.evidence.find(
-    (item) => item.kind === "confirmation" && item.reliable,
-  );
+  const filled = [...(workspace?.evidence || [])]
+    .reverse()
+    .find((item) => item.kind === "filled_form");
+  const confirmation = [...(workspace?.evidence || [])]
+    .reverse()
+    .find((item) => item.kind === "confirmation" && item.reliable);
 
   return (
     <div className="mx-auto flex min-h-screen max-w-6xl flex-col gap-6 px-4 py-8">
@@ -389,6 +391,17 @@ export function ExecutionWorkspace({ jobId }: Props) {
                 Simulated {workspace.challenge_kind || "CAPTCHA or MFA"} detected. JobPilot did not
                 bypass the challenge and did not submit.
               </p>
+              {workspace.evidence
+                .filter((item) => item.kind === "challenge" && item.has_screenshot)
+                .slice(-1)
+                .map((item) => (
+                  <img
+                    key={item.id}
+                    className="mt-3 max-w-full rounded-xl border border-slate-200"
+                    alt="Synthetic portal challenge"
+                    src={executionScreenshotUrl(workspace.id, item.id)}
+                  />
+                ))}
             </section>
           ) : null}
 

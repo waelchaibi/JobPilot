@@ -5,6 +5,7 @@ from app.core.errors import AppError
 from app.workers.tasks import (
     discover_jobs,
     execute_application_execution,
+    execute_browser_command,
     execute_extraction,
     execute_generation,
     execute_interview_prep,
@@ -44,6 +45,10 @@ def enqueue_preparation(run_id: UUID) -> str | None:
 
 def enqueue_execution(run_id: UUID) -> str | None:
     return _enqueue(execute_application_execution, str(run_id))
+
+
+def enqueue_browser_command(action: str, url: str | None = None) -> str | None:
+    return _enqueue(execute_browser_command, action, url)
 
 
 def enqueue_interview_prep(run_id: UUID) -> str | None:

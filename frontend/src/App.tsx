@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { getAuthStatus, logout } from "./api/client";
 import { ApplicationPipeline } from "./pages/ApplicationPipeline";
+import { BrowserPage } from "./pages/BrowserPage";
 import { DocumentReview } from "./pages/DocumentReview";
 import { EvaluationDashboard } from "./pages/EvaluationDashboard";
 import { ExecutionWorkspace } from "./pages/ExecutionWorkspace";
@@ -24,7 +25,8 @@ type View =
   | "profile"
   | "evaluation"
   | "preparation"
-  | "execution";
+  | "execution"
+  | "browser";
 
 export default function App() {
   const [view, setView] = useState<View>("search");
@@ -127,6 +129,15 @@ export default function App() {
           <button
             type="button"
             className={`rounded-full px-4 py-2 text-sm ${
+              view === "browser" ? "bg-slate-900 text-white" : "bg-slate-100"
+            }`}
+            onClick={() => setView("browser")}
+          >
+            JobPilot Browser
+          </button>
+          <button
+            type="button"
+            className={`rounded-full px-4 py-2 text-sm ${
               view === "weekly" ? "bg-slate-900 text-white" : "bg-slate-100"
             }`}
             onClick={() => setView("weekly")}
@@ -175,6 +186,7 @@ export default function App() {
         <PreparationWorkspace jobId={prepareJobId} onExecuteApplication={openExecution} />
       ) : null}
       {view === "execution" && prepareJobId ? <ExecutionWorkspace jobId={prepareJobId} /> : null}
+      {view === "browser" ? <BrowserPage /> : null}
       {view === "weekly" ? <WeeklyReport /> : null}
       {view === "profile" ? <ProfilePage /> : null}
       {view === "evaluation" ? <EvaluationDashboard /> : null}

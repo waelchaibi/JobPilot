@@ -109,6 +109,8 @@ Phase 5 implements application preparation in `modules/preparation`. For one job
 
 Phase 6 implements controlled application execution in `modules/execution`. Playwright drives a synthetic local portal. Browser work runs on the existing Celery worker and is not retried automatically. The only implemented adapter is `synthetic_local`. Greenhouse, Lever, Workday, SmartRecruiters, LinkedIn Easy Apply, and generic career pages stay planned and disabled. Default policy is preparation only. Submit requires explicit authorization and reliable portal confirmation. CAPTCHA, MFA, and anti-bot challenges stop the run without submitting. Matching scoring version 2.0, the evaluation laboratory, and preparation factual rules stay unchanged.
 
+Phase 7 adds a dedicated persistent Playwright browser with an isolated profile directory. The candidate signs in manually. Execution borrows a page from that browser instead of launching a fresh headless Chromium for every run. PostgreSQL stores browser status and a profile lock. The synthetic portal remains the automated test target. Employer API keys are not required to fill a form. Opening a site is not platform support.
+
 ### `workers`
 Owns Celery configuration, task definitions, schedules, retries and task routing.
 
@@ -182,6 +184,8 @@ The target local stack is:
 - `redis`
 
 Sprint 6 keeps those services and stores uploaded and generated files in a private local volume mounted into the API and worker.
+
+Phase 7 mounts a private browser-profile volume on the worker. The worker concurrency for the persistent browser is 1 so two Chromium processes cannot open the same profile.
 
 Sprint 7 keeps the same Compose services. Daily follow-up evaluation and weekly report generation run on the existing scheduler and worker.
 

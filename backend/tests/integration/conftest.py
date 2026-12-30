@@ -9,6 +9,7 @@ from app.modules.sources.models import JobSource
 from app.modules.sources.service import LIVE_SOURCE_NAMES, ensure_default_sources
 
 TABLES = (
+    "application_browser_sessions",
     "application_execution_evidence",
     "application_execution_interventions",
     "application_execution_mappings",
@@ -51,6 +52,22 @@ TABLES = (
     "projects",
     "candidate_profile",
 )
+
+
+@pytest.fixture(autouse=True)
+def reset_persistent_browser() -> None:
+    from shutil import rmtree
+
+    from app.config import get_settings
+    from app.modules.execution.browser import profile_root, reset_browser_manager
+
+    reset_browser_manager()
+    root = profile_root()
+    if root.exists():
+        rmtree(root, ignore_errors=True)
+    get_settings.cache_clear()
+    yield
+    reset_browser_manager()
 
 
 @pytest.fixture(autouse=True)

@@ -28,7 +28,10 @@ class AuthenticationMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
         if request.url.path in PUBLIC_PATHS:
             return await call_next(request)
-        if not request.url.path.startswith("/api/"):
+        if not (
+            request.url.path.startswith("/api/")
+            or request.url.path.startswith("/synthetic-portal")
+        ):
             return await call_next(request)
         token = request.cookies.get(settings.auth_cookie_name)
         username = session_username(token, settings)

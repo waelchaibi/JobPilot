@@ -146,6 +146,10 @@ flowchart TD
 
 `submitted` requires an authorized submit attempt and a confirmation id on the confirmation page. If confirmation cannot be read, the status is `submission_unverified` and the run is not retried automatically. Preparation status, execution status, and pipeline status stay distinct. Real recruitment sites stay disabled.
 
+## 5a. JobPilot Browser workflow
+
+The candidate starts the dedicated persistent browser, opens the synthetic portal, and signs in by hand when the portal asks. JobPilot observes the login page and waits. After a restart, the same profile directory keeps the synthetic session cookie. Fill and submit still use the execution state machine. A redirect off the allowlist is refused.
+
 ## 6. Interview preparation workflow
 
 Inputs:

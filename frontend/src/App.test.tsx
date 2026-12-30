@@ -1367,3 +1367,64 @@ describe("Application execution", () => {
   });
 });
 
+describe("JobPilot Browser", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("shows browser status, current site, and manual login copy", async () => {
+    const user = userEvent.setup();
+    let status = "stopped";
+    let host: string | null = null;
+    const payload = () => ({
+      status,
+      login_state: status === "awaiting_login" ? "awaiting_login" : "unknown",
+      current_url: host ? "http://127.0.0.1:8000/synthetic-portal/jobs/j11/apply" : null,
+      current_host: host,
+      lock_owner: status === "stopped" ? null : "42",
+      locked: status !== "stopped",
+      last_error_code: null,
+      last_error_summary: null,
+      disclaimer: "JobPilot Browser is a dedicated persistent browser. Sign in yourself.",
+      supported_platform: false,
+      synthetic_portal_only: true,
+      updated_at: null,
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.endsWith("/api/v1/auth/status")) {
+          return jsonResponse({ auth_required: false, authenticated: true, username: null });
+        }
+        if (url.endsWith("/api/v1/browser") && (!init?.method || init.method === "GET")) {
+          return jsonResponse(payload());
+        }
+        if (url.endsWith("/api/v1/browser/start") && init?.method === "POST") {
+          status = "ready";
+          return jsonResponse(payload());
+        }
+        if (url.endsWith("/api/v1/browser/open") && init?.method === "POST") {
+          status = "awaiting_login";
+          host = "127.0.0.1";
+          return jsonResponse(payload());
+        }
+        return jsonResponse({ detail: { message: `Unhandled ${url}` } }, 500);
+      }),
+    );
+
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "JobPilot Browser" }));
+    expect(await screen.findByRole("heading", { name: "JobPilot Browser" })).toBeInTheDocument();
+    expect(screen.getByTestId("browser-status")).toHaveTextContent("stopped");
+    expect(screen.getAllByText(/Sign in yourself/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Real recruitment platforms are not supported/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Start browser" }));
+    expect(await screen.findByTestId("browser-status")).toHaveTextContent("ready");
+    await user.click(screen.getByRole("button", { name: "Open page" }));
+    expect(await screen.findByTestId("browser-site")).toHaveTextContent("127.0.0.1");
+    expect(screen.getByTestId("browser-login-wait")).toHaveTextContent("Sign in manually");
+  });
+});
+

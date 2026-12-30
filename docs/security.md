@@ -51,6 +51,14 @@ Phase 6 execution notes:
 - Screenshots and filled documents stay in private storage. Logs may include execution id, job id, adapter, status, and error code. Logs must not include API keys, cookies, MFA codes, passwords, full CV text, or filled email, phone, or salary values.
 - Tests and proof use synthetic P1. They do not use the owner profile or a real candidate account.
 
+Phase 7 browser notes:
+- The persistent browser uses a JobPilot profile directory, never the owner's Chrome or Chromium profile.
+- The candidate signs in manually. JobPilot does not store or type portal passwords.
+- Every navigation and redirect is rechecked against the synthetic-portal allowlist. Private or non-allowlisted redirect targets are refused.
+- Cookies stay in the private profile directory, including a storage-state snapshot used when headless Chromium does not flush cookies to disk. API payloads and logs do not include cookies or passwords.
+- Form labels remain untrusted. Classification uses the versioned prompt and fences the label as data.
+- `/synthetic-portal` requires the same production session as `/api/v1` when authentication is enabled.
+
 ## 5. API and deployment
 
 - Add authentication before exposing the app outside localhost.

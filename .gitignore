@@ -32,6 +32,8 @@ frontend/.vite/
 # Local data and personal documents
 data/documents/**
 !data/documents/.gitkeep
+data/browser-profiles/**
+!data/browser-profiles/.gitkeep
 data/imports/**
 !data/imports/.gitkeep
 data/backups/**

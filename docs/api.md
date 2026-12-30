@@ -330,6 +330,21 @@ Execution statuses are independent of preparation and pipeline status: `not_star
 
 The synthetic portal is served at `/synthetic-portal` on the API process. It is not a recruitment site. Discovery fetch rules stay unchanged. Execution uses a separate allowlist that permits only that local portal.
 
+## 13a. JobPilot Browser
+
+Phase 7 adds a dedicated persistent Playwright browser. All routes below are under `/api/v1`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/browser` | Read browser status, login state, current allowlisted host, and lock |
+| POST | `/browser/start` | Start the persistent browser |
+| POST | `/browser/stop` | Stop the persistent browser and release the profile lock |
+| POST | `/browser/restart` | Stop and start the same profile directory so cookies can persist |
+| POST | `/browser/open` | Open an allowlisted synthetic-portal URL |
+| POST | `/browser/confirm-login` | Record that the candidate signed in manually |
+
+The candidate signs in by hand. JobPilot does not type passwords, MFA codes, or CAPTCHA answers. Opening a URL does not mark a platform supported. Cookies stay in the private profile directory and are not returned by the API.
+
 Allowlisted list filters: `job_id`, `status`.
 
 ## 14. Health and readiness

@@ -41,6 +41,7 @@ export type ExecutionWorkspace = {
   policy: { mode: string; paused: boolean; disabled: boolean };
   disclaimer: string;
   synthetic_portal: boolean;
+  login_required?: boolean;
   job: {
     id: string;
     title: string | null;

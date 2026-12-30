@@ -223,3 +223,40 @@ class ApplicationExecutionEvidence(Base):
     )
 
     execution: Mapped[ApplicationExecution] = relationship(back_populates="evidence")
+
+
+class ApplicationBrowserSession(Base):
+    __tablename__ = "application_browser_sessions"
+    __table_args__ = (
+        UniqueConstraint("candidate_id", name="uq_application_browser_sessions_candidate"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    candidate_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("candidate_profile.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    status: Mapped[str] = mapped_column(String(50), nullable=False, default="stopped")
+    login_state: Mapped[str] = mapped_column(String(50), nullable=False, default="unknown")
+    profile_dir_key: Mapped[str] = mapped_column(String(255), nullable=False)
+    current_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    current_host: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    lock_owner: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    lock_acquired_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    lock_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    last_heartbeat_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    last_error_code: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    last_error_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )

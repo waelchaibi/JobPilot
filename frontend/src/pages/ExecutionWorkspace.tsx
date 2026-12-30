@@ -238,6 +238,12 @@ export function ExecutionWorkspace({ jobId }: Props) {
             <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-950">
               Synthetic local portal. This is not a real recruitment site.
             </p>
+            {workspace.login_required ? (
+              <p className="mt-2 text-sm text-slate-700" data-testid="execution-login">
+                Sign in manually in the JobPilot browser, then resume. JobPilot will not type the
+                password.
+              </p>
+            ) : null}
             <p className="mt-2 text-sm text-slate-700">{workspace.disclaimer}</p>
             <div className="mt-4 grid gap-3 md:grid-cols-3">
               <label className="text-sm">

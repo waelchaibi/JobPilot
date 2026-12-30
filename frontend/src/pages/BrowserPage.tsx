@@ -28,11 +28,27 @@ export function BrowserPage() {
     });
   }, []);
 
+  async function waitUntilSettled(current: JobPilotBrowser): Promise<JobPilotBrowser> {
+    let next = current;
+    for (let attempt = 0; attempt < 130 && next.status === "starting"; attempt += 1) {
+      await new Promise((resolve) => {
+        window.setTimeout(resolve, 1000);
+      });
+      next = await getBrowser();
+      setBrowser(next);
+    }
+    return next;
+  }
+
   async function run(action: () => Promise<JobPilotBrowser>) {
     setBusy(true);
     setError(null);
     try {
-      setBrowser(await action());
+      const next = await waitUntilSettled(await action());
+      setBrowser(next);
+      if (next.status === "failed" && next.last_error_summary) {
+        setError(next.last_error_summary);
+      }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "The JobPilot browser command failed.");
       await refresh().catch(() => undefined);

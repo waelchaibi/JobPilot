@@ -67,6 +67,23 @@ def test_deterministic_field_keys_and_unresolved_required() -> None:
     assert [item["field_key"] for item in missing] == ["salary_expectation"]
 
 
+def test_local_desktop_can_open_a_visible_browser(monkeypatch) -> None:
+    from app.config import get_settings
+    from app.core.errors import AppError
+    from app.modules.execution.browser import _start_error_summary, browser_runs_headless
+
+    monkeypatch.setenv("BROWSER_HEADLESS", "false")
+    monkeypatch.setenv("DISPLAY", ":1")
+    get_settings.cache_clear()
+    assert browser_runs_headless() is False
+    monkeypatch.setenv("BROWSER_HEADLESS", "true")
+    get_settings.cache_clear()
+    assert browser_runs_headless() is True
+    error = AppError(500, "BROWSER_START_FAILED", "Chromium exited before the page opened.")
+    assert _start_error_summary(error) == "Chromium exited before the page opened."
+    get_settings.cache_clear()
+
+
 def test_lifecycle_start_and_submit_gates() -> None:
     assert can_start("not_started")
     assert can_start("awaiting_user")

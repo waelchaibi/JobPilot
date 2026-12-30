@@ -2,7 +2,7 @@ import logging
 from uuid import UUID
 
 from celery.exceptions import SoftTimeLimitExceeded
-from celery.signals import task_failure, worker_ready
+from celery.signals import task_failure, worker_process_init, worker_ready
 
 from app.core.db import SessionLocal
 from app.modules.analytics.service import generate_scheduled_weekly_report
@@ -185,6 +185,13 @@ def execute_browser_command(self, action: str, url: str | None = None) -> dict:
         raise ValueError(f"Unknown browser command {action}")
     finally:
         db.close()
+
+
+@worker_process_init.connect
+def start_playwright_after_worker_fork(**_kwargs) -> None:
+    from app.modules.execution.browser import prepare_browser_runtime
+
+    prepare_browser_runtime()
 
 
 @worker_ready.connect

@@ -343,7 +343,7 @@ Phase 7 adds a dedicated persistent Playwright browser. All routes below are und
 | POST | `/browser/open` | Open an allowlisted synthetic-portal URL |
 | POST | `/browser/confirm-login` | Record that the candidate signed in manually |
 
-The candidate signs in by hand. JobPilot does not type passwords, MFA codes, or CAPTCHA answers. Opening a URL does not mark a platform supported. Cookies stay in the private profile directory and are not returned by the API.
+The candidate signs in by hand. JobPilot does not type passwords, MFA codes, or CAPTCHA answers. Opening a URL does not mark a platform supported. Cookies stay in the private profile directory and are not returned by the API. `POST /browser/start` queues the worker and returns `starting`. The worker starts Playwright after the process forks, then writes `ready` or `failed` with the real start error.
 
 Allowlisted list filters: `job_id`, `status`.
 

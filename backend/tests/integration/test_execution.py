@@ -525,3 +525,52 @@ def test_interrupted_submit_recovers_as_unverified(client, portal_base) -> None:
     assert workspace["status"] == "submission_unverified"
     retry = client.post(f"/api/v1/executions/{execution_id}/submit")
     assert retry.status_code == 409
+
+
+def test_forked_worker_can_start_the_browser() -> None:
+    import os
+
+    from app.core.db import SessionLocal, engine
+    from app.modules.execution.browser import (
+        get_browser_manager,
+        playwright_thread,
+        prepare_browser_runtime,
+    )
+    from app.modules.profile.service import get_or_create_profile
+
+    prepare_browser_runtime()
+    parent_thread = playwright_thread()
+    assert parent_thread.is_alive()
+    read_fd, write_fd = os.pipe()
+    pid = os.fork()
+    if pid == 0:
+        os.close(read_fd)
+        try:
+            engine.dispose()
+            prepare_browser_runtime()
+            child_thread = playwright_thread()
+            if not child_thread.is_alive():
+                raise RuntimeError("forked worker has no Playwright thread")
+            db = SessionLocal()
+            try:
+                get_or_create_profile(db)
+                row = get_browser_manager().start(db)
+                if row.status != "ready" or not get_browser_manager().running:
+                    raise RuntimeError(
+                        row.last_error_summary or f"browser status {row.status}"
+                    )
+                get_browser_manager().stop(db)
+            finally:
+                db.close()
+            os.write(write_fd, b"ready")
+            os._exit(0)
+        except BaseException as exc:
+            os.write(write_fd, str(exc).encode("utf-8", "replace")[:500])
+            os._exit(1)
+    os.close(write_fd)
+    output = os.read(read_fd, 500).decode("utf-8", "replace")
+    os.close(read_fd)
+    _waited, status = os.waitpid(pid, 0)
+    assert os.WIFEXITED(status), output
+    assert os.WEXITSTATUS(status) == 0, output
+    assert output == "ready"

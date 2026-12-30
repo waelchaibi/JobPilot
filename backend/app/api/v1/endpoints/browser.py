@@ -25,6 +25,8 @@ def _dispatch(db: Session, action: str, url: str | None = None) -> dict:
         if action == "open":
             return browser_service.open_browser_url(db, url or "")
         return browser_service.confirm_browser_login(db)
+    if action in {"start", "restart"}:
+        browser_service.mark_browser_starting(db)
     enqueue_browser_command(action, url)
     return browser_service.browser_payload(db)
 

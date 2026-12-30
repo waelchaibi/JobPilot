@@ -56,6 +56,7 @@ Phase 7 browser notes:
 - The candidate signs in manually. JobPilot does not store or type portal passwords.
 - Every navigation and redirect is rechecked against the synthetic-portal allowlist. Private or non-allowlisted redirect targets are refused.
 - Cookies stay in the private profile directory, including a storage-state snapshot used when headless Chromium does not flush cookies to disk. API payloads and logs do not include cookies or passwords.
+- A local desktop run can open a visible JobPilot browser window. Automated tests and production stay headless. JobPilot still does not bypass CAPTCHA, MFA, or platform terms.
 - Form labels remain untrusted. Classification uses the versioned prompt and fences the label as data.
 - `/synthetic-portal` requires the same production session as `/api/v1` when authentication is enabled.
 

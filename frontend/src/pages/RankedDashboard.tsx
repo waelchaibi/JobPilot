@@ -45,7 +45,11 @@ async function waitForRun(runId: string): Promise<void> {
   throw new Error("Match recalculation is still running.");
 }
 
-export function RankedDashboard() {
+export function RankedDashboard({
+  onPrepareApplication,
+}: {
+  onPrepareApplication?: (jobId: string) => void;
+}) {
   const [matches, setMatches] = useState<MatchListItem[]>([]);
   const [selected, setSelected] = useState<MatchDetail | null>(null);
   const [history, setHistory] = useState<MatchDetail[]>([]);
@@ -239,6 +243,15 @@ export function RankedDashboard() {
             <div className="mt-4 grid gap-4" data-testid="score-breakdown">
               <div>
                 <h3 className="text-2xl font-semibold">{displayTitle(selected)}</h3>
+                {onPrepareApplication ? (
+                  <button
+                    type="button"
+                    className="w-fit rounded-lg bg-amber-500 px-4 py-2 text-sm font-medium text-slate-950"
+                    onClick={() => onPrepareApplication(selected.job_id)}
+                  >
+                    Prepare application
+                  </button>
+                ) : null}
                 <p className="text-sm text-slate-600">
                   Ranking score {formatScore(selected.overall_score, selected.compatibility_status)} ·
                   coverage {selected.coverage.toFixed(1)}% · version {selected.scoring_version}

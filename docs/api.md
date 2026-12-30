@@ -273,7 +273,34 @@ Match scores remain a prioritization aid. Junior ranking changes order only and 
 
 Extracted CV facts stay unverified until `POST /profile/cv/extractions/{run_id}/verify` with `confirm: true`. Unverified extraction does not change the candidate profile. CV extraction `status` is `succeeded`, `partial`, `empty`, `provider_unavailable`, `invalid_response`, or `failed`. Empty extraction is not `succeeded` and cannot be verified. Verify accepts optional `overwrite_existing`. Without that consent, manually edited profile fields stay unchanged. Matching uses the verified profile.
 
-## 12. Health and readiness
+## 12. Application preparation
+
+Implemented in Phase 5. All routes below are under `/api/v1`. Preparation drafts a job-specific tailored CV, cover letter, and application questions from the verified profile. It does not overwrite the master CV or the saved profile, and it does not submit applications.
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/jobs/{job_id}/preparations` | Create or return the preparation for this job |
+| GET | `/preparations` | List preparations |
+| GET | `/preparations/{preparation_id}` | Workspace payload |
+| POST | `/preparations/{preparation_id}/generate` | Queue analysis, drafts, questions, and PDF render |
+| GET | `/preparations/runs/{run_id}` | Poll a preparation run |
+| GET | `/preparations/{preparation_id}/versions` | List versions |
+| GET | `/preparations/{preparation_id}/versions/{version}` | One version |
+| GET | `/preparations/{preparation_id}/compare` | Master CV beside the current tailored CV |
+| PATCH | `/preparations/{preparation_id}/answers` | Save user answers on the preparation only |
+| POST | `/preparations/{preparation_id}/review` | Move `draft` to `ready_for_review` |
+| POST | `/preparations/{preparation_id}/ready` | Move `ready_for_review` to `ready` |
+| GET | `/preparations/{preparation_id}/documents/{document_id}/pdf` | Download the tailored CV or cover letter PDF |
+
+`POST /preparations/{preparation_id}/generate` returns HTTP 202 with `run_id`. Poll `/preparations/runs/{run_id}` until `status` is `succeeded` or `failed`. A live provider failure marks the run `failed` and does not fall back to the fixture provider.
+
+Lifecycle values are `not_started`, `preparing`, `draft`, `ready_for_review`, and `ready`. There is no submission status. Responses keep `submitted_externally: false`. Marking `ready` does not create an application or send a message.
+
+Drafts use only verified profile facts. A job skill with no profile skill evidence is a gap and is not written onto the CV or letter as a candidate skill. Missing salary expectation or start date is listed as `needs_user_input`. A later user answer is stored on the preparation only.
+
+Allowlisted list filters: `job_id`, `status`. Existing `POST /documents/generate` remains available.
+
+## 13. Health and readiness
 
 All routes, including health and readiness, live under `/api/v1`.
 

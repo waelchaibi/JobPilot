@@ -8,6 +8,7 @@ from app.workers.tasks import (
     execute_generation,
     execute_interview_prep,
     execute_match_recalculation,
+    execute_preparation,
     execute_search,
 )
 
@@ -34,6 +35,10 @@ def enqueue_match_recalculation(run_id: UUID) -> str | None:
 
 def enqueue_generation(run_id: UUID) -> str | None:
     return _enqueue(execute_generation, str(run_id))
+
+
+def enqueue_preparation(run_id: UUID) -> str | None:
+    return _enqueue(execute_preparation, str(run_id))
 
 
 def enqueue_interview_prep(run_id: UUID) -> str | None:

@@ -105,6 +105,8 @@ Sprint 6 implements document upload, private local storage, versioned generated 
 
 Sprint 7 implements the application pipeline, event timeline, follow-up reminders, interview preparation packs, in-app notifications, dashboard summary and weekly reports. Reminder evaluation and weekly report generation reuse the existing Celery worker and beat schedule. LangGraph workflows remain pending.
 
+Phase 5 implements application preparation in `modules/preparation`. For one job it drafts a tailored CV, cover letter, and application questions from the verified profile, stores PDF versions, and lists missing salary or start date as needing user input. Generation does not overwrite the master CV or the saved profile. Preparation status stays independent of the application pipeline and has no submission value. Matching scoring version 2.0 and the evaluation laboratory stay unchanged. Existing Sprint 6 document generation remains available.
+
 ### `workers`
 Owns Celery configuration, task definitions, schedules, retries and task routing.
 

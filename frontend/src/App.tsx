@@ -5,6 +5,7 @@ import { ApplicationPipeline } from "./pages/ApplicationPipeline";
 import { DocumentReview } from "./pages/DocumentReview";
 import { EvaluationDashboard } from "./pages/EvaluationDashboard";
 import { JobExplorer } from "./pages/JobExplorer";
+import { PreparationWorkspace } from "./pages/PreparationWorkspace";
 import { ProfilePage } from "./pages/ProfilePage";
 import { RankedDashboard } from "./pages/RankedDashboard";
 import { SearchPage } from "./pages/SearchPage";
@@ -20,12 +21,19 @@ type View =
   | "applications"
   | "weekly"
   | "profile"
-  | "evaluation";
+  | "evaluation"
+  | "preparation";
 
 export default function App() {
   const [view, setView] = useState<View>("search");
+  const [prepareJobId, setPrepareJobId] = useState<string | null>(null);
   const [auth, setAuth] = useState<AuthStatus | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
+
+  function openPreparation(jobId: string) {
+    setPrepareJobId(jobId);
+    setView("preparation");
+  }
 
   useEffect(() => {
     getAuthStatus()
@@ -149,11 +157,16 @@ export default function App() {
           ) : null}
         </div>
       </nav>
-      {view === "search" ? <SearchPage /> : null}
-      {view === "dashboard" ? <RankedDashboard /> : null}
-      {view === "explorer" ? <JobExplorer /> : null}
+      {view === "search" ? <SearchPage onPrepareApplication={openPreparation} /> : null}
+      {view === "dashboard" ? <RankedDashboard onPrepareApplication={openPreparation} /> : null}
+      {view === "explorer" ? <JobExplorer onPrepareApplication={openPreparation} /> : null}
       {view === "review" ? <DocumentReview /> : null}
-      {view === "applications" ? <ApplicationPipeline /> : null}
+      {view === "applications" ? (
+        <ApplicationPipeline onPrepareApplication={openPreparation} />
+      ) : null}
+      {view === "preparation" && prepareJobId ? (
+        <PreparationWorkspace jobId={prepareJobId} />
+      ) : null}
       {view === "weekly" ? <WeeklyReport /> : null}
       {view === "profile" ? <ProfilePage /> : null}
       {view === "evaluation" ? <EvaluationDashboard /> : null}

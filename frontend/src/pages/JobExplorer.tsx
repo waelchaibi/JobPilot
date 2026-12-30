@@ -9,7 +9,11 @@ function displayTitle(job: JobListItem | JobDetail): string {
   return job.title || "Untitled listing";
 }
 
-export function JobExplorer() {
+export function JobExplorer({
+  onPrepareApplication,
+}: {
+  onPrepareApplication?: (jobId: string) => void;
+}) {
   const [jobs, setJobs] = useState<JobListItem[]>([]);
   const [selected, setSelected] = useState<JobDetail | null>(null);
   const [statusFilter, setStatusFilter] = useState<JobStatus | "all">("all");
@@ -294,6 +298,15 @@ export function JobExplorer() {
                 <p className="text-sm text-slate-600">Dismiss reason: {selected.dismiss_reason}</p>
               ) : null}
               <div className="flex flex-wrap gap-3">
+                {onPrepareApplication ? (
+                  <button
+                    type="button"
+                    className="rounded-lg bg-amber-500 px-4 py-2 font-medium text-slate-950"
+                    onClick={() => onPrepareApplication(selected.id)}
+                  >
+                    Prepare application
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   className="rounded-lg bg-emerald-600 px-4 py-2 text-white disabled:opacity-60"

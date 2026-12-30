@@ -51,7 +51,11 @@ async function waitForSearch(runId: string, onUpdate: (run: SearchRun) => void):
   throw new Error("The search is still running.");
 }
 
-export function SearchPage() {
+export function SearchPage({
+  onPrepareApplication,
+}: {
+  onPrepareApplication?: (jobId: string) => void;
+}) {
   const [role, setRole] = useState("AI Engineer");
   const [locations, setLocations] = useState("France, Luxembourg");
   const [experience, setExperience] = useState("Junior, Graduate");
@@ -355,6 +359,15 @@ export function SearchPage() {
               <p>
                 {selected.company_name || "Unknown company"} · {selected.location_text || "Unknown"}
               </p>
+              {onPrepareApplication ? (
+                <button
+                  type="button"
+                  className="w-fit rounded-lg bg-amber-500 px-4 py-2 font-medium text-slate-950"
+                  onClick={() => onPrepareApplication(selected.job_id)}
+                >
+                  Prepare application
+                </button>
+              ) : null}
               <p>Attribution: {selected.attribution.join(", ") || selected.source_name || "Unknown"}</p>
               {(selected.source_urls?.length ? selected.source_urls : selected.canonical_url ? [selected.canonical_url] : []).map(
                 (url) => (

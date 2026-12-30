@@ -46,7 +46,11 @@ function displayTitle(application: ApplicationRecord): string {
   return application.title || "Untitled listing";
 }
 
-export function ApplicationPipeline() {
+export function ApplicationPipeline({
+  onPrepareApplication,
+}: {
+  onPrepareApplication?: (jobId: string) => void;
+}) {
   const [applications, setApplications] = useState<ApplicationRecord[]>([]);
   const [shortlisted, setShortlisted] = useState<JobListItem[]>([]);
   const [selected, setSelected] = useState<ApplicationRecord | null>(null);
@@ -316,6 +320,15 @@ export function ApplicationPipeline() {
                   {selected.company_name || "Unknown company"} · {selected.status}
                 </p>
                 <p className="mt-2 text-sm text-slate-600">{selected.pipeline_disclaimer}</p>
+                {onPrepareApplication ? (
+                  <button
+                    type="button"
+                    className="mt-3 rounded-lg bg-amber-500 px-4 py-2 text-sm font-medium text-slate-950"
+                    onClick={() => onPrepareApplication(selected.job_id)}
+                  >
+                    Prepare application
+                  </button>
+                ) : null}
               </header>
               <div id="event-timeline">
                 <h3 className="font-medium">Event timeline</h3>

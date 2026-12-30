@@ -387,3 +387,141 @@ def test_real_destination_is_rejected(client) -> None:
         "DESTINATION_NOT_ALLOWED",
         "ADAPTER_NOT_IMPLEMENTED",
     }
+
+
+def test_persistent_login_survives_browser_restart(client, portal_base) -> None:
+    from app.core.db import SessionLocal
+    from app.modules.execution.browser import get_browser_manager
+
+    started = client.post("/api/v1/browser/start")
+    assert started.status_code == 200, started.text
+    login_url = f"{portal_base}/synthetic-portal/jobs/j11-login/apply?scenario=login"
+    opened = client.post("/api/v1/browser/open", json={"url": login_url})
+    assert opened.status_code == 200, opened.text
+    assert opened.json()["status"] == "awaiting_login"
+    db = SessionLocal()
+    try:
+        page = get_browser_manager().page
+        assert page is not None
+        page.fill("[name='email']", "lea.martin.eval@example.com")
+        page.fill("[name='password']", "synthetic-portal-only")
+        page.click("#portal-login")
+        page.wait_for_load_state("domcontentloaded")
+        assert page.locator("[data-signed-in='true']").count() == 1
+    finally:
+        db.close()
+    confirmed = client.post("/api/v1/browser/confirm-login")
+    assert confirmed.status_code == 200, confirmed.text
+    restarted = client.post("/api/v1/browser/restart")
+    assert restarted.status_code == 200, restarted.text
+    reopened = client.post("/api/v1/browser/open", json={"url": login_url})
+    assert reopened.status_code == 200, reopened.text
+    db = SessionLocal()
+    try:
+        page = get_browser_manager().page
+        assert page is not None
+        assert page.locator("[data-signed-in='true']").count() == 1
+        assert page.locator("[data-login-form='true']").count() == 0
+    finally:
+        db.close()
+    assert reopened.json()["login_state"] == "signed_in"
+
+
+def test_login_required_pauses_fill_without_typing_password(client, portal_base) -> None:
+    _seed_p1(client)
+    _upload_master_cv(client)
+    job = _import_portal_job(client, portal_base, "j11-login-fill", scenario="login")
+    preparation = _ready_preparation(client, job["id"], answer_all=True)
+    created = client.post(f"/api/v1/preparations/{preparation['id']}/executions", json={})
+    execution_id = created.json()["id"]
+    _enable_automation(client)
+    started = client.post(f"/api/v1/executions/{execution_id}/start")
+    assert started.status_code == 202, started.text
+    assert _wait(client, started.json()["run_id"])["status"] == "succeeded"
+    workspace = client.get(f"/api/v1/executions/{execution_id}").json()
+    assert workspace["status"] == "awaiting_user"
+    assert workspace["login_required"] is True
+    assert submission_count() == 0
+
+
+def test_redirect_to_non_allowlisted_destination_is_refused(client, portal_base) -> None:
+    started = client.post("/api/v1/browser/start")
+    assert started.status_code == 200, started.text
+    refused = client.post(
+        "/api/v1/browser/open",
+        json={"url": f"{portal_base}/synthetic-portal/jobs/j11-redirect/apply?scenario=redirect"},
+    )
+    assert refused.status_code == 409, refused.text
+    assert refused.json()["detail"]["code"] == "DESTINATION_NOT_ALLOWED"
+    private = client.post(
+        "/api/v1/browser/open",
+        json={
+            "url": (
+                f"{portal_base}/synthetic-portal/jobs/j11-private/apply"
+                "?scenario=private-redirect"
+            )
+        },
+    )
+    assert private.status_code == 409, private.text
+    assert private.json()["detail"]["code"] == "DESTINATION_NOT_ALLOWED"
+
+
+def test_second_worker_cannot_lock_browser_profile(client) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from app.core.db import SessionLocal
+    from app.modules.execution.browser import get_or_create_session
+    from app.modules.profile.service import get_or_create_profile
+
+    started = client.post("/api/v1/browser/start")
+    assert started.status_code == 200, started.text
+    db = SessionLocal()
+    try:
+        profile = get_or_create_profile(db)
+        row = get_or_create_session(db, profile.id)
+        row.lock_owner = "other-worker"
+        row.lock_expires_at = datetime.now(UTC) + timedelta(minutes=5)
+        db.commit()
+    finally:
+        db.close()
+    blocked = client.post("/api/v1/browser/start")
+    assert blocked.status_code == 409, blocked.text
+    assert blocked.json()["detail"]["code"] == "BROWSER_LOCKED"
+
+
+def test_interrupted_submit_recovers_as_unverified(client, portal_base) -> None:
+    from uuid import UUID
+
+    from app.core.db import SessionLocal
+    from app.modules.execution.browser_service import recover_interrupted_work
+    from app.modules.execution.models import ApplicationExecution, ApplicationExecutionRun
+
+    _seed_p1(client)
+    _upload_master_cv(client)
+    job = _import_portal_job(client, portal_base, "j11-recover")
+    preparation = _ready_preparation(client, job["id"], answer_all=True)
+    created = client.post(f"/api/v1/preparations/{preparation['id']}/executions", json={})
+    execution_id = created.json()["id"]
+    db = SessionLocal()
+    try:
+        execution = db.get(ApplicationExecution, UUID(execution_id))
+        assert execution is not None
+        execution.status = "submitting"
+        run = ApplicationExecutionRun(
+            execution_id=execution.id,
+            candidate_id=execution.candidate_id,
+            job_id=execution.job_id,
+            action="submit",
+            status="running",
+            trigger_type="manual",
+            adapter_key=execution.adapter_key,
+        )
+        db.add(run)
+        db.commit()
+        recover_interrupted_work(db)
+    finally:
+        db.close()
+    workspace = client.get(f"/api/v1/executions/{execution_id}").json()
+    assert workspace["status"] == "submission_unverified"
+    retry = client.post(f"/api/v1/executions/{execution_id}/submit")
+    assert retry.status_code == 409

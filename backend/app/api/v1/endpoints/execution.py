@@ -91,7 +91,11 @@ def get_execution(execution_id: UUID, db: Session = Depends(get_db)) -> dict:
 def _queue(db: Session, execution_id: UUID, action: str) -> ExecutionRunAccepted:
     run, created = service.queue_execution_run(db, execution_id, action)
     if created:
-        enqueue_execution(run.id)
+        task_id = enqueue_execution(run.id)
+        if task_id:
+            run.celery_task_id = task_id
+            db.commit()
+            db.refresh(run)
     return ExecutionRunAccepted(
         run_id=run.id,
         execution_id=run.execution_id,

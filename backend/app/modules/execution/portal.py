@@ -19,6 +19,8 @@ SYNTHETIC_BANNER = (
 
 _lock = threading.Lock()
 _submissions: dict[str, dict[str, Any]] = {}
+SESSION_COOKIE = "jp_synthetic_session"
+SESSION_VALUE = "signed-in"
 
 
 def reset_portal_store() -> None:
@@ -63,9 +65,21 @@ def _page(title: str, body: str) -> HTMLResponse:
 
 def _scenario(request: Request) -> str:
     value = (request.query_params.get("scenario") or "happy").strip().lower()
-    if value in {"happy", "captcha", "mfa", "unverified"}:
+    if value in {
+        "happy",
+        "captcha",
+        "mfa",
+        "unverified",
+        "login",
+        "redirect",
+        "private-redirect",
+    }:
         return value
     return "happy"
+
+
+def _signed_in(request: Request) -> bool:
+    return request.cookies.get(SESSION_COOKIE) == SESSION_VALUE
 
 
 def _job_key(job_key: str) -> str:
@@ -100,10 +114,32 @@ def create_portal_app() -> FastAPI:
             """,
         )
 
-    @portal.get("/jobs/{job_key}/apply", response_class=HTMLResponse)
-    def apply_form(job_key: str, request: Request) -> HTMLResponse:
+    @portal.get("/jobs/{job_key}/apply")
+    def apply_form(job_key: str, request: Request):
         key = _job_key(job_key)
         scenario = _scenario(request)
+        if scenario == "redirect":
+            return RedirectResponse(url="https://example.com/", status_code=302)
+        if scenario == "private-redirect":
+            return RedirectResponse(url="http://169.254.169.254/", status_code=302)
+        if scenario == "login" and not _signed_in(request):
+            action = f"{PORTAL_PREFIX}/jobs/{key}/login?scenario=login"
+            return _page(
+                f"Sign in {key}",
+                f"""
+                <h1>Synthetic portal sign-in</h1>
+                <p>Sign in by hand. JobPilot does not type the password.</p>
+                <form method="post" action="{escape(action)}" data-login-form="true">
+                  <label>Email
+                    <input name="email" type="email" autocomplete="username"/>
+                  </label>
+                  <label>Password
+                    <input name="password" type="password" autocomplete="current-password"/>
+                  </label>
+                  <button type="submit" id="portal-login">Sign in</button>
+                </form>
+                """,
+            )
         existing = get_submission(key)
         if existing is not None:
             return _page(
@@ -135,6 +171,11 @@ def create_portal_app() -> FastAPI:
             f"""
             <h1>Apply — synthetic fixture</h1>
             <p data-scenario="{escape(scenario)}">Scenario: {escape(scenario)}</p>
+            {
+                '<p data-signed-in="true">Signed in to the synthetic portal.</p>'
+                if scenario == "login"
+                else ""
+            }
             <form method="post" action="{escape(action)}" enctype="multipart/form-data"
                   data-portal-form="true">
               <label>Full name <input name="full_name" required/></label>
@@ -153,6 +194,31 @@ def create_portal_app() -> FastAPI:
             </form>
             """,
         )
+
+    @portal.post("/jobs/{job_key}/login")
+    async def login(job_key: str, request: Request):
+        key = _job_key(job_key)
+        form = await request.form()
+        email = str(form.get("email") or "").strip()
+        password = str(form.get("password") or "")
+        if not email or not password:
+            return _page(
+                "Sign in failed",
+                '<p data-login-form="true">Enter the synthetic email and password.</p>',
+            )
+        response = RedirectResponse(
+            url=f"{PORTAL_PREFIX}/jobs/{key}/apply?scenario=login",
+            status_code=303,
+        )
+        response.set_cookie(
+            SESSION_COOKIE,
+            SESSION_VALUE,
+            httponly=True,
+            samesite="lax",
+            path=PORTAL_PREFIX,
+            max_age=7 * 24 * 60 * 60,
+        )
+        return response
 
     @portal.post("/jobs/{job_key}/apply")
     async def submit_application(job_key: str, request: Request):

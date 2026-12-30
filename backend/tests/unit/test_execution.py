@@ -1,8 +1,9 @@
 import pytest
 
-from app.modules.execution.adapters.allowlist import destination_allowed
+from app.modules.execution.adapters.allowlist import assert_safe_destination, destination_allowed
 from app.modules.execution.adapters.protocol import AdapterError, FormField
 from app.modules.execution.adapters.registry import adapter_for_url, list_adapters
+from app.modules.execution.forms import css_escape
 from app.modules.execution.lifecycle import can_start, can_submit
 from app.modules.execution.mapping import deterministic_key, unresolved_required
 
@@ -13,6 +14,13 @@ def test_allowlist_accepts_only_synthetic_local_portal() -> None:
     assert not destination_allowed("https://eval.jobpilot.test/jobs/j11")
     assert not destination_allowed("https://boards.greenhouse.io/example/jobs/1")
     assert not destination_allowed("https://www.linkedin.com/jobs/view/1")
+    assert not destination_allowed("https://example.com/")
+    try:
+        assert_safe_destination("https://example.com/")
+        raise AssertionError("expected refusal")
+    except ValueError:
+        pass
+    assert css_escape('full_name"]') == 'full_name\\"]'
 
 
 def test_planned_adapters_are_registered_and_disabled() -> None:

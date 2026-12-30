@@ -102,12 +102,15 @@ services:
       CELERY_TASK_ALWAYS_EAGER: "false"
       DOCUMENT_STORAGE_DIR: /data/documents
       DOCUMENT_MAX_BYTES: ${DOCUMENT_MAX_BYTES:-5242880}
+      BROWSER_PROFILE_DIR: /data/browser-profiles
+      BROWSER_HEADLESS: ${BROWSER_HEADLESS:-true}
       SEARCH_SOURCE_CONCURRENCY: ${SEARCH_SOURCE_CONCURRENCY:-4}
       SEARCH_MAX_JOBS_TO_ANALYZE: ${SEARCH_MAX_JOBS_TO_ANALYZE:-80}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
       - ./data/documents:/data/documents
+      - ./data/browser-profiles:/data/browser-profiles
     depends_on:
       api:
         condition: service_healthy
@@ -120,7 +123,7 @@ services:
         "app.workers.celery_app",
         "worker",
         "--loglevel=info",
-        "--concurrency=2",
+        "--concurrency=1",
       ]
     healthcheck:
       disable: true

@@ -50,6 +50,7 @@ import type {
   ExecutionRunAccepted,
   ExecutionWorkspace,
 } from "../types/execution";
+import type { JobPilotBrowser } from "../types/browser";
 import type {
   CvExtraction,
   MarketReport,
@@ -650,4 +651,31 @@ export function cancelExecution(executionId: string): Promise<ExecutionWorkspace
 
 export function executionScreenshotUrl(executionId: string, evidenceId: string): string {
   return `${API_BASE_URL}/api/v1/executions/${executionId}/evidence/${evidenceId}/screenshot`;
+}
+
+export function getBrowser(): Promise<JobPilotBrowser> {
+  return request<JobPilotBrowser>("/api/v1/browser");
+}
+
+export function startBrowser(): Promise<JobPilotBrowser> {
+  return request<JobPilotBrowser>("/api/v1/browser/start", { method: "POST" });
+}
+
+export function stopBrowser(): Promise<JobPilotBrowser> {
+  return request<JobPilotBrowser>("/api/v1/browser/stop", { method: "POST" });
+}
+
+export function restartBrowser(): Promise<JobPilotBrowser> {
+  return request<JobPilotBrowser>("/api/v1/browser/restart", { method: "POST" });
+}
+
+export function openBrowserUrl(url: string): Promise<JobPilotBrowser> {
+  return request<JobPilotBrowser>("/api/v1/browser/open", {
+    method: "POST",
+    body: JSON.stringify({ url }),
+  });
+}
+
+export function confirmBrowserLogin(): Promise<JobPilotBrowser> {
+  return request<JobPilotBrowser>("/api/v1/browser/confirm-login", { method: "POST" });
 }

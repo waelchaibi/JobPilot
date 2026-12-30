@@ -2,12 +2,21 @@ import logging
 from uuid import UUID
 
 from celery.exceptions import SoftTimeLimitExceeded
-from celery.signals import task_failure
+from celery.signals import task_failure, worker_ready
 
+from app.core.db import SessionLocal
 from app.modules.analytics.service import generate_scheduled_weekly_report
 from app.modules.applications.service import evaluate_follow_up_reminders as run_follow_up_reminders
 from app.modules.applications.service import execute_interview_prep_run
 from app.modules.documents.service import execute_generation_run
+from app.modules.execution.browser_service import (
+    confirm_browser_login,
+    open_browser_url,
+    recover_interrupted_work,
+    restart_browser,
+    start_browser,
+    stop_browser,
+)
 from app.modules.execution.service import execute_execution_run
 from app.modules.jobs.analysis import execute_extraction_run
 from app.modules.matching.service import execute_match_run
@@ -154,3 +163,34 @@ def mark_search_failed_after_worker_stop(
 def run_saved_searches(self) -> dict[str, int]:
     logger.info("Running due saved searches task_id=%s", getattr(self.request, "id", None))
     return run_due_saved_searches()
+
+
+@celery_app.task(name="app.workers.tasks.execute_browser_command", bind=True, acks_late=True)
+def execute_browser_command(self, action: str, url: str | None = None) -> dict:
+    logger.info(
+        "Executing browser command %s task_id=%s", action, getattr(self.request, "id", None)
+    )
+    db = SessionLocal()
+    try:
+        if action == "start":
+            return start_browser(db)
+        if action == "stop":
+            return stop_browser(db)
+        if action == "restart":
+            return restart_browser(db)
+        if action == "open":
+            return open_browser_url(db, url or "")
+        if action == "confirm_login":
+            return confirm_browser_login(db)
+        raise ValueError(f"Unknown browser command {action}")
+    finally:
+        db.close()
+
+
+@worker_ready.connect
+def recover_execution_after_worker_start(**_kwargs) -> None:
+    db = SessionLocal()
+    try:
+        recover_interrupted_work(db)
+    finally:
+        db.close()

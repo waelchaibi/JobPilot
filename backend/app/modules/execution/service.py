@@ -20,6 +20,7 @@ from app.modules.documents.storage import new_storage_key, read_bytes, write_byt
 from app.modules.execution.adapters.protocol import AdapterError
 from app.modules.execution.adapters.registry import adapter_for_url, list_adapters
 from app.modules.execution.browser import BrowserSession
+from app.modules.execution.forms import login_required
 from app.modules.execution.lifecycle import (
     ACTIVE_RUN_STATUSES,
     EXECUTION_STATUSES,
@@ -324,6 +325,7 @@ def execution_payload(db: Session, execution: ApplicationExecution) -> dict:
         },
         "disclaimer": DISCLAIMER,
         "synthetic_portal": True,
+        "login_required": _login_intervention_open(db, execution.id),
         "job": {
             "id": str(job.id),
             "title": job.title,
@@ -423,12 +425,24 @@ def queue_execution_run(
 
 
 def get_execution_run(db: Session, run_id: UUID) -> ApplicationExecutionRun:
+    profile = get_or_create_profile(db)
     run = db.get(ApplicationExecutionRun, run_id)
-    if run is None:
+    if run is None or run.candidate_id != profile.id:
         raise AppError(
             404, "EXECUTION_RUN_NOT_FOUND", "The requested execution run does not exist."
         )
     return run
+
+
+def _login_intervention_open(db: Session, execution_id: UUID) -> bool:
+    row = db.scalar(
+        select(ApplicationExecutionIntervention).where(
+            ApplicationExecutionIntervention.execution_id == execution_id,
+            ApplicationExecutionIntervention.kind == "login",
+            ApplicationExecutionIntervention.status == "open",
+        )
+    )
+    return row is not None
 
 
 def save_answers(
@@ -740,8 +754,35 @@ def execute_execution_run(run_id: UUID) -> None:
             tmp = Path(tmp_dir)
             files, cv_name, letter_name = _document_paths(db, preparation, tmp)
             try:
-                with BrowserSession() as session:
+                with BrowserSession(db) as session:
                     adapter.open_application(session, execution.destination_url)
+                    if session.page is not None and login_required(session.page):
+                        db.add(
+                            ApplicationExecutionIntervention(
+                                execution_id=execution.id,
+                                kind="login",
+                                status="open",
+                                payload={"reason": "manual_login_required"},
+                            )
+                        )
+                        execution.status = "awaiting_user"
+                        run.status = "succeeded"
+                        run.completed_at = _now()
+                        execution.updated_at = _now()
+                        db.commit()
+                        logger.info(
+                            "Execution %s paused for manual login without filling credentials",
+                            execution.id,
+                        )
+                        return
+                    for row in db.scalars(
+                        select(ApplicationExecutionIntervention).where(
+                            ApplicationExecutionIntervention.execution_id == execution.id,
+                            ApplicationExecutionIntervention.kind == "login",
+                            ApplicationExecutionIntervention.status == "open",
+                        )
+                    ):
+                        row.status = "resolved"
                     duplicate = adapter.already_applied(session)
                     if duplicate is not None:
                         key = _store_screenshot(duplicate.screenshot_png)

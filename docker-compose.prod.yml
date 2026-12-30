@@ -101,8 +101,11 @@ services:
       - .env.production
     environment:
       <<: *backend-env
+      BROWSER_PROFILE_DIR: /data/browser-profiles
+      BROWSER_HEADLESS: "true"
     volumes:
       - documents_data:/data/documents
+      - browser_profiles_data:/data/browser-profiles
     depends_on:
       api:
         condition: service_healthy
@@ -115,7 +118,7 @@ services:
         "app.workers.celery_app",
         "worker",
         "--loglevel=info",
-        "--concurrency=2",
+        "--concurrency=1",
       ]
     healthcheck:
       disable: true
@@ -237,6 +240,7 @@ services:
 volumes:
   postgres_data:
   documents_data:
+  browser_profiles_data:
   backups_data:
   proxy_certs:
   monitor_logs:

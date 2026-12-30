@@ -158,7 +158,7 @@ Statuses: `shortlisted`, `preparing`, `ready_for_review`, `applied`, `screening`
 
 Allowlisted list filters: `status`, `job_id`.
 
-`PATCH` may update `status` and `notes`. Invalid transitions return HTTP 409 with `INVALID_STATUS_TRANSITION`. Recording `applied` stores `applied_at` and still does not submit an application.
+`PATCH` may update `status` and `notes`. Invalid transitions return HTTP 409 with `INVALID_STATUS_TRANSITION`. Recording `applied` stores `applied_at` and still does not submit an application. After a verified execution submission, `GET /applications/{id}` may show `submitted_externally: true` and the confirmation id on the timeline.
 
 Candidate event types: `note`, `recruiter_reply`, `interview`, `assessment`, `outcome`, `other`. System events include `created`, `status_change`, `follow_up_scheduled`, `reminder_due` and `interview_prep`.
 
@@ -300,7 +300,54 @@ Drafts use only verified profile facts. A job skill with no profile skill eviden
 
 Allowlisted list filters: `job_id`, `status`. Existing `POST /documents/generate` remains available.
 
-## 13. Health and readiness
+## 13. Application execution
+
+Implemented in Phase 6. All routes below are under `/api/v1`. Execution fills and, only after explicit authorization, may submit on the synthetic local portal. Greenhouse, Lever, Workday, SmartRecruiters, LinkedIn Easy Apply, and generic career-page adapters are registered and disabled. Default policy is `preparation_only`. `submitted` is recorded only after reliable portal confirmation. `submission_unverified` is not retried automatically.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/execution/policy` | Read the persisted policy |
+| PUT | `/execution/policy` | Set mode, pause, or disable |
+| POST | `/preparations/{preparation_id}/executions` | Create or return the execution for a `ready` preparation |
+| GET | `/executions` | List executions |
+| GET | `/executions/{execution_id}` | Workspace payload |
+| POST | `/executions/{execution_id}/start` | Queue form open, extract, and fill |
+| GET | `/executions/runs/{run_id}` | Poll an execution run |
+| POST | `/executions/{execution_id}/answers` | Save intervention answers on the execution record |
+| POST | `/executions/{execution_id}/authorize` | Record per-execution submit authorization |
+| POST | `/executions/{execution_id}/submit` | Queue the authorized submit click |
+| POST | `/executions/{execution_id}/pause` | Pause the execution |
+| POST | `/executions/{execution_id}/resume` | Resume after intervention if policy still allows |
+| POST | `/executions/{execution_id}/cancel` | Cancel before submit |
+| GET | `/executions/{execution_id}/evidence` | List stored evidence metadata |
+| GET | `/executions/{execution_id}/evidence/{evidence_id}/screenshot` | Download a private screenshot |
+
+`POST /executions/{execution_id}/start`, `/resume`, and `/submit` return HTTP 202 with `run_id`. Poll `/executions/runs/{run_id}` until `status` is `succeeded` or `failed`. Start is refused in `preparation_only`, or when the policy is paused or disabled.
+
+Policy modes are `preparation_only`, `assisted`, and `authorized_automation`. `authorized_automation` still requires a per-execution authorization. A destination that is not the synthetic local portal returns HTTP 409 with `DESTINATION_NOT_ALLOWED` or `ADAPTER_NOT_IMPLEMENTED`.
+
+Execution statuses are independent of preparation and pipeline status: `not_started`, `queued`, `running`, `filling`, `awaiting_user`, `awaiting_authorization`, `paused`, `blocked_challenge`, `duplicate_blocked`, `submitting`, `submitted`, `submission_unverified`, `failed`, and `cancelled`. After reliable confirmation, execution may set the pipeline to `applied`, store `applied_at`, set `applications.submitted_externally` true, and add an `execution_submitted` timeline event that cites the confirmation id. Manual pipeline `applied` without execution evidence keeps `submitted_externally` false.
+
+The synthetic portal is served at `/synthetic-portal` on the API process. It is not a recruitment site. Discovery fetch rules stay unchanged. Execution uses a separate allowlist that permits only that local portal.
+
+## 13a. JobPilot Browser
+
+Phase 7 adds a dedicated persistent Playwright browser. All routes below are under `/api/v1`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/browser` | Read browser status, login state, current allowlisted host, and lock |
+| POST | `/browser/start` | Start the persistent browser |
+| POST | `/browser/stop` | Stop the persistent browser and release the profile lock |
+| POST | `/browser/restart` | Stop and start the same profile directory so cookies can persist |
+| POST | `/browser/open` | Open an allowlisted synthetic-portal URL |
+| POST | `/browser/confirm-login` | Record that the candidate signed in manually |
+
+The candidate signs in by hand. JobPilot does not type passwords, MFA codes, or CAPTCHA answers. Opening a URL does not mark a platform supported. Cookies stay in the private profile directory and are not returned by the API. `POST /browser/start` queues the worker and returns `starting`. The worker starts Playwright after the process forks, then writes `ready` or `failed` with the real start error.
+
+Allowlisted list filters: `job_id`, `status`.
+
+## 14. Health and readiness
 
 All routes, including health and readiness, live under `/api/v1`.
 

@@ -227,8 +227,8 @@ export function ApplicationPipeline({
       <section className="space-y-4">
         <h1 className="text-2xl font-semibold">Application pipeline</h1>
         <p className="text-sm text-slate-600">
-          Track a shortlisted job through outcome. JobPilot records activity and does not submit
-          applications or send messages.
+          Track a shortlisted job through outcome. Pipeline status is separate from execution.
+          A candidate-recorded applied status is not portal confirmation.
         </p>
         <form className="space-y-2 rounded-xl bg-white p-4 shadow-sm" onSubmit={handleCreate}>
           <label className="block text-sm font-medium" htmlFor="shortlisted-job">

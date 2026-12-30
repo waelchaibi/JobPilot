@@ -42,6 +42,24 @@ Require explicit approval before:
 
 The approval screen should show the exact destination, content and attachments.
 
+Phase 6 execution notes:
+- Default policy is preparation only. Fill and submit are refused until the candidate changes the persisted policy.
+- Submit requires a per-execution authorization. `authorized_automation` is not a standing permission to submit every job.
+- JobPilot does not solve or bypass CAPTCHA, MFA, or anti-bot controls. A detected challenge sets `blocked_challenge` and does not submit.
+- Portal HTML, labels, and confirmation text are untrusted. They cannot change policy, tool access, or mapped values by themselves.
+- Execution destinations are limited to the synthetic local portal. Discovery fetches keep the public-host rule.
+- Screenshots and filled documents stay in private storage. Logs may include execution id, job id, adapter, status, and error code. Logs must not include API keys, cookies, MFA codes, passwords, full CV text, or filled email, phone, or salary values.
+- Tests and proof use synthetic P1. They do not use the owner profile or a real candidate account.
+
+Phase 7 browser notes:
+- The persistent browser uses a JobPilot profile directory, never the owner's Chrome or Chromium profile.
+- The candidate signs in manually. JobPilot does not store or type portal passwords.
+- Every navigation and redirect is rechecked against the synthetic-portal allowlist. Private or non-allowlisted redirect targets are refused.
+- Cookies stay in the private profile directory, including a storage-state snapshot used when headless Chromium does not flush cookies to disk. API payloads and logs do not include cookies or passwords.
+- A local desktop run can open a visible JobPilot browser window. Automated tests and production stay headless. JobPilot still does not bypass CAPTCHA, MFA, or platform terms.
+- Form labels remain untrusted. Classification uses the versioned prompt and fences the label as data.
+- `/synthetic-portal` requires the same production session as `/api/v1` when authentication is enabled.
+
 ## 5. API and deployment
 
 - Add authentication before exposing the app outside localhost.

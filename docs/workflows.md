@@ -120,7 +120,37 @@ The workflow may create drafts and suggestions. It must not submit them automati
 
 All claims about dates, titles, technologies, results, qualifications and language levels must be supported by candidate-provided evidence or explicitly confirmed by the candidate.
 
-## 5. Interview preparation workflow
+## 5. Application execution workflow
+
+Phase 6 adds a separate execution path after a preparation is `ready`. Default policy is preparation only. The candidate may switch to assisted or authorized automation. JobPilot opens only the synthetic local portal, extracts the live form, maps verified profile facts, preparation answers, and the tailored CV, and leaves unresolved required questions for user input.
+
+```mermaid
+flowchart TD
+    A[Preparation ready] --> B[Create execution]
+    B --> C{Policy allows start?}
+    C -->|No| D[Refuse start]
+    C -->|Yes| E[Open synthetic portal]
+    E --> F{Challenge or duplicate?}
+    F -->|Challenge| G[blocked_challenge]
+    F -->|Duplicate| H[duplicate_blocked]
+    F -->|Clear| I[Fill verified fields]
+    I --> J{Required field missing?}
+    J -->|Yes| K[awaiting_user]
+    J -->|No| L[awaiting_authorization]
+    L --> M[Candidate authorizes]
+    M --> N[Submit click]
+    N --> O{Reliable confirmation?}
+    O -->|Yes| P[submitted]
+    O -->|No| Q[submission_unverified]
+```
+
+`submitted` requires an authorized submit attempt and a confirmation id on the confirmation page. If confirmation cannot be read, the status is `submission_unverified` and the run is not retried automatically. Preparation status, execution status, and pipeline status stay distinct. Real recruitment sites stay disabled.
+
+## 5a. JobPilot Browser workflow
+
+The candidate starts the dedicated persistent browser, opens the synthetic portal, and signs in by hand when the portal asks. Start browser waits until the worker reports ready, or shows the start error if launch fails. A local desktop run can open a visible window for that manual sign-in. JobPilot observes the login page and waits. After a restart, the same profile directory keeps the synthetic session cookie. Fill and submit still use the execution state machine. A redirect off the allowlist is refused.
+
+## 6. Interview preparation workflow
 
 Inputs:
 - Original job description.
@@ -139,7 +169,7 @@ Outputs:
 
 Do not claim to know the interviewer's actual questions.
 
-## 6. Scheduling defaults
+## 7. Scheduling defaults
 
 Initial schedule (editable):
 - Morning: discover jobs.
@@ -150,7 +180,7 @@ Initial schedule (editable):
 
 Do not schedule frequent polling that violates source limits. Respect provider quotas and terms.
 
-## 7. Learning loop
+## 8. Learning loop
 
 Use observed outcomes to improve search relevance, not to make unsupported predictions.
 

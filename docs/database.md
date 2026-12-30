@@ -220,6 +220,8 @@ Sprint 4 implementation notes:
 - Embedding tables are not created in this sprint. No pgvector dimension is hardcoded.
 - Migration `0010_match_requirement_matches` adds `job_matches.requirement_matches` so each scored requirement keeps original wording, canonical skill, relationship, confidence, evidence, and verification status.
 - Migration `0011_application_preparation` adds `application_preparations`, `application_preparation_runs`, `application_preparation_versions`, `application_preparation_answers`, and optional `documents.preparation_id`. Preparation status is `not_started`, `preparing`, `draft`, `ready_for_review`, or `ready`. These tables do not alter the candidate profile, master CV, match scores, or evaluation tables.
+- Migration `0012_application_execution` adds `application_execution_policies`, `application_executions`, `application_execution_runs`, `application_execution_forms`, `application_execution_mappings`, `application_execution_interventions`, and `application_execution_evidence`. Execution tables do not overwrite the candidate profile, master CV, or preparation packages. At most one execution row exists per candidate and job.
+- Migration `0013_persistent_browser` adds `application_browser_sessions`. The row stores browser status, login state, profile directory key, last allowlisted URL, lock owner, heartbeat, and a safe error summary. It does not store cookies, passwords, or MFA codes. The Chromium profile directory is the session store.
 
 Sprint 5 implementation notes:
 - Migration `0005_source_fetch_runs` creates `source_fetch_runs` and adds `job_sources.last_success_at`.

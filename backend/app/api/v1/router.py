@@ -4,9 +4,11 @@ from app.api.v1.endpoints import (
     analytics,
     applications,
     auth,
+    browser,
     cv,
     documents,
     evaluation,
+    execution,
     health,
     jobs,
     matches,
@@ -28,6 +30,8 @@ api_router.include_router(matches.router, tags=["matches"])
 api_router.include_router(sources.router, tags=["sources"])
 api_router.include_router(documents.router, tags=["documents"])
 api_router.include_router(preparations.router, tags=["preparations"])
+api_router.include_router(execution.router, tags=["execution"])
+api_router.include_router(browser.router, tags=["browser"])
 api_router.include_router(applications.router, tags=["applications"])
 api_router.include_router(notifications.router, tags=["notifications"])
 api_router.include_router(analytics.router, tags=["analytics"])

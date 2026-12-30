@@ -34,9 +34,10 @@ async function waitForRun(runId: string) {
 
 type Props = {
   jobId: string;
+  onExecuteApplication?: (jobId: string) => void;
 };
 
-export function PreparationWorkspace({ jobId }: Props) {
+export function PreparationWorkspace({ jobId, onExecuteApplication }: Props) {
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [compare, setCompare] = useState<PreparationCompare | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -249,6 +250,16 @@ export function PreparationWorkspace({ jobId }: Props) {
               >
                 Mark ready
               </button>
+              {workspace.status === "ready" && onExecuteApplication ? (
+                <button
+                  type="button"
+                  className="rounded-lg bg-sky-700 px-4 py-2 text-white disabled:opacity-60"
+                  onClick={() => onExecuteApplication(jobId)}
+                  disabled={busy}
+                >
+                  Execute application
+                </button>
+              ) : null}
             </div>
             <p className="mt-3 text-sm text-slate-500">
               Current version {workspace.current_version}. Versions:{" "}

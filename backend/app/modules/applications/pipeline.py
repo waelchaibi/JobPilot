@@ -44,6 +44,7 @@ SYSTEM_EVENT_TYPES = {
     "follow_up_scheduled",
     "reminder_due",
     "interview_prep",
+    "execution_submitted",
 }
 
 

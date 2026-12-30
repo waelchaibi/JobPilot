@@ -17,6 +17,7 @@ COPY alembic.ini ./
 COPY docker-entrypoint.sh ./
 
 RUN pip install --no-cache-dir . \
+    && python -m playwright install --with-deps chromium \
     && chmod +x docker-entrypoint.sh
 
 EXPOSE 8000

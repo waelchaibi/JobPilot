@@ -1061,3 +1061,167 @@ describe("Profile", () => {
     expect(screen.queryByText(/CV facts extracted/i)).not.toBeInTheDocument();
   });
 });
+
+describe("Application preparation", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("opens the workspace from job explorer and lists missing salary and start date", async () => {
+    const user = userEvent.setup();
+    const preparationId = "99999999-9999-9999-9999-999999999999";
+    const runId = "88888888-8888-8888-8888-888888888888";
+    const workspace = {
+      id: preparationId,
+      candidate_id: "44444444-4444-4444-4444-444444444444",
+      job_id: job.id,
+      application_id: null,
+      status: "draft",
+      current_version: 1,
+      profile_snapshot_hash: "profile",
+      job_snapshot_hash: "job",
+      submitted_externally: false,
+      allowed_next_statuses: ["preparing", "ready_for_review"],
+      disclaimer:
+        "JobPilot prepares drafts for candidate review. It does not submit applications or send messages.",
+      job: {
+        id: job.id,
+        title: "Data Engineer",
+        company_name: "Hexa Pipeline Fixture",
+        location_text: "France, hybrid",
+        original_description:
+          "SYNTHETIC EVALUATION FIXTURE — not a real job opportunity. This listing exists only for controlled evaluation.",
+        status: "new",
+      },
+      analysis: {
+        fixture_label:
+          "SYNTHETIC EVALUATION FIXTURE — not a real job opportunity. This listing exists only for controlled evaluation.",
+        gaps: ["Spark"],
+        supported_requirements: ["Python", "SQL"],
+      },
+      questions: [
+        {
+          question_key: "salary_expectation",
+          question_text: "Salary expectation",
+          status: "needs_user_input",
+          answer_text: null,
+          source_evidence_ref: null,
+        },
+        {
+          question_key: "start_date",
+          question_text: "Start date or availability",
+          status: "needs_user_input",
+          answer_text: null,
+          source_evidence_ref: null,
+        },
+      ],
+      tailored_cv: {
+        id: "aaaaaaa1-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+        document_type: "tailored_cv",
+        title: "Tailored CV for Data Engineer",
+        version: 1,
+        mime_type: "application/pdf",
+        body_text: "Lea Martin\nSkills\nPython, SQL, PostgreSQL, Git, Airflow",
+        approval_status: "draft",
+        unsupported_claim_count: 0,
+      },
+      cover_letter: {
+        id: "aaaaaaa2-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+        document_type: "cover_letter",
+        title: "Cover letter for Data Engineer",
+        version: 1,
+        mime_type: "application/pdf",
+        body_text: "Verified skills: Python, SQL. This draft is for candidate review and has not been submitted.",
+        approval_status: "draft",
+        unsupported_claim_count: 0,
+      },
+      claims: [{ claim_text: "Skill: Python", claim_kind: "skill", validation_status: "supported" }],
+      versions: [1],
+      created_at: "2026-12-30T08:00:00Z",
+      updated_at: "2026-12-30T08:00:00Z",
+    };
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.endsWith("/api/v1/auth/status")) {
+          return jsonResponse({ auth_required: false, authenticated: true, username: null });
+        }
+        if (url.includes("/api/v1/jobs?") || url.endsWith("/api/v1/jobs")) {
+          return jsonResponse({ items: [job], total: 1, skip: 0, limit: 50 });
+        }
+        if (url.endsWith(`/api/v1/jobs/${job.id}`) && (!init?.method || init.method === "GET")) {
+          return jsonResponse(job);
+        }
+        if (url.endsWith(`/api/v1/jobs/${job.id}/preparations`) && init?.method === "POST") {
+          return jsonResponse({ ...workspace, status: "not_started", current_version: 0, tailored_cv: null, cover_letter: null, claims: [], versions: [] });
+        }
+        if (url.endsWith(`/api/v1/preparations/${preparationId}/generate`) && init?.method === "POST") {
+          return jsonResponse(
+            {
+              run_id: runId,
+              preparation_id: preparationId,
+              job_id: job.id,
+              status: "queued",
+              submitted_externally: false,
+            },
+            202,
+          );
+        }
+        if (url.endsWith(`/api/v1/preparations/runs/${runId}`)) {
+          return jsonResponse({
+            id: runId,
+            preparation_id: preparationId,
+            status: "succeeded",
+            error_code: null,
+            error_summary: null,
+            submitted_externally: false,
+          });
+        }
+        if (url.endsWith(`/api/v1/preparations/${preparationId}`)) {
+          return jsonResponse(workspace);
+        }
+        if (url.endsWith(`/api/v1/preparations/${preparationId}/compare`)) {
+          return jsonResponse({
+            master_cv: {
+              id: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+              title: "P1 synthetic master CV",
+              version: 1,
+              extracted_text: "Lea Martin\nPython, SQL",
+              mime_type: "application/pdf",
+              sha256: "abc",
+            },
+            tailored_cv: {
+              id: workspace.tailored_cv.id,
+              title: workspace.tailored_cv.title,
+              version: 1,
+              body_text: workspace.tailored_cv.body_text,
+              mime_type: "application/pdf",
+            },
+            master_unchanged: true,
+            submitted_externally: false,
+          });
+        }
+        return jsonResponse({ detail: { message: `Unhandled ${url}` } }, 500);
+      }),
+    );
+
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Job explorer" }));
+    await user.click(await screen.findByRole("button", { name: /Junior Data Engineer/ }));
+    await user.click(await screen.findByRole("button", { name: "Prepare application" }));
+    expect(await screen.findByRole("heading", { name: "Application preparation" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Generate drafts" }));
+    expect(await screen.findByTestId("tailored-cv")).toHaveTextContent("Lea Martin");
+    expect(screen.getByTestId("tailored-cv")).toHaveTextContent(
+      "Python, SQL, PostgreSQL, Git, Airflow",
+    );
+    expect(screen.getByTestId("cover-letter")).toHaveTextContent("has not been submitted");
+    expect(screen.getByTestId("cv-compare")).toHaveTextContent("The uploaded master CV is unchanged.");
+    expect(screen.getByTestId("missing-answers")).toHaveTextContent("Salary expectation");
+    expect(screen.getByTestId("missing-answers")).toHaveTextContent("Start date or availability");
+    expect(screen.getAllByText("Needs user input").length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByRole("button", { name: /submit/i })).not.toBeInTheDocument();
+  });
+});

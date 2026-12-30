@@ -10,6 +10,7 @@ from app.modules.applications.service import execute_interview_prep_run
 from app.modules.documents.service import execute_generation_run
 from app.modules.jobs.analysis import execute_extraction_run
 from app.modules.matching.service import execute_match_run
+from app.modules.preparation.service import execute_preparation_run
 from app.modules.search.orchestrator import (
     execute_search_run,
     fail_interrupted_search_run,
@@ -51,6 +52,14 @@ def execute_match_recalculation(self, run_id: str) -> None:
 def execute_generation(self, run_id: str) -> None:
     logger.info("Executing generation run %s task_id=%s", run_id, getattr(self.request, "id", None))
     execute_generation_run(UUID(run_id))
+
+
+@celery_app.task(name="app.workers.tasks.execute_preparation", bind=True, acks_late=True)
+def execute_preparation(self, run_id: str) -> None:
+    logger.info(
+        "Executing preparation run %s task_id=%s", run_id, getattr(self.request, "id", None)
+    )
+    execute_preparation_run(UUID(run_id))
 
 
 @celery_app.task(name="app.workers.tasks.execute_interview_prep", bind=True, acks_late=True)

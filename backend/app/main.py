@@ -23,6 +23,7 @@ from app.modules.documents.storage import storage_root
 from app.modules.jobs import models as _job_models  # noqa: F401
 from app.modules.matching import models as _matching_models  # noqa: F401
 from app.modules.notifications import models as _notification_models  # noqa: F401
+from app.modules.preparation import models as _preparation_models  # noqa: F401
 from app.modules.profile.service import get_or_create_profile
 from app.modules.search import models as _search_models  # noqa: F401
 from app.modules.sources import models as _source_models  # noqa: F401

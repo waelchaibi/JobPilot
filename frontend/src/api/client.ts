@@ -38,6 +38,13 @@ import type {
   EvalProfileListItem,
 } from "../types/evaluation";
 import type {
+  PreparationCompare,
+  PreparationListItem,
+  PreparationRun,
+  PreparationRunAccepted,
+  PreparationWorkspace,
+} from "../types/preparation";
+import type {
   CvExtraction,
   MarketReport,
   CvFacts,
@@ -487,4 +494,74 @@ export function exportEvaluation(): Promise<Record<string, unknown>> {
 
 export function resetEvaluationLab(): Promise<Record<string, unknown>> {
   return request<Record<string, unknown>>("/api/v1/evaluation/lab/reset", { method: "POST" });
+}
+
+export function createPreparation(jobId: string): Promise<PreparationWorkspace> {
+  return request<PreparationWorkspace>(`/api/v1/jobs/${jobId}/preparations`, { method: "POST" });
+}
+
+export function getPreparation(preparationId: string): Promise<PreparationWorkspace> {
+  return request<PreparationWorkspace>(`/api/v1/preparations/${preparationId}`);
+}
+
+export function listPreparations(
+  jobId?: string,
+): Promise<{ items: PreparationListItem[]; total: number }> {
+  const params = new URLSearchParams({ limit: "50" });
+  if (jobId) {
+    params.set("job_id", jobId);
+  }
+  return request<{ items: PreparationListItem[]; total: number }>(
+    `/api/v1/preparations?${params.toString()}`,
+  );
+}
+
+export function generatePreparation(preparationId: string): Promise<PreparationRunAccepted> {
+  return request<PreparationRunAccepted>(`/api/v1/preparations/${preparationId}/generate`, {
+    method: "POST",
+  });
+}
+
+export function getPreparationRun(runId: string): Promise<PreparationRun> {
+  return request<PreparationRun>(`/api/v1/preparations/runs/${runId}`);
+}
+
+export function comparePreparation(preparationId: string): Promise<PreparationCompare> {
+  return request<PreparationCompare>(`/api/v1/preparations/${preparationId}/compare`);
+}
+
+export function patchPreparationAnswers(
+  preparationId: string,
+  answers: Array<{ question_key: string; answer_text: string }>,
+): Promise<PreparationWorkspace> {
+  return request<PreparationWorkspace>(`/api/v1/preparations/${preparationId}/answers`, {
+    method: "PATCH",
+    body: JSON.stringify({ answers }),
+  });
+}
+
+export function reviewPreparation(preparationId: string): Promise<PreparationWorkspace> {
+  return request<PreparationWorkspace>(`/api/v1/preparations/${preparationId}/review`, {
+    method: "POST",
+  });
+}
+
+export function markPreparationReady(preparationId: string): Promise<PreparationWorkspace> {
+  return request<PreparationWorkspace>(`/api/v1/preparations/${preparationId}/ready`, {
+    method: "POST",
+  });
+}
+
+export async function downloadPreparationPdf(
+  preparationId: string,
+  documentId: string,
+): Promise<Blob> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/v1/preparations/${preparationId}/documents/${documentId}/pdf`,
+    { credentials: "include" },
+  );
+  if (!response.ok) {
+    throw new Error("The PDF could not be downloaded.");
+  }
+  return response.blob();
 }

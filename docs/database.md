@@ -219,6 +219,7 @@ Sprint 4 implementation notes:
 - `overall_score` is nullable when no dimension can be scored from known data.
 - Embedding tables are not created in this sprint. No pgvector dimension is hardcoded.
 - Migration `0010_match_requirement_matches` adds `job_matches.requirement_matches` so each scored requirement keeps original wording, canonical skill, relationship, confidence, evidence, and verification status.
+- Migration `0011_application_preparation` adds `application_preparations`, `application_preparation_runs`, `application_preparation_versions`, `application_preparation_answers`, and optional `documents.preparation_id`. Preparation status is `not_started`, `preparing`, `draft`, `ready_for_review`, or `ready`. These tables do not alter the candidate profile, master CV, match scores, or evaluation tables.
 
 Sprint 5 implementation notes:
 - Migration `0005_source_fetch_runs` creates `source_fetch_runs` and adds `job_sources.last_success_at`.

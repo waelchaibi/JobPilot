@@ -139,6 +139,53 @@ def _draft_from_context(context: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _tailored_cv_from_context(context: dict[str, Any]) -> dict[str, Any]:
+    body = str(context.get("verified_cv_body") or "").strip()
+    if not body:
+        body = "No verified profile facts are available. Do not add unstated candidate facts."
+    evidence = [item for item in (context.get("evidence") or []) if isinstance(item, dict)]
+    claims = []
+    for item in evidence:
+        if item.get("entity_type") == "skill" and item.get("label"):
+            claims.append(
+                {
+                    "claim_text": f"Skill: {item['label']}",
+                    "claim_kind": "skill",
+                    "cited_evidence_ids": [str(item.get("id"))] if item.get("id") else [],
+                }
+            )
+    title = context.get("job_title") or "the advertised role"
+    return {
+        "title": f"Tailored CV for {title}",
+        "body": body,
+        "claims": claims,
+    }
+
+
+def _cover_letter_from_context(context: dict[str, Any]) -> dict[str, Any]:
+    body = str(context.get("verified_letter_body") or "").strip()
+    if not body:
+        body = (
+            "No verified profile facts are available. "
+            "This draft is for candidate review and has not been submitted."
+        )
+    skills = [str(item) for item in (context.get("verified_skills") or []) if str(item).strip()]
+    claims = [
+        {
+            "claim_text": f"Skill: {name}",
+            "claim_kind": "skill",
+            "cited_evidence_ids": [],
+        }
+        for name in skills
+    ]
+    title = context.get("job_title") or "the advertised role"
+    return {
+        "title": f"Cover letter for {title}",
+        "body": body,
+        "claims": claims,
+    }
+
+
 def _interview_from_context(context: dict[str, Any]) -> dict[str, Any]:
     evidence = [item for item in (context.get("evidence") or []) if isinstance(item, dict)]
     requirements = [item for item in (context.get("requirements") or []) if isinstance(item, dict)]
@@ -242,6 +289,25 @@ class FixtureProvider:
     name = "fixture"
 
     def generate_structured(self, request: StructuredGenerationRequest) -> StructuredGeneration:
+        if request.purpose == "tailor_cv" or request.schema.__name__ == "TailoredCvResult":
+            return StructuredGeneration(
+                data=_tailored_cv_from_context(request.context),
+                raw_text="",
+                model_name="fixture",
+                model_version="1",
+                usage=ProviderUsage(),
+            )
+        if (
+            request.purpose == "draft_cover_letter"
+            or request.schema.__name__ == "CoverLetterResult"
+        ):
+            return StructuredGeneration(
+                data=_cover_letter_from_context(request.context),
+                raw_text="",
+                model_name="fixture",
+                model_version="1",
+                usage=ProviderUsage(),
+            )
         if (
             request.purpose == "draft_application"
             or request.schema.__name__ == "ApplicationDraftResult"

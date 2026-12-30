@@ -32,6 +32,12 @@ import type {
 } from "../types/application";
 import type { AuthStatus } from "../types/auth";
 import type {
+  EvalJobListItem,
+  EvalMatch,
+  EvalOverview,
+  EvalProfileListItem,
+} from "../types/evaluation";
+import type {
   CvExtraction,
   MarketReport,
   CvFacts,
@@ -402,4 +408,83 @@ export function rejectCv(runId: string): Promise<CvExtraction> {
   return request<CvExtraction>(`/api/v1/profile/cv/extractions/${runId}/reject`, {
     method: "POST",
   });
+}
+
+export function evaluationCvUrl(profileKey: string): string {
+  return `${API_BASE_URL}/api/v1/evaluation/profiles/${profileKey}/cv.pdf`;
+}
+
+export function evaluationCvPreviewUrl(profileKey: string): string {
+  return `${API_BASE_URL}/api/v1/evaluation/profiles/${profileKey}/cv.png`;
+}
+
+export function getEvaluationOverview(): Promise<EvalOverview> {
+  return request<EvalOverview>("/api/v1/evaluation/overview");
+}
+
+export function listEvaluationProfiles(): Promise<{ items: EvalProfileListItem[] }> {
+  return request<{ items: EvalProfileListItem[] }>("/api/v1/evaluation/profiles");
+}
+
+export function getEvaluationProfile(profileKey: string): Promise<Record<string, unknown>> {
+  return request<Record<string, unknown>>(`/api/v1/evaluation/profiles/${profileKey}`);
+}
+
+export function listEvaluationJobs(): Promise<{ items: EvalJobListItem[] }> {
+  return request<{ items: EvalJobListItem[] }>("/api/v1/evaluation/jobs");
+}
+
+export function getEvaluationJob(jobKey: string): Promise<Record<string, unknown>> {
+  return request<Record<string, unknown>>(`/api/v1/evaluation/jobs/${jobKey}`);
+}
+
+export function startEvaluationRun(): Promise<Record<string, unknown>> {
+  return request<Record<string, unknown>>("/api/v1/evaluation/runs", { method: "POST" });
+}
+
+export function getEvaluationMatch(profileKey: string, jobKey: string): Promise<EvalMatch> {
+  const params = new URLSearchParams({ profile_key: profileKey, job_key: jobKey });
+  return request<EvalMatch>(`/api/v1/evaluation/matches?${params.toString()}`);
+}
+
+export function compareEvaluationCandidates(
+  jobKey: string,
+  profileKeys: string[],
+): Promise<{ job_key: string; candidates: EvalMatch[] }> {
+  return request<{ job_key: string; candidates: EvalMatch[] }>("/api/v1/evaluation/compare", {
+    method: "POST",
+    body: JSON.stringify({ job_key: jobKey, profile_keys: profileKeys }),
+  });
+}
+
+export function compareEvaluationRankings(
+  profileKeys: string[],
+): Promise<{ rankings: Record<string, Array<Record<string, unknown>>> }> {
+  return request<{ rankings: Record<string, Array<Record<string, unknown>>> }>(
+    "/api/v1/evaluation/rankings/compare",
+    {
+      method: "POST",
+      body: JSON.stringify({ profile_keys: profileKeys }),
+    },
+  );
+}
+
+export function markEvaluationJudgement(payload: {
+  profile_key: string;
+  job_key: string;
+  kind: "false_positive" | "false_negative";
+  note?: string;
+}): Promise<Record<string, unknown>> {
+  return request<Record<string, unknown>>("/api/v1/evaluation/judgements", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function exportEvaluation(): Promise<Record<string, unknown>> {
+  return request<Record<string, unknown>>("/api/v1/evaluation/export");
+}
+
+export function resetEvaluationLab(): Promise<Record<string, unknown>> {
+  return request<Record<string, unknown>>("/api/v1/evaluation/lab/reset", { method: "POST" });
 }

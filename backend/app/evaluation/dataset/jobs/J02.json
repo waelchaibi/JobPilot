@@ -1,0 +1,63 @@
+{
+  "job_key": "J02",
+  "title": "Data Scientist internship",
+  "company_name": "Lille Lab Fixture",
+  "location_text": "Lille, France",
+  "country": "FR",
+  "work_arrangement": "on-site",
+  "contract_type": "internship",
+  "seniority": "junior",
+  "salary_min": null,
+  "salary_max": null,
+  "salary_currency": null,
+  "salary_period": null,
+  "language_requirements": [
+    "French",
+    "English"
+  ],
+  "original_description": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.\nTitle: Data Scientist internship\nCompany: Lille Lab Fixture\nLocation: Lille, France\nInternship. Python, pandas and statistics are required. French and English are required. Salary is not listed.",
+  "canonical_url": "https://eval.jobpilot.test/jobs/j02",
+  "external_id": "J02",
+  "requirements_ground_truth": [
+    {
+      "name": "Python",
+      "normalized_name": "python",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "pandas",
+      "normalized_name": "pandas",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "Statistics",
+      "normalized_name": "statistics",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "French",
+      "normalized_name": "french",
+      "requirement_type": "required",
+      "category": "language"
+    },
+    {
+      "name": "English",
+      "normalized_name": "english",
+      "requirement_type": "required",
+      "category": "language"
+    }
+  ],
+  "coverage_tags": [
+    "internship",
+    "data_scientist",
+    "france",
+    "missing_salary"
+  ],
+  "synthetic": true,
+  "not_a_real_opportunity": true,
+  "fixture_label": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.",
+  "id": "b72d790d-331a-56c1-92ae-17791e258db5"
+}

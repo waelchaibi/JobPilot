@@ -1,0 +1,41 @@
+{
+  "job_key": "J11",
+  "title": "Graduate Data Engineer programme",
+  "company_name": "Campus Data Fixture",
+  "location_text": "France",
+  "country": "FR",
+  "work_arrangement": "hybrid",
+  "contract_type": "CDI",
+  "seniority": "graduate",
+  "salary_min": null,
+  "salary_max": null,
+  "salary_currency": null,
+  "salary_period": null,
+  "language_requirements": [],
+  "original_description": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.\nTitle: Graduate Data Engineer programme\nCompany: Campus Data Fixture\nLocation: France\nGraduate programme. Python and SQL are required. Salary is not listed.",
+  "canonical_url": "https://eval.jobpilot.test/jobs/j11",
+  "external_id": "J11",
+  "requirements_ground_truth": [
+    {
+      "name": "Python",
+      "normalized_name": "python",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "SQL",
+      "normalized_name": "sql",
+      "requirement_type": "required",
+      "category": "technical"
+    }
+  ],
+  "coverage_tags": [
+    "graduate",
+    "missing_salary",
+    "france"
+  ],
+  "synthetic": true,
+  "not_a_real_opportunity": true,
+  "fixture_label": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.",
+  "id": "0afb963c-bc77-5d02-874d-624632fbb8c6"
+}

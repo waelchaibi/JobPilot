@@ -25,6 +25,7 @@ jobs:
     env:
       APP_ENV: test
       DATABASE_URL: postgresql+psycopg://jobpilot:jobpilot@localhost:5432/jobpilot_test
+      EVAL_DATABASE_URL: postgresql+psycopg://jobpilot:jobpilot@localhost:5432/jobpilot_eval
       LLM_PROVIDER: fixture
       AI_PROVIDER: fixture
       CELERY_TASK_ALWAYS_EAGER: "true"
@@ -50,6 +51,9 @@ jobs:
           pip install -e ".[dev]"
       - name: Lint
         run: ruff check app tests
+      - name: Create isolated evaluation database
+        run: |
+          PGPASSWORD=jobpilot psql -h localhost -U jobpilot -d jobpilot_test -c "CREATE DATABASE jobpilot_eval;"
       - name: Apply migrations
         run: alembic upgrade head
       - name: Test

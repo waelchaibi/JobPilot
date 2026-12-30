@@ -1,0 +1,127 @@
+{
+  "profile_key": "P6",
+  "role_family": "senior_ml_engineer",
+  "full_name": "Noah Berger",
+  "email": "noah.berger.eval@example.test",
+  "phone": "+33 6 00 00 00 06",
+  "location": "Paris, France",
+  "professional_summary": "Senior machine learning engineer. Eight years shipping PyTorch models and MLOps pipelines. Limited RAG product work.",
+  "years_of_experience": "8",
+  "seniority": "senior",
+  "cv_language": "en",
+  "cv_layout": "one_page",
+  "gaps": [
+    "RAG",
+    "Java"
+  ],
+  "preferences": {
+    "target_roles": [
+      "Senior ML Engineer",
+      "Machine Learning Engineer"
+    ],
+    "target_countries": [
+      "France"
+    ],
+    "contract_types": [
+      "CDI"
+    ],
+    "work_arrangements": [
+      "hybrid",
+      "remote"
+    ],
+    "seniority_levels": [
+      "senior",
+      "staff"
+    ],
+    "salary_min": 70000,
+    "salary_max": 90000,
+    "salary_currency": "EUR",
+    "languages": [
+      "French",
+      "English"
+    ]
+  },
+  "skills": [
+    {
+      "name": "Python",
+      "proficiency": "expert",
+      "experience_level": "expert"
+    },
+    {
+      "name": "PyTorch",
+      "proficiency": "advanced",
+      "experience_level": "advanced"
+    },
+    {
+      "name": "Machine learning",
+      "proficiency": "expert",
+      "experience_level": "expert"
+    },
+    {
+      "name": "MLOps",
+      "proficiency": "advanced",
+      "experience_level": "advanced"
+    },
+    {
+      "name": "Docker",
+      "proficiency": "intermediate",
+      "experience_level": "intermediate"
+    },
+    {
+      "name": "SQL",
+      "proficiency": "intermediate",
+      "experience_level": "intermediate"
+    }
+  ],
+  "experience": [
+    {
+      "company": "Seine Models",
+      "job_title": "Senior ML engineer",
+      "location": "Paris, France",
+      "start_date": "2020-04-01",
+      "end_date": null,
+      "description": "Trains PyTorch models and runs MLOps deployment checks."
+    },
+    {
+      "company": "Atelier Vision",
+      "job_title": "ML engineer",
+      "location": "Paris, France",
+      "start_date": "2016-09-01",
+      "end_date": "2020-03-31",
+      "description": "Computer vision prototypes and model evaluation."
+    }
+  ],
+  "education": [
+    {
+      "institution": "Sorbonne Universite",
+      "degree": "Master",
+      "field_of_study": "Machine Learning",
+      "start_date": "2014-09-01",
+      "end_date": "2016-07-01",
+      "description": null
+    }
+  ],
+  "projects": [
+    {
+      "name": "Demand ranking model",
+      "description": "PyTorch ranking model with offline evaluation.",
+      "technologies": [
+        "Python",
+        "PyTorch",
+        "MLOps"
+      ],
+      "outcomes": "Deployed behind an internal batch job."
+    }
+  ],
+  "certifications": [],
+  "evidence": [
+    {
+      "evidence_type": "employment",
+      "title": "PyTorch production training",
+      "description": "Owns PyTorch training jobs at Seine Models.",
+      "skill_name": "PyTorch"
+    }
+  ],
+  "id": "d00ed640-cf4a-57c4-9735-e6852d9b8e1c",
+  "synthetic": true
+}

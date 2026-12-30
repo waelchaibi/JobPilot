@@ -1,0 +1,53 @@
+{
+  "job_key": "J06",
+  "title": "Junior DevOps Engineer",
+  "company_name": "EU Cloud Fixture",
+  "location_text": "Europe, remote",
+  "country": null,
+  "work_arrangement": "remote",
+  "contract_type": "CDI",
+  "seniority": "junior",
+  "salary_min": null,
+  "salary_max": null,
+  "salary_currency": null,
+  "salary_period": null,
+  "language_requirements": [],
+  "original_description": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.\nTitle: Junior DevOps Engineer\nCompany: EU Cloud Fixture\nLocation: Europe, remote\nEU remote. Docker, Kubernetes and AWS are required. Terraform is preferred.",
+  "canonical_url": "https://eval.jobpilot.test/jobs/j06",
+  "external_id": "J06",
+  "requirements_ground_truth": [
+    {
+      "name": "Docker",
+      "normalized_name": "docker",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "Kubernetes",
+      "normalized_name": "kubernetes",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "AWS",
+      "normalized_name": "aws",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "Terraform",
+      "normalized_name": "terraform",
+      "requirement_type": "preferred",
+      "category": "technical"
+    }
+  ],
+  "coverage_tags": [
+    "junior",
+    "devops",
+    "eu_remote"
+  ],
+  "synthetic": true,
+  "not_a_real_opportunity": true,
+  "fixture_label": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.",
+  "id": "ca13aaf4-23e4-54ca-94a3-354023b630b0"
+}

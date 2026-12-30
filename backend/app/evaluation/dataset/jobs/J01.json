@@ -1,0 +1,51 @@
+{
+  "job_key": "J01",
+  "title": "Junior Data Engineer",
+  "company_name": "Mtp Analytics Fixture",
+  "location_text": "Montpellier, France",
+  "country": "FR",
+  "work_arrangement": "hybrid",
+  "contract_type": "CDI",
+  "seniority": "junior",
+  "salary_min": 32000,
+  "salary_max": 36000,
+  "salary_currency": "EUR",
+  "salary_period": "year",
+  "language_requirements": [
+    "French"
+  ],
+  "original_description": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.\nTitle: Junior Data Engineer\nCompany: Mtp Analytics Fixture\nLocation: Montpellier, France\nContract: CDI. Hybrid role in Montpellier. Python and SQL are required. Airflow is preferred. Salary 32000-36000 EUR.",
+  "canonical_url": "https://eval.jobpilot.test/jobs/j01",
+  "external_id": "J01",
+  "requirements_ground_truth": [
+    {
+      "name": "Python",
+      "normalized_name": "python",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "SQL",
+      "normalized_name": "sql",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "Airflow",
+      "normalized_name": "airflow",
+      "requirement_type": "preferred",
+      "category": "technical"
+    }
+  ],
+  "coverage_tags": [
+    "junior",
+    "data_engineer",
+    "montpellier",
+    "france",
+    "cdi"
+  ],
+  "synthetic": true,
+  "not_a_real_opportunity": true,
+  "fixture_label": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.",
+  "id": "005aa014-346c-5275-85ff-7a8378418621"
+}

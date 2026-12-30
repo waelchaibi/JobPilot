@@ -6,6 +6,7 @@ from app.api.v1.endpoints import (
     auth,
     cv,
     documents,
+    evaluation,
     health,
     jobs,
     matches,
@@ -28,3 +29,4 @@ api_router.include_router(documents.router, tags=["documents"])
 api_router.include_router(applications.router, tags=["applications"])
 api_router.include_router(notifications.router, tags=["notifications"])
 api_router.include_router(analytics.router, tags=["analytics"])
+api_router.include_router(evaluation.router, tags=["evaluation"])

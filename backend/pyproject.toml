@@ -39,6 +39,9 @@ include = ["app*"]
 [tool.setuptools.package-data]
 app = ["ai/prompts/*.md", "ai/evaluation/fixtures/*.json"]
 
+[project.scripts]
+jobpilot-eval = "app.evaluation.cli:main"
+
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -51,3 +54,6 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
 ignore = ["B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"app/evaluation/catalog.py" = ["E501"]

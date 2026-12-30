@@ -1,0 +1,47 @@
+{
+  "job_key": "J16",
+  "title": "Data Engineer",
+  "company_name": "Bordeaux Onsite Fixture",
+  "location_text": "Bordeaux, France",
+  "country": "FR",
+  "work_arrangement": "on-site",
+  "contract_type": "CDI",
+  "seniority": "mid",
+  "salary_min": 42000,
+  "salary_max": 50000,
+  "salary_currency": "EUR",
+  "salary_period": "year",
+  "language_requirements": [],
+  "original_description": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.\nTitle: Data Engineer\nCompany: Bordeaux Onsite Fixture\nLocation: Bordeaux, France\nOn-site Bordeaux. Python, SQL and Spark are required.",
+  "canonical_url": "https://eval.jobpilot.test/jobs/j16",
+  "external_id": "J16",
+  "requirements_ground_truth": [
+    {
+      "name": "Python",
+      "normalized_name": "python",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "SQL",
+      "normalized_name": "sql",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "Spark",
+      "normalized_name": "spark",
+      "requirement_type": "required",
+      "category": "technical"
+    }
+  ],
+  "coverage_tags": [
+    "mid",
+    "france",
+    "on-site"
+  ],
+  "synthetic": true,
+  "not_a_real_opportunity": true,
+  "fixture_label": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.",
+  "id": "985b2eb8-223a-5117-b8c8-684a122dcef0"
+}

@@ -1,0 +1,41 @@
+{
+  "dataset_version": "eval-2026.12.30.1",
+  "synthetic_only": true,
+  "profile_count": 8,
+  "job_count": 16,
+  "p0": {
+    "profile_id": "P0",
+    "kind": "owner_controlled_run",
+    "included_in_synthetic_dataset": false,
+    "writes_allowed": false,
+    "instructions": "P0 is the owner's real profile. Execute later against the owner's database in read-only mode. Do not copy, invent, or overwrite owner facts. This laboratory never loads P0."
+  },
+  "profiles": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8"
+  ],
+  "jobs": [
+    "J01",
+    "J02",
+    "J03",
+    "J04",
+    "J05",
+    "J06",
+    "J07",
+    "J08",
+    "J09",
+    "J10",
+    "J11",
+    "J12",
+    "J13",
+    "J14",
+    "J15",
+    "J16"
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "job_key": "J04",
+  "title": "Junior Python Backend",
+  "company_name": "Loire Soft Fixture",
+  "location_text": "Lyon, France",
+  "country": "FR",
+  "work_arrangement": "hybrid",
+  "contract_type": "CDD",
+  "seniority": "junior",
+  "salary_min": 30000,
+  "salary_max": 38000,
+  "salary_currency": "EUR",
+  "salary_period": "year",
+  "language_requirements": [],
+  "original_description": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.\nTitle: Junior Python Backend\nCompany: Loire Soft Fixture\nLocation: Lyon, France\nCDD in Lyon. Python and FastAPI are required. Docker is preferred. PostgreSQL is required.",
+  "canonical_url": "https://eval.jobpilot.test/jobs/j04",
+  "external_id": "J04",
+  "requirements_ground_truth": [
+    {
+      "name": "Python",
+      "normalized_name": "python",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "FastAPI",
+      "normalized_name": "fastapi",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "PostgreSQL",
+      "normalized_name": "postgresql",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "Docker",
+      "normalized_name": "docker",
+      "requirement_type": "preferred",
+      "category": "technical"
+    }
+  ],
+  "coverage_tags": [
+    "junior",
+    "python_backend",
+    "france",
+    "cdd"
+  ],
+  "synthetic": true,
+  "not_a_real_opportunity": true,
+  "fixture_label": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.",
+  "id": "e9af3ef3-395a-584b-8cba-165c32f74bd2"
+}

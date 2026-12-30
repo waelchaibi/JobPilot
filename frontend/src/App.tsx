@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { getAuthStatus, logout } from "./api/client";
 import { ApplicationPipeline } from "./pages/ApplicationPipeline";
 import { DocumentReview } from "./pages/DocumentReview";
+import { EvaluationDashboard } from "./pages/EvaluationDashboard";
 import { JobExplorer } from "./pages/JobExplorer";
 import { ProfilePage } from "./pages/ProfilePage";
 import { RankedDashboard } from "./pages/RankedDashboard";
@@ -11,7 +12,15 @@ import { SignIn } from "./pages/SignIn";
 import { WeeklyReport } from "./pages/WeeklyReport";
 import type { AuthStatus } from "./types/auth";
 
-type View = "search" | "dashboard" | "explorer" | "review" | "applications" | "weekly" | "profile";
+type View =
+  | "search"
+  | "dashboard"
+  | "explorer"
+  | "review"
+  | "applications"
+  | "weekly"
+  | "profile"
+  | "evaluation";
 
 export default function App() {
   const [view, setView] = useState<View>("search");
@@ -118,6 +127,15 @@ export default function App() {
           >
             Profile
           </button>
+          <button
+            type="button"
+            className={`rounded-full px-4 py-2 text-sm ${
+              view === "evaluation" ? "bg-slate-900 text-white" : "bg-slate-100"
+            }`}
+            onClick={() => setView("evaluation")}
+          >
+            Evaluation
+          </button>
           {auth.auth_required ? (
             <button
               type="button"
@@ -138,6 +156,7 @@ export default function App() {
       {view === "applications" ? <ApplicationPipeline /> : null}
       {view === "weekly" ? <WeeklyReport /> : null}
       {view === "profile" ? <ProfilePage /> : null}
+      {view === "evaluation" ? <EvaluationDashboard /> : null}
     </div>
   );
 }

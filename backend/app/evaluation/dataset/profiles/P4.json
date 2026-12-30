@@ -1,0 +1,119 @@
+{
+  "profile_key": "P4",
+  "role_family": "junior_python_backend",
+  "full_name": "Hugo Petit",
+  "email": "hugo.petit.eval@example.test",
+  "phone": "+33 6 00 00 00 04",
+  "location": "Nantes, France",
+  "professional_summary": "Junior Python backend developer. Ships FastAPI services and Docker images. Related Flask work. No Kubernetes experience.",
+  "years_of_experience": "2",
+  "seniority": "junior",
+  "cv_language": "en",
+  "cv_layout": "line_break",
+  "gaps": [
+    "Kubernetes"
+  ],
+  "preferences": {
+    "target_roles": [
+      "Junior Python Backend",
+      "Backend Engineer"
+    ],
+    "target_countries": [
+      "France"
+    ],
+    "contract_types": [
+      "CDI",
+      "CDD"
+    ],
+    "work_arrangements": [
+      "hybrid",
+      "remote"
+    ],
+    "seniority_levels": [
+      "junior"
+    ],
+    "salary_min": 32000,
+    "salary_max": 40000,
+    "salary_currency": "EUR",
+    "languages": [
+      "French",
+      "English"
+    ]
+  },
+  "skills": [
+    {
+      "name": "Python",
+      "proficiency": "advanced",
+      "experience_level": "advanced"
+    },
+    {
+      "name": "FastAPI",
+      "proficiency": "intermediate",
+      "experience_level": "intermediate"
+    },
+    {
+      "name": "Flask",
+      "proficiency": "beginner",
+      "experience_level": "beginner"
+    },
+    {
+      "name": "PostgreSQL",
+      "proficiency": "intermediate",
+      "experience_level": "intermediate"
+    },
+    {
+      "name": "Docker",
+      "proficiency": "beginner",
+      "experience_level": "beginner"
+    },
+    {
+      "name": "Git",
+      "proficiency": "intermediate",
+      "experience_level": "intermediate"
+    }
+  ],
+  "experience": [
+    {
+      "company": "Ouest API",
+      "job_title": "Junior backend developer",
+      "location": "Nantes, France",
+      "start_date": "2024-10-01",
+      "end_date": null,
+      "description": "Maintains FastAPI endpoints and PostgreSQL schemas."
+    }
+  ],
+  "education": [
+    {
+      "institution": "Universite de Nantes",
+      "degree": "Licence",
+      "field_of_study": "Informatique",
+      "start_date": "2020-09-01",
+      "end_date": "2023-07-01",
+      "description": null
+    }
+  ],
+  "projects": [
+    {
+      "name": "Inventory API",
+      "description": "REST API with FastAPI and Docker Compose.",
+      "technologies": [
+        "Python",
+        "FastAPI",
+        "Docker",
+        "PostgreSQL"
+      ],
+      "outcomes": "Used by a small internal team."
+    }
+  ],
+  "certifications": [],
+  "evidence": [
+    {
+      "evidence_type": "employment",
+      "title": "FastAPI services",
+      "description": "Writes Python FastAPI handlers at Ouest API.",
+      "skill_name": "FastAPI"
+    }
+  ],
+  "id": "7433af51-50b5-5cac-94e8-2c80067f7b3a",
+  "synthetic": true
+}

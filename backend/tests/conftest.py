@@ -12,6 +12,11 @@ os.environ.setdefault("CELERY_TASK_ALWAYS_EAGER", "true")
 os.environ.setdefault("CELERY_BROKER_URL", "memory://")
 os.environ.setdefault("CELERY_RESULT_BACKEND", "cache+memory://")
 os.environ.setdefault("DOCUMENT_STORAGE_DIR", "/tmp/jobpilot-test-documents")
+os.environ.setdefault(
+    "EVAL_DATABASE_URL",
+    "postgresql+psycopg://jobpilot:change-me@localhost:5432/jobpilot_eval",
+)
+os.environ.setdefault("EVALUATION_DATA_DIR", "/tmp/jobpilot-evaluation")
 
 
 @pytest.fixture(autouse=True)

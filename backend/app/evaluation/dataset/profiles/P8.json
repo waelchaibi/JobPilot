@@ -1,0 +1,122 @@
+{
+  "profile_key": "P8",
+  "role_family": "junior_cloud_devops",
+  "full_name": "Sami Haddad",
+  "email": "sami.haddad.eval@example.test",
+  "phone": "+33 6 00 00 00 08",
+  "location": "Bordeaux, France",
+  "professional_summary": "Administrateur systeme en reconversion vers le cloud et le DevOps. Docker, Kubernetes, Terraform et AWS. Peu de code applicatif.",
+  "years_of_experience": "4",
+  "seniority": "junior",
+  "cv_language": "fr",
+  "cv_layout": "two_column",
+  "gaps": [
+    "application development",
+    "Python packaging"
+  ],
+  "career_transition": "sysadmin to cloud/DevOps",
+  "preferences": {
+    "target_roles": [
+      "Junior DevOps",
+      "Cloud Engineer"
+    ],
+    "target_countries": [
+      "France"
+    ],
+    "contract_types": [
+      "CDI",
+      "CDD"
+    ],
+    "work_arrangements": [
+      "hybrid",
+      "remote"
+    ],
+    "seniority_levels": [
+      "junior",
+      "mid"
+    ],
+    "salary_min": 34000,
+    "salary_max": 42000,
+    "salary_currency": "EUR",
+    "languages": [
+      "French",
+      "English"
+    ]
+  },
+  "skills": [
+    {
+      "name": "Linux",
+      "proficiency": "advanced",
+      "experience_level": "advanced"
+    },
+    {
+      "name": "Docker",
+      "proficiency": "intermediate",
+      "experience_level": "intermediate"
+    },
+    {
+      "name": "Kubernetes",
+      "proficiency": "beginner",
+      "experience_level": "beginner"
+    },
+    {
+      "name": "Terraform",
+      "proficiency": "beginner",
+      "experience_level": "beginner"
+    },
+    {
+      "name": "AWS",
+      "proficiency": "beginner",
+      "experience_level": "beginner"
+    },
+    {
+      "name": "Bash",
+      "proficiency": "intermediate",
+      "experience_level": "intermediate"
+    }
+  ],
+  "experience": [
+    {
+      "company": "Garonne Hosting",
+      "job_title": "System administrator",
+      "location": "Bordeaux, France",
+      "start_date": "2021-06-01",
+      "end_date": null,
+      "description": "Maintains Linux servers. Started Docker and Terraform in 2025."
+    }
+  ],
+  "education": [
+    {
+      "institution": "AFPA Bordeaux",
+      "degree": "Titre professionnel",
+      "field_of_study": "Technicien systemes",
+      "start_date": "2019-01-01",
+      "end_date": "2020-12-01",
+      "description": "Vocational training, not a university degree."
+    }
+  ],
+  "projects": [
+    {
+      "name": "Homelab cluster",
+      "description": "Three-node Kubernetes lab with Terraform for cloud VMs.",
+      "technologies": [
+        "Kubernetes",
+        "Terraform",
+        "Docker",
+        "AWS"
+      ],
+      "outcomes": "Personal lab, not a production estate."
+    }
+  ],
+  "certifications": [],
+  "evidence": [
+    {
+      "evidence_type": "project",
+      "title": "Homelab Kubernetes",
+      "description": "Runs a personal Kubernetes cluster.",
+      "skill_name": "Kubernetes"
+    }
+  ],
+  "id": "8a896336-d7fa-5ea2-a66f-b95628e24144",
+  "synthetic": true
+}

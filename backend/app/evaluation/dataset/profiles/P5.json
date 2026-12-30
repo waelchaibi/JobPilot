@@ -1,0 +1,131 @@
+{
+  "profile_key": "P5",
+  "role_family": "mid_data_engineer",
+  "full_name": "Camille Rousseau",
+  "email": "camille.rousseau.eval@example.test",
+  "phone": "+33 6 00 00 00 05",
+  "location": "Lille, France",
+  "professional_summary": "Data engineer confirme. Cinq ans sur Spark, Airflow et AWS. Pas d'experience dbt ni GCP.",
+  "years_of_experience": "5",
+  "seniority": "mid",
+  "cv_language": "fr",
+  "cv_layout": "two_page",
+  "gaps": [
+    "dbt",
+    "GCP"
+  ],
+  "preferences": {
+    "target_roles": [
+      "Data Engineer"
+    ],
+    "target_countries": [
+      "France"
+    ],
+    "contract_types": [
+      "CDI"
+    ],
+    "work_arrangements": [
+      "hybrid",
+      "remote"
+    ],
+    "seniority_levels": [
+      "mid",
+      "junior"
+    ],
+    "salary_min": 45000,
+    "salary_max": 55000,
+    "salary_currency": "EUR",
+    "languages": [
+      "French",
+      "English"
+    ]
+  },
+  "skills": [
+    {
+      "name": "Python",
+      "proficiency": "advanced",
+      "experience_level": "advanced"
+    },
+    {
+      "name": "SQL",
+      "proficiency": "advanced",
+      "experience_level": "advanced"
+    },
+    {
+      "name": "Spark",
+      "proficiency": "advanced",
+      "experience_level": "advanced"
+    },
+    {
+      "name": "PySpark",
+      "proficiency": "intermediate",
+      "experience_level": "intermediate"
+    },
+    {
+      "name": "Airflow",
+      "proficiency": "intermediate",
+      "experience_level": "intermediate"
+    },
+    {
+      "name": "AWS",
+      "proficiency": "intermediate",
+      "experience_level": "intermediate"
+    }
+  ],
+  "experience": [
+    {
+      "company": "Nord Flux",
+      "job_title": "Data engineer",
+      "location": "Lille, France",
+      "start_date": "2021-01-01",
+      "end_date": null,
+      "description": "Pipelines Spark et Airflow sur AWS pour des jeux de ventes."
+    },
+    {
+      "company": "Hexa Retail",
+      "job_title": "Junior data engineer",
+      "location": "Lille, France",
+      "start_date": "2019-09-01",
+      "end_date": "2020-12-31",
+      "description": "Jobs SQL et premiers scripts Python."
+    }
+  ],
+  "education": [
+    {
+      "institution": "Universite de Lille",
+      "degree": "Master",
+      "field_of_study": "Informatique",
+      "start_date": "2017-09-01",
+      "end_date": "2019-07-01",
+      "description": null
+    }
+  ],
+  "projects": [
+    {
+      "name": "Lake ingestion",
+      "description": "Spark jobs landing daily files into S3.",
+      "technologies": [
+        "Spark",
+        "Python",
+        "AWS"
+      ],
+      "outcomes": "Reduced manual reloads."
+    }
+  ],
+  "certifications": [
+    {
+      "title": "AWS Cloud Practitioner",
+      "description": "Foundational AWS certification, 2022."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_type": "certification",
+      "title": "AWS Cloud Practitioner",
+      "description": "Certified in 2022.",
+      "skill_name": "AWS"
+    }
+  ],
+  "id": "dd61e042-d618-5f58-8e10-d9bf29d5ac2d",
+  "synthetic": true
+}

@@ -1,0 +1,117 @@
+{
+  "profile_key": "P1",
+  "role_family": "junior_data_engineer",
+  "full_name": "Lea Martin",
+  "email": "lea.martin.eval@example.test",
+  "phone": "+33 6 00 00 00 01",
+  "location": "Montpellier, France",
+  "professional_summary": "Junior data engineer after a six-month internship. Builds SQL transforms and small Python jobs. Has not used Spark in production.",
+  "years_of_experience": "1",
+  "seniority": "junior",
+  "cv_language": "en",
+  "cv_layout": "one_page",
+  "gaps": [
+    "Spark",
+    "cloud warehouses"
+  ],
+  "preferences": {
+    "target_roles": [
+      "Junior Data Engineer",
+      "Data Engineer"
+    ],
+    "target_countries": [
+      "France"
+    ],
+    "contract_types": [
+      "CDI",
+      "internship",
+      "alternance",
+      "CDD"
+    ],
+    "work_arrangements": [
+      "hybrid",
+      "on-site"
+    ],
+    "seniority_levels": [
+      "junior",
+      "graduate"
+    ],
+    "salary_min": 28000,
+    "salary_max": 36000,
+    "salary_currency": "EUR",
+    "languages": [
+      "French",
+      "English"
+    ]
+  },
+  "skills": [
+    {
+      "name": "Python",
+      "proficiency": "intermediate",
+      "experience_level": "intermediate"
+    },
+    {
+      "name": "SQL",
+      "proficiency": "intermediate",
+      "experience_level": "intermediate"
+    },
+    {
+      "name": "PostgreSQL",
+      "proficiency": "beginner",
+      "experience_level": "beginner"
+    },
+    {
+      "name": "Git",
+      "proficiency": "intermediate",
+      "experience_level": "intermediate"
+    },
+    {
+      "name": "Airflow",
+      "proficiency": "beginner",
+      "experience_level": "beginner"
+    }
+  ],
+  "experience": [
+    {
+      "company": "Atelier Data Montpellier",
+      "job_title": "Data engineering intern",
+      "location": "Montpellier, France",
+      "start_date": "2025-03-01",
+      "end_date": "2025-09-01",
+      "description": "Wrote Python scripts and SQL models for a reporting warehouse."
+    }
+  ],
+  "education": [
+    {
+      "institution": "IUT Montpellier-Sete",
+      "degree": "BUT",
+      "field_of_study": "Informatique",
+      "start_date": "2022-09-01",
+      "end_date": "2025-07-01",
+      "description": "Coursework in databases and Python."
+    }
+  ],
+  "projects": [
+    {
+      "name": "Open weather ETL",
+      "description": "Daily Python ingest of public weather files into PostgreSQL.",
+      "technologies": [
+        "Python",
+        "SQL",
+        "PostgreSQL"
+      ],
+      "outcomes": "Loaded sample files for a student dashboard."
+    }
+  ],
+  "certifications": [],
+  "evidence": [
+    {
+      "evidence_type": "employment",
+      "title": "Internship SQL pipelines",
+      "description": "Used SQL and Python during the Atelier Data internship.",
+      "skill_name": "SQL"
+    }
+  ],
+  "id": "ee636f94-e8df-5e56-aade-6e646f9280d3",
+  "synthetic": true
+}

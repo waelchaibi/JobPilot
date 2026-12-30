@@ -1,0 +1,47 @@
+{
+  "job_key": "J13",
+  "title": "Ingenieur data junior",
+  "company_name": "Atelier FR Fixture",
+  "location_text": "Montpellier, France",
+  "country": "FR",
+  "work_arrangement": "hybrid",
+  "contract_type": "alternance",
+  "seniority": "junior",
+  "salary_min": null,
+  "salary_max": null,
+  "salary_currency": null,
+  "salary_period": null,
+  "language_requirements": [],
+  "original_description": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.\nTitle: Ingenieur data junior\nCompany: Atelier FR Fixture\nLocation: Montpellier, France\nAlternance a Montpellier. Maitrise de Python et SQL exigee. Airflow souhaite.",
+  "canonical_url": "https://eval.jobpilot.test/jobs/j13",
+  "external_id": "J13",
+  "requirements_ground_truth": [
+    {
+      "name": "Python",
+      "normalized_name": "python",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "SQL",
+      "normalized_name": "sql",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "Airflow",
+      "normalized_name": "airflow",
+      "requirement_type": "preferred",
+      "category": "technical"
+    }
+  ],
+  "coverage_tags": [
+    "alternance",
+    "french_wording",
+    "montpellier"
+  ],
+  "synthetic": true,
+  "not_a_real_opportunity": true,
+  "fixture_label": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.",
+  "id": "8f504aab-ee61-5343-b49e-16b10947510a"
+}

@@ -1,0 +1,40 @@
+{
+  "job_key": "J09",
+  "title": "AI Research Engineer - 100% Remote Worldwide",
+  "company_name": "Worldwide Lab Fixture",
+  "location_text": "Remote job",
+  "country": null,
+  "work_arrangement": "remote",
+  "contract_type": "CDI",
+  "seniority": "mid",
+  "salary_min": null,
+  "salary_max": null,
+  "salary_currency": null,
+  "salary_period": null,
+  "language_requirements": [],
+  "original_description": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.\nTitle: AI Research Engineer - 100% Remote Worldwide\nCompany: Worldwide Lab Fixture\nLocation: Remote job\nThis role is 100% remote worldwide. Python and machine learning are required. Location text is stored as Remote job.",
+  "canonical_url": "https://eval.jobpilot.test/jobs/j09",
+  "external_id": "J09",
+  "requirements_ground_truth": [
+    {
+      "name": "Python",
+      "normalized_name": "python",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "Machine learning",
+      "normalized_name": "machine learning",
+      "requirement_type": "required",
+      "category": "technical"
+    }
+  ],
+  "coverage_tags": [
+    "worldwide_remote",
+    "unspecified_remote_location_text"
+  ],
+  "synthetic": true,
+  "not_a_real_opportunity": true,
+  "fixture_label": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.",
+  "id": "3017e3a0-5dbc-5d8d-b417-5d55b2ed00df"
+}

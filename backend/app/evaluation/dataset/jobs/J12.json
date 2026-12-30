@@ -1,0 +1,26 @@
+{
+  "job_key": "J12",
+  "title": "Backend engineer",
+  "company_name": "Incomplete Spec Fixture",
+  "location_text": "France",
+  "country": "FR",
+  "work_arrangement": null,
+  "contract_type": null,
+  "seniority": null,
+  "salary_min": null,
+  "salary_max": null,
+  "salary_currency": null,
+  "salary_period": null,
+  "language_requirements": [],
+  "original_description": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.\nTitle: Backend engineer\nCompany: Incomplete Spec Fixture\nLocation: France\nWe are hiring a backend engineer. The stack is not fully listed. Nice team.",
+  "canonical_url": "https://eval.jobpilot.test/jobs/j12",
+  "external_id": "J12",
+  "requirements_ground_truth": [],
+  "coverage_tags": [
+    "incomplete_requirements"
+  ],
+  "synthetic": true,
+  "not_a_real_opportunity": true,
+  "fixture_label": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.",
+  "id": "59de51af-c54a-5c68-ae1e-0de70a10bf85"
+}

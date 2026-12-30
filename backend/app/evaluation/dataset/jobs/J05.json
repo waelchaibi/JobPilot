@@ -1,0 +1,47 @@
+{
+  "job_key": "J05",
+  "title": "Junior Java Backend",
+  "company_name": "Sud Catalog Fixture",
+  "location_text": "Montpellier, France",
+  "country": "FR",
+  "work_arrangement": "on-site",
+  "contract_type": "CDI",
+  "seniority": "junior",
+  "salary_min": 31000,
+  "salary_max": 37000,
+  "salary_currency": "EUR",
+  "salary_period": "year",
+  "language_requirements": [],
+  "original_description": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.\nTitle: Junior Java Backend\nCompany: Sud Catalog Fixture\nLocation: Montpellier, France\nOn-site Montpellier. Java and Spring Boot are required. SQL is required.",
+  "canonical_url": "https://eval.jobpilot.test/jobs/j05",
+  "external_id": "J05",
+  "requirements_ground_truth": [
+    {
+      "name": "Java",
+      "normalized_name": "java",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "Spring Boot",
+      "normalized_name": "spring boot",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "SQL",
+      "normalized_name": "sql",
+      "requirement_type": "required",
+      "category": "technical"
+    }
+  ],
+  "coverage_tags": [
+    "junior",
+    "java_backend",
+    "montpellier"
+  ],
+  "synthetic": true,
+  "not_a_real_opportunity": true,
+  "fixture_label": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.",
+  "id": "f23e5d5d-dac9-5f2c-b09e-9140e5049e2b"
+}

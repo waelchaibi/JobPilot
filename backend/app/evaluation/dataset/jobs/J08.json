@@ -1,0 +1,54 @@
+{
+  "job_key": "J08",
+  "title": "Senior Machine Learning Engineer",
+  "company_name": "Paris Models Fixture",
+  "location_text": "Paris, France",
+  "country": "FR",
+  "work_arrangement": "hybrid",
+  "contract_type": "CDI",
+  "seniority": "senior",
+  "salary_min": 70000,
+  "salary_max": 90000,
+  "salary_currency": "EUR",
+  "salary_period": "year",
+  "language_requirements": [],
+  "original_description": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.\nTitle: Senior Machine Learning Engineer\nCompany: Paris Models Fixture\nLocation: Paris, France\nSenior staff-track role. Python, PyTorch and MLOps are required. 6+ years of experience as a software engineer.",
+  "canonical_url": "https://eval.jobpilot.test/jobs/j08",
+  "external_id": "J08",
+  "requirements_ground_truth": [
+    {
+      "name": "Python",
+      "normalized_name": "python",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "PyTorch",
+      "normalized_name": "pytorch",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "MLOps",
+      "normalized_name": "mlops",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "6+ years of experience",
+      "normalized_name": "6+ years of experience",
+      "requirement_type": "required",
+      "category": "experience"
+    }
+  ],
+  "coverage_tags": [
+    "senior",
+    "staff",
+    "ml_engineer",
+    "france"
+  ],
+  "synthetic": true,
+  "not_a_real_opportunity": true,
+  "fixture_label": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.",
+  "id": "8c633ecf-6398-552b-b269-fd80e7f00ef1"
+}

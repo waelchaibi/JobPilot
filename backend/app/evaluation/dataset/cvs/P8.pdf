@@ -1,0 +1,66 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+2 0 obj
+<< /Length 2166 >>
+stream
+BT /F1 10 Tf 40.0 802.0 Td (SYNTHETIC EVALUATION CV ? not a real) Tj ET
+BT /F1 10 Tf 40.0 790.0 Td (person) Tj ET
+BT /F1 10 Tf 40.0 778.0 Td (Name: Sami Haddad) Tj ET
+BT /F1 10 Tf 40.0 766.0 Td (Email: sami.haddad.eval@example.test) Tj ET
+BT /F1 10 Tf 40.0 754.0 Td (Phone: +33 6 00 00 00 08) Tj ET
+BT /F1 10 Tf 40.0 742.0 Td (Location: Bordeaux, France) Tj ET
+BT /F1 10 Tf 40.0 730.0 Td (Summary: Administrateur systeme en) Tj ET
+BT /F1 10 Tf 40.0 718.0 Td (reconversion vers le cloud et le DevOps.) Tj ET
+BT /F1 10 Tf 40.0 706.0 Td (Docker, Kubernetes, Terraform et AWS. Peu) Tj ET
+BT /F1 10 Tf 40.0 694.0 Td (de code applicatif.) Tj ET
+BT /F1 10 Tf 40.0 682.0 Td (Skills: Linux, Docker, Kubernetes,) Tj ET
+BT /F1 10 Tf 40.0 670.0 Td (Terraform, AWS, Bash) Tj ET
+BT /F1 10 Tf 40.0 658.0 Td (Languages: French, English) Tj ET
+BT /F1 10 Tf 40.0 646.0 Td (Years: 4) Tj ET
+BT /F1 10 Tf 40.0 634.0 Td (Seniority: junior) Tj ET
+BT /F1 10 Tf 40.0 610.0 Td (Experience:) Tj ET
+BT /F1 10 Tf 40.0 598.0 Td (System administrator | Garonne Hosting |) Tj ET
+BT /F1 10 Tf 40.0 586.0 Td (2021-06-01 - present) Tj ET
+BT /F1 10 Tf 40.0 574.0 Td (Bordeaux, France) Tj ET
+BT /F1 10 Tf 310.0 802.0 Td (Maintains Linux servers. Started Docker) Tj ET
+BT /F1 10 Tf 310.0 790.0 Td (and Terraform in 2025.) Tj ET
+BT /F1 10 Tf 310.0 766.0 Td (Education:) Tj ET
+BT /F1 10 Tf 310.0 754.0 Td (Titre professionnel Technicien systemes |) Tj ET
+BT /F1 10 Tf 310.0 742.0 Td (AFPA Bordeaux | 2019-01-01 - 2020-12-01) Tj ET
+BT /F1 10 Tf 310.0 730.0 Td (Vocational training, not a university) Tj ET
+BT /F1 10 Tf 310.0 718.0 Td (degree.) Tj ET
+BT /F1 10 Tf 310.0 694.0 Td (Projects:) Tj ET
+BT /F1 10 Tf 310.0 682.0 Td (Homelab cluster \(Kubernetes, Terraform,) Tj ET
+BT /F1 10 Tf 310.0 670.0 Td (Docker, AWS\)) Tj ET
+BT /F1 10 Tf 310.0 658.0 Td (Three-node Kubernetes lab with Terraform) Tj ET
+BT /F1 10 Tf 310.0 646.0 Td (for cloud VMs.) Tj ET
+BT /F1 10 Tf 310.0 634.0 Td (Personal lab, not a production estate.) Tj ET
+BT /F1 10 Tf 310.0 610.0 Td (Evidence:) Tj ET
+BT /F1 10 Tf 310.0 598.0 Td (project: Homelab Kubernetes) Tj ET
+BT /F1 10 Tf 310.0 586.0 Td (Runs a personal Kubernetes cluster.) Tj ET
+endstream
+endobj
+3 0 obj
+<< /Type /Page /Parent 4 0 R /MediaBox [0 0 595 842] /Contents 2 0 R /Resources << /Font << /F1 1 0 R >> >> >>
+endobj
+4 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+5 0 obj
+<< /Type /Catalog /Pages 4 0 R >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000106 00000 n 
+0000002324 00000 n 
+0000002450 00000 n 
+0000002507 00000 n 
+trailer
+<< /Size 6 /Root 5 0 R >>
+startxref
+2556
+%%EOF

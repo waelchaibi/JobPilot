@@ -1,0 +1,115 @@
+{
+  "profile_key": "P7",
+  "role_family": "junior_java_backend",
+  "full_name": "Ines Caron",
+  "email": "ines.caron.eval@example.test",
+  "phone": "+33 6 00 00 00 07",
+  "location": "Montpellier, France",
+  "professional_summary": "Junior Java backend developer. Spring Boot services and SQL. Does not list Python. Different stack from the data profiles.",
+  "years_of_experience": "1",
+  "seniority": "junior",
+  "cv_language": "en",
+  "cv_layout": "one_page",
+  "gaps": [
+    "Python",
+    "cloud"
+  ],
+  "preferences": {
+    "target_roles": [
+      "Junior Java Backend",
+      "Java Developer"
+    ],
+    "target_countries": [
+      "France"
+    ],
+    "contract_types": [
+      "CDI",
+      "alternance"
+    ],
+    "work_arrangements": [
+      "on-site",
+      "hybrid"
+    ],
+    "seniority_levels": [
+      "junior",
+      "graduate"
+    ],
+    "salary_min": 30000,
+    "salary_max": 38000,
+    "salary_currency": "EUR",
+    "languages": [
+      "French",
+      "English"
+    ]
+  },
+  "skills": [
+    {
+      "name": "Java",
+      "proficiency": "intermediate",
+      "experience_level": "intermediate"
+    },
+    {
+      "name": "Spring Boot",
+      "proficiency": "intermediate",
+      "experience_level": "intermediate"
+    },
+    {
+      "name": "SQL",
+      "proficiency": "intermediate",
+      "experience_level": "intermediate"
+    },
+    {
+      "name": "Git",
+      "proficiency": "beginner",
+      "experience_level": "beginner"
+    },
+    {
+      "name": "Maven",
+      "proficiency": "beginner",
+      "experience_level": "beginner"
+    }
+  ],
+  "experience": [
+    {
+      "company": "Sud Logiciel",
+      "job_title": "Java apprentice",
+      "location": "Montpellier, France",
+      "start_date": "2024-09-01",
+      "end_date": "2025-08-31",
+      "description": "Built Spring Boot endpoints for an internal catalog."
+    }
+  ],
+  "education": [
+    {
+      "institution": "Universite de Montpellier",
+      "degree": "Licence",
+      "field_of_study": "Informatique",
+      "start_date": "2021-09-01",
+      "end_date": "2024-07-01",
+      "description": "Java and databases."
+    }
+  ],
+  "projects": [
+    {
+      "name": "Library catalog API",
+      "description": "Spring Boot CRUD service.",
+      "technologies": [
+        "Java",
+        "Spring Boot",
+        "SQL"
+      ],
+      "outcomes": "Student project."
+    }
+  ],
+  "certifications": [],
+  "evidence": [
+    {
+      "evidence_type": "employment",
+      "title": "Spring Boot catalog",
+      "description": "Implemented Java REST endpoints.",
+      "skill_name": "Java"
+    }
+  ],
+  "id": "c4a9423d-c01a-5e21-99fe-35f51a5be8a6",
+  "synthetic": true
+}

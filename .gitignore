@@ -35,9 +35,11 @@ data/documents/**
 data/imports/**
 !data/imports/.gitkeep
 data/backups/**
+data/evaluation/**
 infrastructure/certs/
 *.pem
 *.pdf
+!backend/app/evaluation/dataset/cvs/*.pdf
 *.doc
 *.docx
 

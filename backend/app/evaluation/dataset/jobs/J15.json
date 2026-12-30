@@ -1,0 +1,47 @@
+{
+  "job_key": "J15",
+  "title": "Staff AI Engineer",
+  "company_name": "Lead Track Fixture",
+  "location_text": "Paris, France",
+  "country": "FR",
+  "work_arrangement": "hybrid",
+  "contract_type": "CDI",
+  "seniority": "staff",
+  "salary_min": 80000,
+  "salary_max": 100000,
+  "salary_currency": "EUR",
+  "salary_period": "year",
+  "language_requirements": [],
+  "original_description": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.\nTitle: Staff AI Engineer\nCompany: Lead Track Fixture\nLocation: Paris, France\nStaff role. Python, RAG and Kubernetes are required.",
+  "canonical_url": "https://eval.jobpilot.test/jobs/j15",
+  "external_id": "J15",
+  "requirements_ground_truth": [
+    {
+      "name": "Python",
+      "normalized_name": "python",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "RAG",
+      "normalized_name": "rag",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "Kubernetes",
+      "normalized_name": "kubernetes",
+      "requirement_type": "required",
+      "category": "technical"
+    }
+  ],
+  "coverage_tags": [
+    "staff",
+    "senior",
+    "ai_rag"
+  ],
+  "synthetic": true,
+  "not_a_real_opportunity": true,
+  "fixture_label": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.",
+  "id": "44f0574f-5cee-5a25-9c0c-3304282a1234"
+}

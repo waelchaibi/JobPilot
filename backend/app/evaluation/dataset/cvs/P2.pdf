@@ -1,0 +1,67 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+2 0 obj
+<< /Length 2208 >>
+stream
+BT /F1 10 Tf 40.0 802.0 Td (SYNTHETIC EVALUATION CV ? not a real) Tj ET
+BT /F1 10 Tf 40.0 790.0 Td (person) Tj ET
+BT /F1 10 Tf 40.0 778.0 Td (Name: Yanis Moreau) Tj ET
+BT /F1 10 Tf 40.0 766.0 Td (Email: yanis.moreau.eval@example.test) Tj ET
+BT /F1 10 Tf 40.0 754.0 Td (Phone: +33 6 00 00 00 02) Tj ET
+BT /F1 10 Tf 40.0 742.0 Td (Location: Lyon, France) Tj ET
+BT /F1 10 Tf 40.0 730.0 Td (Summary: Ingenieur IA junior. A construit) Tj ET
+BT /F1 10 Tf 40.0 718.0 Td (un prototype RAG avec Python, LangChain et) Tj ET
+BT /F1 10 Tf 40.0 706.0 Td (FastAPI. Pas encore d'experience MLOps en) Tj ET
+BT /F1 10 Tf 40.0 694.0 Td (production.) Tj ET
+BT /F1 10 Tf 40.0 682.0 Td (Skills: Python, RAG, LangChain, FastAPI,) Tj ET
+BT /F1 10 Tf 40.0 670.0 Td (Embeddings) Tj ET
+BT /F1 10 Tf 40.0 658.0 Td (Languages: French, English) Tj ET
+BT /F1 10 Tf 40.0 646.0 Td (Years: 1) Tj ET
+BT /F1 10 Tf 40.0 634.0 Td (Seniority: junior) Tj ET
+BT /F1 10 Tf 40.0 610.0 Td (Experience:) Tj ET
+BT /F1 10 Tf 40.0 598.0 Td (Stagiaire IA | Lab Prototype Lyon |) Tj ET
+BT /F1 10 Tf 40.0 586.0 Td (2025-02-01 - 2025-08-01) Tj ET
+BT /F1 10 Tf 40.0 574.0 Td (Lyon, France) Tj ET
+BT /F1 10 Tf 310.0 802.0 Td (Prototype RAG interne: ingestion de notes,) Tj ET
+BT /F1 10 Tf 310.0 790.0 Td (embeddings, API FastAPI.) Tj ET
+BT /F1 10 Tf 310.0 766.0 Td (Education:) Tj ET
+BT /F1 10 Tf 310.0 754.0 Td (Licence Informatique | Universite Lyon 1 |) Tj ET
+BT /F1 10 Tf 310.0 742.0 Td (2021-09-01 - 2024-07-01) Tj ET
+BT /F1 10 Tf 310.0 730.0 Td (Projet de fin d'etudes sur la recherche) Tj ET
+BT /F1 10 Tf 310.0 718.0 Td (documentaire.) Tj ET
+BT /F1 10 Tf 310.0 694.0 Td (Projects:) Tj ET
+BT /F1 10 Tf 310.0 682.0 Td (Assistant documents internes \(Python, RAG,) Tj ET
+BT /F1 10 Tf 310.0 670.0 Td (LangChain, FastAPI\)) Tj ET
+BT /F1 10 Tf 310.0 658.0 Td (Pipeline RAG en francais avec LangChain.) Tj ET
+BT /F1 10 Tf 310.0 646.0 Td (Demo locale, pas de deploiement) Tj ET
+BT /F1 10 Tf 310.0 634.0 Td (production.) Tj ET
+BT /F1 10 Tf 310.0 610.0 Td (Evidence:) Tj ET
+BT /F1 10 Tf 310.0 598.0 Td (project: Prototype RAG) Tj ET
+BT /F1 10 Tf 310.0 586.0 Td (Implemented a retrieval pipeline with) Tj ET
+BT /F1 10 Tf 310.0 574.0 Td (Python and LangChain.) Tj ET
+endstream
+endobj
+3 0 obj
+<< /Type /Page /Parent 4 0 R /MediaBox [0 0 595 842] /Contents 2 0 R /Resources << /Font << /F1 1 0 R >> >> >>
+endobj
+4 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+5 0 obj
+<< /Type /Catalog /Pages 4 0 R >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000106 00000 n 
+0000002366 00000 n 
+0000002492 00000 n 
+0000002549 00000 n 
+trailer
+<< /Size 6 /Root 5 0 R >>
+startxref
+2598
+%%EOF

@@ -1,0 +1,62 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+2 0 obj
+<< /Length 1909 >>
+stream
+BT /F1 10 Tf 40.0 802.0 Td (SYNTHETIC EVALUATION CV ? not a real person) Tj ET
+BT /F1 10 Tf 40.0 790.0 Td (Name: Hugo Petit) Tj ET
+BT /F1 10 Tf 40.0 778.0 Td (Email: hugo.petit.eval@example.test) Tj ET
+BT /F1 10 Tf 40.0 766.0 Td (Phone: +33 6 00 00 00 04) Tj ET
+BT /F1 10 Tf 40.0 754.0 Td (Location: Nantes, France) Tj ET
+BT /F1 10 Tf 40.0 742.0 Td (Summary: Junior Python backend developer. Ships FastAPI services and Docker images.) Tj ET
+BT /F1 10 Tf 40.0 730.0 Td (Related Flask work. No Kubernetes experience.) Tj ET
+BT /F1 10 Tf 40.0 718.0 Td (Skills:) Tj ET
+BT /F1 10 Tf 40.0 706.0 Td (Python) Tj ET
+BT /F1 10 Tf 40.0 694.0 Td (FastAPI) Tj ET
+BT /F1 10 Tf 40.0 682.0 Td (Flask) Tj ET
+BT /F1 10 Tf 40.0 670.0 Td (Post-) Tj ET
+BT /F1 10 Tf 40.0 658.0 Td (greSQL) Tj ET
+BT /F1 10 Tf 40.0 646.0 Td (Docker) Tj ET
+BT /F1 10 Tf 40.0 634.0 Td (Git) Tj ET
+BT /F1 10 Tf 40.0 622.0 Td (Languages: French, English) Tj ET
+BT /F1 10 Tf 40.0 610.0 Td (Years: 2) Tj ET
+BT /F1 10 Tf 40.0 598.0 Td (Seniority: junior) Tj ET
+BT /F1 10 Tf 40.0 574.0 Td (Experience:) Tj ET
+BT /F1 10 Tf 40.0 562.0 Td (Junior backend developer | Ouest API | 2024-10-01 - present) Tj ET
+BT /F1 10 Tf 40.0 550.0 Td (Nantes, France) Tj ET
+BT /F1 10 Tf 40.0 538.0 Td (Maintains FastAPI endpoints and PostgreSQL schemas.) Tj ET
+BT /F1 10 Tf 40.0 514.0 Td (Education:) Tj ET
+BT /F1 10 Tf 40.0 502.0 Td (Licence Informatique | Universite de Nantes | 2020-09-01 - 2023-07-01) Tj ET
+BT /F1 10 Tf 40.0 478.0 Td (Projects:) Tj ET
+BT /F1 10 Tf 40.0 466.0 Td (Inventory API \(Python, FastAPI, Docker, PostgreSQL\)) Tj ET
+BT /F1 10 Tf 40.0 454.0 Td (REST API with FastAPI and Docker Compose.) Tj ET
+BT /F1 10 Tf 40.0 442.0 Td (Used by a small internal team.) Tj ET
+BT /F1 10 Tf 40.0 418.0 Td (Evidence:) Tj ET
+BT /F1 10 Tf 40.0 406.0 Td (employment: FastAPI services) Tj ET
+BT /F1 10 Tf 40.0 394.0 Td (Writes Python FastAPI handlers at Ouest API.) Tj ET
+endstream
+endobj
+3 0 obj
+<< /Type /Page /Parent 4 0 R /MediaBox [0 0 595 842] /Contents 2 0 R /Resources << /Font << /F1 1 0 R >> >> >>
+endobj
+4 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+5 0 obj
+<< /Type /Catalog /Pages 4 0 R >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000106 00000 n 
+0000002067 00000 n 
+0000002193 00000 n 
+0000002250 00000 n 
+trailer
+<< /Size 6 /Root 5 0 R >>
+startxref
+2299
+%%EOF

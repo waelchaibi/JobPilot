@@ -1,0 +1,41 @@
+{
+  "job_key": "J14",
+  "title": "Junior Cloud Engineer",
+  "company_name": "Remote Unspecified Fixture",
+  "location_text": "Remote",
+  "country": null,
+  "work_arrangement": "remote",
+  "contract_type": "CDD",
+  "seniority": "junior",
+  "salary_min": null,
+  "salary_max": null,
+  "salary_currency": null,
+  "salary_period": null,
+  "language_requirements": [],
+  "original_description": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.\nTitle: Junior Cloud Engineer\nCompany: Remote Unspecified Fixture\nLocation: Remote\nFully remote. Eligibility countries are not stated. Docker and Linux are required.",
+  "canonical_url": "https://eval.jobpilot.test/jobs/j14",
+  "external_id": "J14",
+  "requirements_ground_truth": [
+    {
+      "name": "Docker",
+      "normalized_name": "docker",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "Linux",
+      "normalized_name": "linux",
+      "requirement_type": "required",
+      "category": "technical"
+    }
+  ],
+  "coverage_tags": [
+    "unspecified_remote",
+    "cdd",
+    "devops"
+  ],
+  "synthetic": true,
+  "not_a_real_opportunity": true,
+  "fixture_label": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.",
+  "id": "c4f730a8-110d-5b0b-bc6e-68ac03d1b0ae"
+}

@@ -1,0 +1,59 @@
+{
+  "job_key": "J07",
+  "title": "Data Engineer",
+  "company_name": "Hexa Pipeline Fixture",
+  "location_text": "France, hybrid",
+  "country": "FR",
+  "work_arrangement": "hybrid",
+  "contract_type": "CDI",
+  "seniority": "mid",
+  "salary_min": 45000,
+  "salary_max": 55000,
+  "salary_currency": "EUR",
+  "salary_period": "year",
+  "language_requirements": [],
+  "original_description": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.\nTitle: Data Engineer\nCompany: Hexa Pipeline Fixture\nLocation: France, hybrid\nMid-level. Python, SQL, Spark and Airflow are required. AWS is preferred.",
+  "canonical_url": "https://eval.jobpilot.test/jobs/j07",
+  "external_id": "J07",
+  "requirements_ground_truth": [
+    {
+      "name": "Python",
+      "normalized_name": "python",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "SQL",
+      "normalized_name": "sql",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "Spark",
+      "normalized_name": "spark",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "Airflow",
+      "normalized_name": "airflow",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "AWS",
+      "normalized_name": "aws",
+      "requirement_type": "preferred",
+      "category": "technical"
+    }
+  ],
+  "coverage_tags": [
+    "mid",
+    "data_engineer",
+    "france"
+  ],
+  "synthetic": true,
+  "not_a_real_opportunity": true,
+  "fixture_label": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.",
+  "id": "1ff56616-4e90-54e6-a6c1-69642906d06a"
+}

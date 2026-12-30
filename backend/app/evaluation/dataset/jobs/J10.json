@@ -1,0 +1,41 @@
+{
+  "job_key": "J10",
+  "title": "Machine Learning Engineer",
+  "company_name": "EMEA Only Fixture",
+  "location_text": "EMEA",
+  "country": null,
+  "work_arrangement": "remote",
+  "contract_type": "CDI",
+  "seniority": "senior",
+  "salary_min": null,
+  "salary_max": null,
+  "salary_currency": null,
+  "salary_period": null,
+  "language_requirements": [],
+  "original_description": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.\nTitle: Machine Learning Engineer\nCompany: EMEA Only Fixture\nLocation: EMEA\nRemote within EMEA. Python and PyTorch are required. France is not named.",
+  "canonical_url": "https://eval.jobpilot.test/jobs/j10",
+  "external_id": "J10",
+  "requirements_ground_truth": [
+    {
+      "name": "Python",
+      "normalized_name": "python",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "PyTorch",
+      "normalized_name": "pytorch",
+      "requirement_type": "required",
+      "category": "technical"
+    }
+  ],
+  "coverage_tags": [
+    "emea",
+    "europe_remote",
+    "senior"
+  ],
+  "synthetic": true,
+  "not_a_real_opportunity": true,
+  "fixture_label": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.",
+  "id": "136dd4da-35d3-53c4-b370-4d705f9db925"
+}

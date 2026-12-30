@@ -1,0 +1,54 @@
+{
+  "job_key": "J03",
+  "title": "Junior AI Engineer RAG",
+  "company_name": "France Remote Fixture",
+  "location_text": "France, remote",
+  "country": "FR",
+  "work_arrangement": "remote",
+  "contract_type": "CDI",
+  "seniority": "junior",
+  "salary_min": 34000,
+  "salary_max": 42000,
+  "salary_currency": "EUR",
+  "salary_period": "year",
+  "language_requirements": [],
+  "original_description": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.\nTitle: Junior AI Engineer RAG\nCompany: France Remote Fixture\nLocation: France, remote\nRemote in France. Python, RAG and LLM experience are required. FastAPI is preferred.",
+  "canonical_url": "https://eval.jobpilot.test/jobs/j03",
+  "external_id": "J03",
+  "requirements_ground_truth": [
+    {
+      "name": "Python",
+      "normalized_name": "python",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "RAG",
+      "normalized_name": "rag",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "LLM",
+      "normalized_name": "llm",
+      "requirement_type": "required",
+      "category": "technical"
+    },
+    {
+      "name": "FastAPI",
+      "normalized_name": "fastapi",
+      "requirement_type": "preferred",
+      "category": "technical"
+    }
+  ],
+  "coverage_tags": [
+    "junior",
+    "ai_rag",
+    "france",
+    "remote"
+  ],
+  "synthetic": true,
+  "not_a_real_opportunity": true,
+  "fixture_label": "SYNTHETIC EVALUATION FIXTURE \u2014 not a real job opportunity. This listing exists only for controlled evaluation.",
+  "id": "ecd5b114-162a-5ad9-933e-5ca5814d6739"
+}

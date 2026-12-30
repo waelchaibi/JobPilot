@@ -1,0 +1,117 @@
+{
+  "profile_key": "P2",
+  "role_family": "junior_ai_rag_engineer",
+  "full_name": "Yanis Moreau",
+  "email": "yanis.moreau.eval@example.test",
+  "phone": "+33 6 00 00 00 02",
+  "location": "Lyon, France",
+  "professional_summary": "Ingenieur IA junior. A construit un prototype RAG avec Python, LangChain et FastAPI. Pas encore d'experience MLOps en production.",
+  "years_of_experience": "1",
+  "seniority": "junior",
+  "cv_language": "fr",
+  "cv_layout": "two_column",
+  "gaps": [
+    "MLOps",
+    "Kubernetes"
+  ],
+  "preferences": {
+    "target_roles": [
+      "Junior AI Engineer",
+      "RAG Engineer"
+    ],
+    "target_countries": [
+      "France"
+    ],
+    "contract_types": [
+      "CDI",
+      "CDD",
+      "internship"
+    ],
+    "work_arrangements": [
+      "hybrid",
+      "remote"
+    ],
+    "seniority_levels": [
+      "junior",
+      "graduate"
+    ],
+    "salary_min": 32000,
+    "salary_max": 40000,
+    "salary_currency": "EUR",
+    "languages": [
+      "French",
+      "English"
+    ]
+  },
+  "skills": [
+    {
+      "name": "Python",
+      "proficiency": "intermediate",
+      "experience_level": "intermediate"
+    },
+    {
+      "name": "RAG",
+      "proficiency": "intermediate",
+      "experience_level": "intermediate"
+    },
+    {
+      "name": "LangChain",
+      "proficiency": "beginner",
+      "experience_level": "beginner"
+    },
+    {
+      "name": "FastAPI",
+      "proficiency": "intermediate",
+      "experience_level": "intermediate"
+    },
+    {
+      "name": "Embeddings",
+      "proficiency": "beginner",
+      "experience_level": "beginner"
+    }
+  ],
+  "experience": [
+    {
+      "company": "Lab Prototype Lyon",
+      "job_title": "Stagiaire IA",
+      "location": "Lyon, France",
+      "start_date": "2025-02-01",
+      "end_date": "2025-08-01",
+      "description": "Prototype RAG interne: ingestion de notes, embeddings, API FastAPI."
+    }
+  ],
+  "education": [
+    {
+      "institution": "Universite Lyon 1",
+      "degree": "Licence",
+      "field_of_study": "Informatique",
+      "start_date": "2021-09-01",
+      "end_date": "2024-07-01",
+      "description": "Projet de fin d'etudes sur la recherche documentaire."
+    }
+  ],
+  "projects": [
+    {
+      "name": "Assistant documents internes",
+      "description": "Pipeline RAG en francais avec LangChain.",
+      "technologies": [
+        "Python",
+        "RAG",
+        "LangChain",
+        "FastAPI"
+      ],
+      "outcomes": "Demo locale, pas de deploiement production."
+    }
+  ],
+  "certifications": [],
+  "evidence": [
+    {
+      "evidence_type": "project",
+      "title": "Prototype RAG",
+      "description": "Implemented a retrieval pipeline with Python and LangChain.",
+      "skill_name": "RAG"
+    }
+  ],
+  "id": "e116205c-7f5d-545c-b11c-5237a5af4a3d",
+  "synthetic": true
+}

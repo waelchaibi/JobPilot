@@ -54,6 +54,17 @@ def browser_payload(db: Session) -> dict:
     }
 
 
+def mark_browser_starting(db: Session) -> None:
+    row = current_session(db)
+    if row.status in {"ready", "awaiting_login", "busy", "blocked_challenge"}:
+        return
+    row.status = "starting"
+    row.last_error_code = None
+    row.last_error_summary = None
+    row.updated_at = _now()
+    db.commit()
+
+
 def start_browser(db: Session) -> dict:
     try:
         get_browser_manager().start(db)

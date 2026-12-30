@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import queue
+import sys
 import threading
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -121,9 +122,18 @@ class _PlaywrightThread:
             except BaseException as exc:
                 done.put((False, exc))
 
+    def is_alive(self) -> bool:
+        return self._thread.is_alive()
+
     def call(self, fn, *args: Any, **kwargs: Any) -> Any:
         if threading.current_thread() is self._thread:
             return fn(*args, **kwargs)
+        if not self._thread.is_alive():
+            raise AppError(
+                500,
+                "BROWSER_START_FAILED",
+                "The JobPilot browser thread is not running in this worker.",
+            )
         done: queue.Queue[Any] = queue.Queue()
         self._jobs.put((fn, args, kwargs, done))
         try:
@@ -139,7 +149,68 @@ class _PlaywrightThread:
         raise value
 
 
-_PLAYWRIGHT_THREAD = _PlaywrightThread()
+_PLAYWRIGHT_THREAD: _PlaywrightThread | None = None
+_PLAYWRIGHT_PID = 0
+_PLAYWRIGHT_GUARD = threading.Lock()
+
+
+def _reset_playwright_after_fork() -> None:
+    global _PLAYWRIGHT_THREAD, _PLAYWRIGHT_PID
+    _PLAYWRIGHT_THREAD = None
+    _PLAYWRIGHT_PID = 0
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(after_in_child=_reset_playwright_after_fork)
+
+
+def playwright_thread() -> _PlaywrightThread:
+    """Return the Playwright thread for this process, starting it after a fork."""
+    global _PLAYWRIGHT_THREAD, _PLAYWRIGHT_PID
+    pid = os.getpid()
+    thread = _PLAYWRIGHT_THREAD
+    if thread is not None and _PLAYWRIGHT_PID == pid and thread.is_alive():
+        return thread
+    with _PLAYWRIGHT_GUARD:
+        thread = _PLAYWRIGHT_THREAD
+        if thread is None or _PLAYWRIGHT_PID != pid or not thread.is_alive():
+            _PLAYWRIGHT_THREAD = _PlaywrightThread()
+            _PLAYWRIGHT_PID = pid
+            logger.info("Started Playwright runtime in process %s", pid)
+        runtime = _PLAYWRIGHT_THREAD
+        if runtime is None:
+            raise AppError(
+                500,
+                "BROWSER_START_FAILED",
+                "The JobPilot browser thread did not start.",
+            )
+        return runtime
+
+
+def prepare_browser_runtime() -> None:
+    """Start Playwright in the current worker process. Safe to call after fork."""
+    playwright_thread()
+    get_browser_manager().adopt_process()
+
+
+def browser_runs_headless() -> bool:
+    if get_settings().browser_headless:
+        return True
+    if sys.platform.startswith("linux") and not (
+        os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")
+    ):
+        logger.info("Starting JobPilot browser headless because no display is available")
+        return True
+    return False
+
+
+def _start_error_summary(exc: BaseException) -> str:
+    if isinstance(exc, AppError):
+        detail = exc.detail
+        if isinstance(detail, dict) and detail.get("message"):
+            return str(detail["message"])
+    text = str(exc).strip() or exc.__class__.__name__
+    return text[:500]
 
 
 def _is_playwright_object(value: Any) -> bool:
@@ -185,7 +256,7 @@ class PlaywrightProxy:
         def getter() -> Any:
             return getattr(target, name)
 
-        attr = _PLAYWRIGHT_THREAD.call(getter)
+        attr = playwright_thread().call(getter)
         if callable(attr):
 
             def method(*args: Any, **kwargs: Any) -> Any:
@@ -195,7 +266,7 @@ class PlaywrightProxy:
                 def invoke() -> Any:
                     return attr(*raw_args, **raw_kwargs)
 
-                return _wrap_playwright(_PLAYWRIGHT_THREAD.call(invoke))
+                return _wrap_playwright(playwright_thread().call(invoke))
 
             return method
         return _wrap_playwright(attr)
@@ -207,7 +278,7 @@ class PlaywrightProxy:
         def setter() -> None:
             setattr(target, name, raw)
 
-        _PLAYWRIGHT_THREAD.call(setter)
+        playwright_thread().call(setter)
 
 
 class PersistentBrowserManager:
@@ -220,12 +291,29 @@ class PersistentBrowserManager:
         self._candidate_id: UUID | None = None
         self._user_dir: Path | None = None
         self._owner = worker_id()
+        self._pid = os.getpid()
+
+    def adopt_process(self) -> None:
+        pid = os.getpid()
+        if self._pid == pid and self._owner == worker_id():
+            return
+        self._pid = pid
+        self._owner = worker_id()
+        self._lock = threading.RLock()
+        self._playwright = None
+        self._context = None
+        self._page_raw = None
+        self.page = None
+        self._candidate_id = None
+        self._user_dir = None
 
     @property
     def running(self) -> bool:
         return self._context is not None and self._page_raw is not None
 
     def start(self, db: Session) -> ApplicationBrowserSession:
+        self.adopt_process()
+        prepare_browser_runtime()
         with self._lock:
             profile = get_or_create_profile(db)
             row = get_or_create_session(db, profile.id)
@@ -241,7 +329,7 @@ class PersistentBrowserManager:
             db.commit()
             try:
                 user_dir = profile_dir_for(profile.id)
-                headless = get_settings().browser_headless
+                headless = browser_runs_headless()
 
                 def launch() -> tuple[Playwright, BrowserContext, Page]:
                     playwright = sync_playwright().start()
@@ -257,12 +345,12 @@ class PersistentBrowserManager:
                     page.set_default_timeout(15000)
                     return playwright, context, page
 
-                playwright, context, page = _PLAYWRIGHT_THREAD.call(launch)
+                playwright, context, page = playwright_thread().call(launch)
                 self._playwright = playwright
                 self._context = context
                 self._page_raw = page
                 self.page = PlaywrightProxy(page)
-                _PLAYWRIGHT_THREAD.set_pump(self._pump_events)
+                playwright_thread().set_pump(self._pump_events)
                 self._candidate_id = profile.id
                 self._user_dir = user_dir
                 row.profile_dir_key = str(profile.id)
@@ -270,16 +358,23 @@ class PersistentBrowserManager:
                 row.login_state = "unknown"
                 self._heartbeat(row)
                 db.commit()
-                logger.info("Started persistent JobPilot browser")
+                logger.info(
+                    "Started persistent JobPilot browser headless=%s",
+                    headless,
+                )
                 return row
             except Exception as exc:
-                self._close_runtime()
+                summary = _start_error_summary(exc)
+                try:
+                    self._close_runtime()
+                except Exception:
+                    logger.info("Browser runtime cleanup after a failed start skipped")
                 row.status = "failed"
                 row.last_error_code = "BROWSER_START_FAILED"
-                row.last_error_summary = "The JobPilot browser could not start."
+                row.last_error_summary = summary
                 self._release_lock(row)
                 db.commit()
-                raise AppError(500, "BROWSER_START_FAILED", row.last_error_summary) from exc
+                raise AppError(500, "BROWSER_START_FAILED", summary) from exc
 
     def stop(self, db: Session) -> ApplicationBrowserSession:
         with self._lock:
@@ -503,9 +598,9 @@ class PersistentBrowserManager:
                 except Exception:
                     logger.info("Playwright runtime already stopped")
 
-        _PLAYWRIGHT_THREAD.set_pump(None)
+        playwright_thread().set_pump(None)
         if context is not None or playwright is not None:
-            _PLAYWRIGHT_THREAD.call(closer)
+            playwright_thread().call(closer)
         self._context = None
         self._playwright = None
         self._page_raw = None

@@ -43,7 +43,7 @@ class Settings(BaseSettings):
     document_storage_dir: str = "data/documents"
     document_max_bytes: int = 5_242_880
     browser_profile_dir: str = "data/browser-profiles"
-    browser_headless: bool = True
+    browser_headless: bool = False
     browser_lock_seconds: int = 120
     search_source_concurrency: int = 4
     search_max_jobs_to_analyze: int = 80

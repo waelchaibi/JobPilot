@@ -34,6 +34,17 @@ RELATIONSHIP_RANK = {
 EQUIVALENT_SIMILARITY = 0.82
 PARTIAL_SIMILARITY = 0.55
 UNRELATED_SIMILARITY = 0.40
+# Pairs that must never be treated as related or equivalent through embeddings alone.
+EXPLICITLY_UNRELATED: frozenset[tuple[str, str]] = frozenset(
+    {
+        ("amazon web services", "java"),
+        ("aws", "java"),
+        ("pytorch", "pyspark"),
+        ("pyspark", "pytorch"),
+        ("tensorflow", "pyspark"),
+        ("mlops", "java"),
+    }
+)
 FULL_MATCH_SCORE = 100.0
 STRONGLY_RELATED_SCORE = 60.0
 PARTIALLY_RELATED_SCORE = 40.0
@@ -97,6 +108,29 @@ def classify_pair(left: str, right: str) -> tuple[str, str, float, float | None]
     return _classify_concepts(left_concept, right_concept)
 
 
+def _multi_skill_phrase(concept: SkillConcept) -> bool:
+    if len(concept.mentioned_skills) > 1:
+        return True
+    lowered = (concept.original or "").lower()
+    return any(token in lowered for token in (" and ", " et ", " & ", ", "))
+
+
+def _full_skill_equivalence(requirement: SkillConcept, relationship: str) -> bool:
+    if relationship != "equivalent":
+        return False
+    if _multi_skill_phrase(requirement):
+        return False
+    if _long_requirement_phrase(requirement):
+        return False
+    return True
+
+
+def _experience_title_evidence(evidence: EvidenceCandidate) -> bool:
+    if evidence.entity_type not in {"experience", "evidence"}:
+        return False
+    return _job_title_like(interpret_skill_text(evidence.original or evidence.label))
+
+
 def match_requirement(
     *,
     original_wording: str,
@@ -147,7 +181,7 @@ def match_requirement(
             ),
             semantic_similarity=similarity,
             embedding_model=embedding_model_id() if similarity is not None else None,
-            full_skill_match=relationship == "equivalent",
+            full_skill_match=_full_skill_equivalence(requirement, relationship),
         )
         if best is None or _is_better(candidate, best):
             best = candidate
@@ -180,13 +214,71 @@ def match_requirement(
     )
 
 
+def _title_only_job_record(evidence: EvidenceCandidate) -> bool:
+    if evidence.entity_type not in {"experience", "evidence"}:
+        return False
+    if (evidence.detail or "").strip():
+        return False
+    title = (evidence.original or "").strip()
+    return bool(title) and len(title.split()) <= 8
+
+
+def _long_requirement_phrase(requirement: SkillConcept) -> bool:
+    return len((requirement.original or "").split()) >= 8
+
+
+def _cap_title_only_match(
+    relationship: str, requirement: SkillConcept, evidence: EvidenceCandidate
+) -> str:
+    if relationship not in {"equivalent", "strongly_related"}:
+        return relationship
+    if not _title_only_job_record(evidence):
+        return relationship
+    if _long_requirement_phrase(requirement):
+        return "partially_related"
+    if requirement.canonical is None and len(requirement.mentioned_skills) == 0:
+        return "uncertain"
+    return relationship
+
+
 def _classify_against_evidence(
     requirement: SkillConcept, evidence: EvidenceCandidate
 ) -> tuple[str, str, float, float | None]:
+    if _title_only_job_record(evidence) and evidence.entity_type == "experience":
+        evidence_concept = interpret_skill_text(evidence.original)
+        relationship, method, confidence, similarity = _classify_concepts(
+            requirement, evidence_concept
+        )
+        relationship = _cap_title_only_match(relationship, requirement, evidence)
+        return relationship, method, confidence, similarity
+    title_evidence = _experience_title_evidence(evidence)
+    if title_evidence:
+        if not evidence.context_text or evidence.context_text.strip() == (
+            evidence.original or ""
+        ).strip():
+            return "unrelated", "title_not_skill_evidence", 0.9, None
+        evidence_concept = interpret_skill_text(evidence.context_text)
+        relationship, method, confidence, similarity = _classify_concepts(
+            requirement, evidence_concept
+        )
+        relationship = _cap_title_only_match(relationship, requirement, evidence)
+        if relationship in {"equivalent", "strongly_related"}:
+            if not _requirement_supported_by_text(requirement, evidence.context_text):
+                relationship = (
+                    "partially_related"
+                    if relationship == "equivalent"
+                    else "uncertain"
+                )
+            elif requirement.canonical and requirement.canonical not in (
+                evidence.context_text.lower()
+            ):
+                relationship = "partially_related"
+        return relationship, method, confidence, similarity
     evidence_concept = interpret_skill_text(evidence.original)
     relationship, method, confidence, similarity = _classify_concepts(
         requirement, evidence_concept
     )
+    relationship = _cap_title_only_match(relationship, requirement, evidence)
     if relationship == "equivalent":
         return relationship, method, confidence, similarity
     if evidence.context_text and evidence.context_text != evidence.original:
@@ -194,12 +286,14 @@ def _classify_against_evidence(
         ctx_relationship, ctx_method, ctx_confidence, ctx_similarity = _classify_concepts(
             requirement, context_concept
         )
+        ctx_relationship = _cap_title_only_match(ctx_relationship, requirement, evidence)
         if RELATIONSHIP_RANK[ctx_relationship] > RELATIONSHIP_RANK[relationship]:
             method = f"contextual_{ctx_method}"
             return ctx_relationship, method, min(ctx_confidence, 0.86), ctx_similarity
-        token_hit = _requirement_supported_by_text(requirement, evidence.context_text)
-        if token_hit and relationship in {"unrelated", "uncertain"}:
-            return "equivalent", "contextual_mention", 0.84, similarity
+        if not _title_only_job_record(evidence):
+            token_hit = _requirement_supported_by_text(requirement, evidence.context_text)
+            if token_hit and relationship in {"unrelated", "uncertain"}:
+                return "equivalent", "contextual_mention", 0.84, similarity
     return relationship, method, confidence, similarity
 
 
@@ -212,13 +306,37 @@ def _classify_concepts(
     if left.folded == right.folded or folded_text(left.original) == folded_text(right.original):
         return "equivalent", "exact", 1.0, 1.0
 
+    if _explicitly_unrelated_pair(left, right):
+        similarity = _best_similarity(left, right)
+        return "unrelated", "unrelated_table", 0.92, similarity
+
+    if len(left.mentioned_skills) > 1 and right.canonical in left.mentioned_skills:
+        return "partially_related", "partial_overlap", 0.72, 1.0
+    if len(right.mentioned_skills) > 1 and left.canonical in right.mentioned_skills:
+        return "partially_related", "partial_overlap", 0.72, 1.0
+
     if left.canonical and right.canonical and left.canonical == right.canonical:
+        if _blocked_equivalent(left, right):
+            similarity = _best_similarity(left, right)
+            if similarity is not None and similarity >= PARTIAL_SIMILARITY:
+                return "partially_related", "semantic", round(similarity, 3), round(similarity, 3)
+            return "uncertain", "blocked_phrase", 0.45, similarity
+        if _multi_skill_phrase(left) or (
+            _long_requirement_phrase(left) and not _long_requirement_phrase(right)
+        ):
+            return "partially_related", "partial_overlap", 0.72, None
         method = "alias" if left.folded != right.folded else "exact"
         return "equivalent", method, 0.96, None
 
     if _language_conflict(left, right):
         similarity = _best_similarity(left, right)
         return "unrelated", "language_conflict", 0.9, similarity
+
+    if (left.ambiguous or right.ambiguous) and not (
+        left.canonical and right.canonical and left.canonical == right.canonical
+    ):
+        similarity = _best_similarity(left, right)
+        return "uncertain", "ambiguous", 0.42, similarity
 
     if _related_concepts(left, right):
         similarity = _best_similarity(left, right)
@@ -274,10 +392,20 @@ def _related_concepts(left: SkillConcept, right: SkillConcept) -> bool:
 
 
 def _partial_bundle(left: SkillConcept, right: SkillConcept) -> bool:
-    if len(left.mentioned_skills) > 1 and right.canonical in left.mentioned_skills:
-        return True
-    if len(right.mentioned_skills) > 1 and left.canonical in right.mentioned_skills:
-        return True
+    return False
+
+
+def _explicitly_unrelated_pair(left: SkillConcept, right: SkillConcept) -> bool:
+    keys = {
+        left.canonical,
+        right.canonical,
+        canonical_skill_name(left.core),
+        canonical_skill_name(right.core),
+    }
+    keys = {item for item in keys if item}
+    for left_key, right_key in EXPLICITLY_UNRELATED:
+        if left_key in keys and right_key in keys:
+            return True
     return False
 
 
@@ -291,8 +419,36 @@ def _language_conflict(left: SkillConcept, right: SkillConcept) -> bool:
     return bool(left_langs and right_langs and left_langs.isdisjoint(right_langs))
 
 
+def _job_title_like(concept: SkillConcept) -> bool:
+    original = concept.original or ""
+    words = original.split()
+    if concept.canonical in PROGRAMMING_LANGUAGES:
+        return False
+    lowered = original.lower()
+    if len(words) <= 6 and "&" in original:
+        return True
+    if len(words) <= 6 and any(
+        marker in lowered
+        for marker in ("engineer", "developer", "scientist", "manager", "analyst", "intern")
+    ):
+        return True
+    if concept.mentioned_skills and len(words) > 6:
+        return False
+    return len(words) <= 4 and not concept.canonical
+
+
+def _responsibility_phrase(concept: SkillConcept) -> bool:
+    return len((concept.original or "").split()) >= 8
+
+
 def _blocked_equivalent(left: SkillConcept, right: SkillConcept) -> bool:
-    return _language_conflict(left, right) or _related_concepts(left, right)
+    if _language_conflict(left, right) or _related_concepts(left, right):
+        return True
+    if _responsibility_phrase(left) and _job_title_like(right):
+        return True
+    if _responsibility_phrase(right) and _job_title_like(left):
+        return True
+    return False
 
 
 def _requirement_supported_by_text(requirement: SkillConcept, text: str) -> bool:

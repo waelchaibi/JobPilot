@@ -8,6 +8,7 @@ embeddings, and contextual evidence. Related concepts never receive a full match
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -26,6 +27,7 @@ from app.modules.matching.relations import (
     relationship_score,
 )
 from app.modules.matching.weights import DIMENSION_KEYS, normalize_weights
+from app.modules.search.locations import classify_remote_eligibility
 
 SCORING_VERSION = "2.0"
 SCORE_DISCLAIMER = (
@@ -47,6 +49,10 @@ CONCLUDED_SKILL_STATUSES = {
     SKILL_STATUS_RELATED,
     SKILL_STATUS_MISSING,
 }
+_DEGREE_REQUIREMENT = re.compile(
+    r"\b(bachelor|master|masters|phd|doctorate|bs\b|ba\b|ms\b|mba|degree|diplom|licence|license)\b",
+    re.I,
+)
 
 
 @dataclass(frozen=True)
@@ -295,6 +301,8 @@ def _candidate_evidence(candidate: CandidateSnapshot) -> list[EvidenceCandidate]
                 )
             )
     for item in candidate.experience:
+        if not (item.description or "").strip():
+            continue
         text = " ".join(part for part in (item.job_title, item.company, item.description) if part)
         if text:
             items.append(
@@ -413,9 +421,13 @@ def skill_evidence_status(
     candidate: CandidateSnapshot,
     requirement: RequirementFact,
     relationship: str,
+    *,
+    full_skill_match: bool = True,
 ) -> str:
     if requirement.requirement_type == "unknown":
         return SKILL_STATUS_INSUFFICIENT
+    if relationship == "equivalent" and not full_skill_match:
+        return SKILL_STATUS_RELATED
     if relationship == "equivalent":
         return SKILL_STATUS_VERIFIED
     if relationship in {"strongly_related", "partially_related"}:
@@ -460,7 +472,12 @@ def score_technical_skills(candidate: CandidateSnapshot, job: JobSnapshot) -> Di
             extraction_confidence=requirement.confidence,
             evidence=evidence,
         )
-        status = skill_evidence_status(candidate, requirement, classified.relationship)
+        status = skill_evidence_status(
+            candidate,
+            requirement,
+            classified.relationship,
+            full_skill_match=classified.full_skill_match,
+        )
         payload = classified.as_dict()
         payload["skill_status"] = status
         payload["verification_status"] = status
@@ -538,7 +555,22 @@ def score_technical_skills(candidate: CandidateSnapshot, job: JobSnapshot) -> Di
     return result
 
 
+def _education_records_with_content(candidate: CandidateSnapshot) -> list[EducationFact]:
+    records: list[EducationFact] = []
+    for item in candidate.education:
+        if any(
+            (part or "").strip()
+            for part in (item.degree, item.field_of_study, item.institution, item.description)
+        ):
+            records.append(item)
+    return records
+
+
 def _experience_supports_requirement(text: str, requirement: RequirementFact) -> bool:
+    if requirement.category == "education" or _DEGREE_REQUIREMENT.search(
+        requirement.name or ""
+    ):
+        return False
     classified = match_requirement(
         original_wording=requirement.name,
         normalized_name=requirement.normalized_name,
@@ -564,52 +596,117 @@ def _experience_supports_requirement(text: str, requirement: RequirementFact) ->
 
 
 def score_experience(candidate: CandidateSnapshot, job: JobSnapshot) -> DimensionResult:
-    relevant = [item for item in job.requirements if item.category in {"experience", "education"}]
+    experience_reqs = [item for item in job.requirements if item.category == "experience"]
+    education_reqs = [item for item in job.requirements if item.category == "education"]
+    relevant = experience_reqs + education_reqs
     result = DimensionResult(score=None)
     if not relevant:
         result.unknowns.append("The job does not state experience or education requirements.")
         return result
-    if not _has_candidate_background(candidate):
-        result.unknowns.append(
-            "No candidate experience, education, projects or evidence are recorded, "
-            "so alignment is unknown."
-        )
-        return result
 
-    corpus = _text_corpus(candidate)
     weighted_score = 0.0
     classified_weight = 0.0
-    for requirement in relevant:
-        weight = _requirement_weight(requirement.requirement_type)
-        kind = requirement.requirement_type
-        prefix = "Inferred requirement" if kind == "inferred" else kind.capitalize()
-        matches = [
-            ref
-            for text, ref, _ in corpus
-            if contains_term(text, requirement.name)
-            or contains_term(text, requirement.normalized_name)
-            or _experience_supports_requirement(text, requirement)
-        ]
-        if matches:
-            classified_weight += weight
-            weighted_score += 100.0 * weight
-            result.strengths.append(
-                f"{prefix} {requirement.category} item '{requirement.name}' "
-                "is supported by candidate records."
-            )
-            result.evidence_refs.extend(matches)
-        else:
+
+    experience_corpus = [
+        item for item in _text_corpus(candidate) if item[1].entity_type in {"experience", "project"}
+    ]
+    if experience_reqs:
+        if not experience_corpus and not candidate.projects:
             result.unknowns.append(
-                f"{prefix} {requirement.category} item '{requirement.name}' is unverified; "
-                "missing profile text is not treated as a confirmed gap."
+                "No candidate experience descriptions or projects are recorded, "
+                "so experience alignment is unknown."
             )
+        else:
+            for requirement in experience_reqs:
+                weight = _requirement_weight(requirement.requirement_type)
+                kind = requirement.requirement_type
+                prefix = "Inferred requirement" if kind == "inferred" else kind.capitalize()
+                matches = [
+                    ref
+                    for text, ref, _ in experience_corpus
+                    if contains_term(text, requirement.name)
+                    or contains_term(text, requirement.normalized_name)
+                    or _experience_supports_requirement(text, requirement)
+                ]
+                if matches:
+                    classified_weight += weight
+                    weighted_score += 100.0 * weight
+                    result.strengths.append(
+                        f"{prefix} experience item '{requirement.name}' "
+                        "is supported by candidate records."
+                    )
+                    result.evidence_refs.extend(matches)
+                else:
+                    result.unknowns.append(
+                        f"{prefix} experience item '{requirement.name}' is unverified; "
+                        "missing profile text is not treated as a confirmed gap."
+                    )
+
+    education_records = _education_records_with_content(candidate)
+    education_corpus: list[tuple[str, EvidenceRef, str]] = []
+    for item in education_records:
+        text = " ".join(
+            part
+            for part in (item.degree, item.field_of_study, item.institution, item.description)
+            if part
+        )
+        if text.strip():
+            education_corpus.append(
+                (
+                    text,
+                    EvidenceRef(
+                        "education",
+                        item.id,
+                        item.degree or item.field_of_study or item.institution or "Education",
+                    ),
+                    text,
+                )
+            )
+    if education_reqs:
+        if not education_records:
+            for requirement in education_reqs:
+                kind = requirement.requirement_type
+                prefix = "Inferred requirement" if kind == "inferred" else kind.capitalize()
+                result.unknowns.append(
+                    f"{prefix} education item '{requirement.name}' is unverified because "
+                    "no education record with degree, field, institution, or description exists."
+                )
+        else:
+            for requirement in education_reqs:
+                weight = _requirement_weight(requirement.requirement_type)
+                kind = requirement.requirement_type
+                prefix = "Inferred requirement" if kind == "inferred" else kind.capitalize()
+                matches = [
+                    ref
+                    for text, ref, _ in education_corpus
+                    if contains_term(text, requirement.name)
+                    or contains_term(text, requirement.normalized_name)
+                ]
+                if matches:
+                    classified_weight += weight
+                    weighted_score += 100.0 * weight
+                    result.strengths.append(
+                        f"{prefix} education item '{requirement.name}' "
+                        "is supported by candidate education records."
+                    )
+                    result.evidence_refs.extend(matches)
+                else:
+                    result.unknowns.append(
+                        f"{prefix} education item '{requirement.name}' is unverified against "
+                        "saved education records."
+                    )
+
     if classified_weight == 0:
         return result
     result.score = _round_score(weighted_score / classified_weight)
     return result
 
 
-def score_seniority(candidate: CandidateSnapshot, job: JobSnapshot) -> DimensionResult:
+def score_seniority(
+    candidate: CandidateSnapshot,
+    job: JobSnapshot,
+    search_context: dict | None = None,
+) -> DimensionResult:
     result = DimensionResult(score=None)
     job_rank = seniority_rank(job.seniority)
     if job.seniority is None or job_rank is None:
@@ -620,6 +717,12 @@ def score_seniority(candidate: CandidateSnapshot, job: JobSnapshot) -> Dimension
         for level in candidate.preferences.seniority_levels
         if seniority_rank(level) is not None
     ]
+    if not preferred and search_context:
+        preferred = [
+            level
+            for level in (search_context.get("experience_levels") or [])
+            if seniority_rank(str(level)) is not None
+        ]
     if not preferred:
         result.unknowns.append("Candidate seniority preferences are unknown.")
         return result
@@ -641,13 +744,19 @@ def score_seniority(candidate: CandidateSnapshot, job: JobSnapshot) -> Dimension
         result.concerns.append(
             f"Job seniority '{job.seniority}' is outside the preferred seniority levels."
         )
+        if search_context and distance >= 2:
+            result.concerns.append("Seniority mismatch for the search experience levels.")
     result.evidence_refs.append(
         EvidenceRef("preference", None, "seniority_levels", ", ".join(preferred))
     )
     return result
 
 
-def score_location_contract(candidate: CandidateSnapshot, job: JobSnapshot) -> DimensionResult:
+def score_location_contract(
+    candidate: CandidateSnapshot,
+    job: JobSnapshot,
+    search_context: dict | None = None,
+) -> DimensionResult:
     result = DimensionResult(score=None)
     parts: list[float] = []
     prefs = candidate.preferences
@@ -669,6 +778,28 @@ def score_location_contract(candidate: CandidateSnapshot, job: JobSnapshot) -> D
         )
     elif job_country or preferred_countries:
         result.unknowns.append("Country alignment is incomplete because one side is unknown.")
+
+    targets = preferred_countries
+    if search_context:
+        search_locations = [
+            canonical_country(str(item)) for item in (search_context.get("locations") or [])
+        ]
+        search_locations = [item for item in search_locations if item]
+        if search_locations:
+            targets = search_locations
+    if targets:
+        eligibility = classify_remote_eligibility(
+            job.location_text,
+            job.country,
+            job.work_arrangement,
+            target_country=targets[0],
+        )
+        if eligibility == "unspecified_remote":
+            result.unknowns.append(
+                "Remote work eligibility for the search location is not stated on the listing."
+            )
+        elif eligibility == "location_unknown":
+            result.unknowns.append("Job location and remote eligibility are unknown.")
 
     if job.location_text and candidate.location:
         if contains_term(job.location_text, candidate.location) or contains_term(
@@ -843,14 +974,29 @@ def score_salary(candidate: CandidateSnapshot, job: JobSnapshot) -> DimensionRes
     return result
 
 
-def _recommendation(overall: float | None, coverage: float) -> str:
+def _recommendation(
+    overall: float | None,
+    coverage: float,
+    *,
+    missing_required: list[str] | None = None,
+    technical_score: float | None = None,
+) -> str:
     if overall is None:
         return "insufficient_evidence"
+    required_gaps = missing_required or []
+    if required_gaps and technical_score is not None and technical_score <= 35:
+        return "low_priority"
+    if len(required_gaps) >= 2 and overall < 60:
+        return "low_priority"
     if coverage < 40:
         return "consider"
     if overall >= 75 and coverage >= 50:
+        if required_gaps and technical_score is not None and technical_score < 55:
+            return "consider"
         return "prioritize"
     if overall >= 50:
+        if required_gaps and technical_score is not None and technical_score < 45:
+            return "low_priority"
         return "consider"
     return "low_priority"
 
@@ -881,13 +1027,14 @@ def score_match(
     candidate: CandidateSnapshot,
     job: JobSnapshot,
     weights: dict[str, Any] | None = None,
+    search_context: dict | None = None,
 ) -> MatchResult:
     normalized_weights = normalize_weights(weights)
     dimensions = {
         "technical_skills": score_technical_skills(candidate, job),
         "experience_alignment": score_experience(candidate, job),
-        "seniority_alignment": score_seniority(candidate, job),
-        "location_contract": score_location_contract(candidate, job),
+        "seniority_alignment": score_seniority(candidate, job, search_context),
+        "location_contract": score_location_contract(candidate, job, search_context),
         "languages": score_languages(candidate, job),
         "salary": score_salary(candidate, job),
     }
@@ -948,6 +1095,7 @@ def score_match(
     missing_required, missing_preferred = _missing_skills(
         list(dimensions["technical_skills"].requirement_matches)
     )
+    technical_score = dimensions["technical_skills"].score
 
     return MatchResult(
         overall_score=overall,
@@ -958,7 +1106,12 @@ def score_match(
         unknowns=_unique(unknowns),
         concerns=_unique(concerns),
         evidence_refs=_unique_refs(refs),
-        recommendation=_recommendation(overall, coverage),
+        recommendation=_recommendation(
+            overall,
+            coverage,
+            missing_required=missing_required,
+            technical_score=technical_score,
+        ),
         scoring_version=SCORING_VERSION,
         weights=normalized_weights,
         missing_required_skills=missing_required,

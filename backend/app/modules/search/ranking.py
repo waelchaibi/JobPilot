@@ -53,6 +53,43 @@ def technical_fit_compared(match: JobMatch | None) -> bool:
     return breakdown.get("technical_skills") is not None
 
 
+def adjust_recommendation(
+    recommendation: str,
+    job: Job,
+    query: dict,
+    *,
+    overall_score: float | None,
+    compatibility_status: str,
+    seniority_score: float | None,
+    missing_required_skills: list[str] | None = None,
+    technical_score: float | None = None,
+) -> str:
+    """Apply seniority and missing-skill policy without changing compatibility scores."""
+    if recommendation == "insufficient_evidence":
+        return recommendation
+
+    adjusted = recommendation
+    required_gaps = list(missing_required_skills or [])
+    if required_gaps and technical_score is not None and technical_score <= 35:
+        adjusted = "low_priority"
+    elif len(required_gaps) >= 2 and (overall_score or 0) < 65:
+        adjusted = "low_priority"
+    elif required_gaps and technical_score is not None and technical_score < 45:
+        adjusted = "low_priority" if adjusted != "low_priority" else adjusted
+
+    if not _junior_search(query):
+        return adjusted
+    if is_senior_listing(job):
+        if seniority_score is None or seniority_score < 70:
+            return "low_priority"
+        return "low_priority"
+    if seniority_score is not None and seniority_score < 60:
+        adjusted = "low_priority" if adjusted == "prioritize" else adjusted
+    if recommendation == "prioritize" and seniority_score is not None and seniority_score < 80:
+        adjusted = "consider"
+    return adjusted
+
+
 def sort_key(job: Job, score: float | None, query: dict) -> tuple:
     band = experience_band(job, query)
     if score is None:

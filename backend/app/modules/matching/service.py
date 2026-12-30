@@ -131,13 +131,14 @@ def persist_match(
     job: Job,
     *,
     match_run_id: UUID | None = None,
+    search_context: dict | None = None,
 ) -> JobMatch:
     profile = get_or_create_profile(db)
     extraction_run, requirements = get_current_requirements(db, job.id)
     candidate = candidate_snapshot(profile)
     snapshot = job_snapshot(job, requirements, extraction_run)
     weights = current_weights(db)
-    result = score_match(candidate, snapshot, weights)
+    result = score_match(candidate, snapshot, weights, search_context=search_context)
     match = JobMatch(
         job_id=job.id,
         candidate_id=profile.id,
@@ -210,7 +211,13 @@ def execute_match_run(run_id: UUID) -> None:
         db.close()
 
 
-def match_job_now(db: Session, job_id: UUID, trigger_type: str = "extraction") -> JobMatch:
+def match_job_now(
+    db: Session,
+    job_id: UUID,
+    trigger_type: str = "extraction",
+    *,
+    search_context: dict | None = None,
+) -> JobMatch:
     job = get_job(db, job_id)
     run = MatchRun(
         job_id=job.id,
@@ -224,7 +231,9 @@ def match_job_now(db: Session, job_id: UUID, trigger_type: str = "extraction") -
     db.commit()
     db.refresh(run)
     try:
-        match = persist_match(db, job, match_run_id=run.id)
+        match = persist_match(
+            db, job, match_run_id=run.id, search_context=search_context
+        )
         run = db.get(MatchRun, run.id)
         if run is not None:
             run.status = "succeeded"

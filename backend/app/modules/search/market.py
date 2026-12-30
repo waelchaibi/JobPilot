@@ -79,7 +79,17 @@ def build_market_report(
             salary_jobs += 1
             salaries.extend(amounts)
     junior_count = sum(1 for job in jobs if is_junior_listing(job))
-    succeeded = [row for row in source_rows if row.get("status") == "succeeded"]
+    reused = [
+        row
+        for row in source_rows
+        if row.get("error_code") == "RATE_LIMITED" or row.get("status") == "reused"
+    ]
+    succeeded = [
+        row
+        for row in source_rows
+        if row.get("status") in {"succeeded", "reused"}
+        and row.get("error_code") != "RATE_LIMITED"
+    ]
     failed = [row for row in source_rows if row.get("status") == "failed"]
     unavailable = [row for row in source_rows if row.get("status") in {"unavailable", "skipped"}]
     observed = {
@@ -161,7 +171,9 @@ def build_market_report(
         "query": query,
         "coverage": {
             "sources_queried": len(source_rows),
+            "sources_fresh": len(succeeded),
             "sources_succeeded": len(succeeded),
+            "sources_reused": len(reused),
             "sources_failed": len(failed),
             "sources_unavailable": len(unavailable),
             "sources": source_rows,

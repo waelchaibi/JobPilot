@@ -143,7 +143,7 @@ def test_search_reuses_listings_inside_the_source_rate_limit(client) -> None:
     fixture_row = next(
         item for item in second_run["sources"] if item["attribution"] == "Fixture success"
     )
-    assert fixture_row["status"] == "succeeded"
+    assert fixture_row["status"] in {"succeeded", "reused"}
     assert fixture_row["error_code"] == "RATE_LIMITED"
     assert fixture_row["fetched_count"] == 0
 

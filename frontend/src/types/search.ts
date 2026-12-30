@@ -96,6 +96,8 @@ export type MarketReport = {
   payload: {
     coverage?: {
       sources_queried?: number;
+      sources_fresh?: number;
+      sources_reused?: number;
       sources_succeeded?: number;
       sources_failed?: number;
       sources_unavailable?: number;

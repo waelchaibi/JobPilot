@@ -441,8 +441,9 @@ export function SearchPage() {
         <section className="rounded-2xl bg-white p-6 shadow-sm" data-testid="market-report">
           <h2 className="text-lg font-semibold">Market intelligence</h2>
           <p className="mt-2 text-sm text-slate-600">
-            Sources queried {report.payload.coverage?.sources_queried ?? 0} · succeeded{" "}
-            {report.payload.coverage?.sources_succeeded ?? 0} · failed{" "}
+            Sources queried {report.payload.coverage?.sources_queried ?? 0} · fresh{" "}
+            {report.payload.coverage?.sources_fresh ?? report.payload.coverage?.sources_succeeded ?? 0}{" "}
+            · reused {report.payload.coverage?.sources_reused ?? 0} · failed{" "}
             {report.payload.coverage?.sources_failed ?? 0}
           </p>
           <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-slate-500">Overview</h3>

@@ -431,7 +431,7 @@ def execute_search_run(run_id: UUID) -> SearchRun | None:
         scored_rows: list[tuple[Job, JobMatch | None, float | None]] = []
         for job in matched_jobs[:max_analyze]:
             try:
-                match = match_job_now(db, job.id, trigger_type="search")
+                match = match_job_now(db, job.id, trigger_type="search", search_context=query)
             except Exception:
                 logger.exception("Matching failed for job %s during search %s", job.id, run_id)
                 match = None
@@ -448,6 +448,8 @@ def execute_search_run(run_id: UUID) -> SearchRun | None:
                         else "scored"
                     ),
                     seniority_score=breakdown.get("seniority_alignment"),
+                    missing_required_skills=list(match.missing_required_skills or []),
+                    technical_score=breakdown.get("technical_skills"),
                 )
                 if adjusted != match.recommendation:
                     match.recommendation = adjusted

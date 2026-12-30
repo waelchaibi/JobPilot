@@ -44,6 +44,9 @@ _SKILL_WORDING = re.compile(
     r"expérience (?:en|avec|de)|skill|requis|required|must)",
     re.I,
 )
+_INVALID_EDUCATION_LABELS = frozenset(
+    {"not", "n/a", "na", "none", "unknown", "aucun", "non", "n/a."}
+)
 
 
 def _is_benefit_or_soft(name: str, evidence: str | None) -> bool:
@@ -64,12 +67,22 @@ def _stated_technical_skill(name: str, evidence: str | None) -> bool:
     return bool(hinted)
 
 
+def _invalid_education_label(name: str) -> bool:
+    cleaned = " ".join((name or "").lower().split())
+    return cleaned in _INVALID_EDUCATION_LABELS or len(cleaned) <= 2
+
+
 def refine_job_requirements(
     result: JobExtractionResult, description: str | None = None
 ) -> JobExtractionResult:
     refined: list[ExtractedRequirement] = []
     seen_technical: set[str] = set()
+    education_text = (result.education_requirements or "").strip()
+    if _invalid_education_label(education_text):
+        result = result.model_copy(update={"education_requirements": None})
     for item in result.requirements:
+        if item.category == "education" and _invalid_education_label(item.name):
+            continue
         category = item.category
         requirement_type = item.requirement_type
         blob = f"{item.name} {item.evidence_text or ''}"

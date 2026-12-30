@@ -108,6 +108,29 @@ def classify_pair(left: str, right: str) -> tuple[str, str, float, float | None]
     return _classify_concepts(left_concept, right_concept)
 
 
+def _multi_skill_phrase(concept: SkillConcept) -> bool:
+    if len(concept.mentioned_skills) > 1:
+        return True
+    lowered = (concept.original or "").lower()
+    return any(token in lowered for token in (" and ", " et ", " & ", ", "))
+
+
+def _full_skill_equivalence(requirement: SkillConcept, relationship: str) -> bool:
+    if relationship != "equivalent":
+        return False
+    if _multi_skill_phrase(requirement):
+        return False
+    if _long_requirement_phrase(requirement):
+        return False
+    return True
+
+
+def _experience_title_evidence(evidence: EvidenceCandidate) -> bool:
+    if evidence.entity_type not in {"experience", "evidence"}:
+        return False
+    return _job_title_like(interpret_skill_text(evidence.original or evidence.label))
+
+
 def match_requirement(
     *,
     original_wording: str,
@@ -158,7 +181,7 @@ def match_requirement(
             ),
             semantic_similarity=similarity,
             embedding_model=embedding_model_id() if similarity is not None else None,
-            full_skill_match=relationship == "equivalent",
+            full_skill_match=_full_skill_equivalence(requirement, relationship),
         )
         if best is None or _is_better(candidate, best):
             best = candidate
@@ -228,6 +251,29 @@ def _classify_against_evidence(
         )
         relationship = _cap_title_only_match(relationship, requirement, evidence)
         return relationship, method, confidence, similarity
+    title_evidence = _experience_title_evidence(evidence)
+    if title_evidence:
+        if not evidence.context_text or evidence.context_text.strip() == (
+            evidence.original or ""
+        ).strip():
+            return "unrelated", "title_not_skill_evidence", 0.9, None
+        evidence_concept = interpret_skill_text(evidence.context_text)
+        relationship, method, confidence, similarity = _classify_concepts(
+            requirement, evidence_concept
+        )
+        relationship = _cap_title_only_match(relationship, requirement, evidence)
+        if relationship in {"equivalent", "strongly_related"}:
+            if not _requirement_supported_by_text(requirement, evidence.context_text):
+                relationship = (
+                    "partially_related"
+                    if relationship == "equivalent"
+                    else "uncertain"
+                )
+            elif requirement.canonical and requirement.canonical not in (
+                evidence.context_text.lower()
+            ):
+                relationship = "partially_related"
+        return relationship, method, confidence, similarity
     evidence_concept = interpret_skill_text(evidence.original)
     relationship, method, confidence, similarity = _classify_concepts(
         requirement, evidence_concept
@@ -265,9 +311,9 @@ def _classify_concepts(
         return "unrelated", "unrelated_table", 0.92, similarity
 
     if len(left.mentioned_skills) > 1 and right.canonical in left.mentioned_skills:
-        return "equivalent", "exact", 0.98, 1.0
+        return "partially_related", "partial_overlap", 0.72, 1.0
     if len(right.mentioned_skills) > 1 and left.canonical in right.mentioned_skills:
-        return "equivalent", "exact", 0.98, 1.0
+        return "partially_related", "partial_overlap", 0.72, 1.0
 
     if left.canonical and right.canonical and left.canonical == right.canonical:
         if _blocked_equivalent(left, right):
@@ -275,6 +321,10 @@ def _classify_concepts(
             if similarity is not None and similarity >= PARTIAL_SIMILARITY:
                 return "partially_related", "semantic", round(similarity, 3), round(similarity, 3)
             return "uncertain", "blocked_phrase", 0.45, similarity
+        if _multi_skill_phrase(left) or (
+            _long_requirement_phrase(left) and not _long_requirement_phrase(right)
+        ):
+            return "partially_related", "partial_overlap", 0.72, None
         method = "alias" if left.folded != right.folded else "exact"
         return "equivalent", method, 0.96, None
 

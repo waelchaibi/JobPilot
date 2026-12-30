@@ -27,6 +27,7 @@ from app.modules.matching.relations import (
     relationship_score,
 )
 from app.modules.matching.weights import DIMENSION_KEYS, normalize_weights
+from app.modules.search.locations import classify_remote_eligibility
 
 SCORING_VERSION = "2.0"
 SCORE_DISCLAIMER = (
@@ -420,9 +421,13 @@ def skill_evidence_status(
     candidate: CandidateSnapshot,
     requirement: RequirementFact,
     relationship: str,
+    *,
+    full_skill_match: bool = True,
 ) -> str:
     if requirement.requirement_type == "unknown":
         return SKILL_STATUS_INSUFFICIENT
+    if relationship == "equivalent" and not full_skill_match:
+        return SKILL_STATUS_RELATED
     if relationship == "equivalent":
         return SKILL_STATUS_VERIFIED
     if relationship in {"strongly_related", "partially_related"}:
@@ -467,7 +472,12 @@ def score_technical_skills(candidate: CandidateSnapshot, job: JobSnapshot) -> Di
             extraction_confidence=requirement.confidence,
             evidence=evidence,
         )
-        status = skill_evidence_status(candidate, requirement, classified.relationship)
+        status = skill_evidence_status(
+            candidate,
+            requirement,
+            classified.relationship,
+            full_skill_match=classified.full_skill_match,
+        )
         payload = classified.as_dict()
         payload["skill_status"] = status
         payload["verification_status"] = status
@@ -692,7 +702,11 @@ def score_experience(candidate: CandidateSnapshot, job: JobSnapshot) -> Dimensio
     return result
 
 
-def score_seniority(candidate: CandidateSnapshot, job: JobSnapshot) -> DimensionResult:
+def score_seniority(
+    candidate: CandidateSnapshot,
+    job: JobSnapshot,
+    search_context: dict | None = None,
+) -> DimensionResult:
     result = DimensionResult(score=None)
     job_rank = seniority_rank(job.seniority)
     if job.seniority is None or job_rank is None:
@@ -703,6 +717,12 @@ def score_seniority(candidate: CandidateSnapshot, job: JobSnapshot) -> Dimension
         for level in candidate.preferences.seniority_levels
         if seniority_rank(level) is not None
     ]
+    if not preferred and search_context:
+        preferred = [
+            level
+            for level in (search_context.get("experience_levels") or [])
+            if seniority_rank(str(level)) is not None
+        ]
     if not preferred:
         result.unknowns.append("Candidate seniority preferences are unknown.")
         return result
@@ -724,13 +744,19 @@ def score_seniority(candidate: CandidateSnapshot, job: JobSnapshot) -> Dimension
         result.concerns.append(
             f"Job seniority '{job.seniority}' is outside the preferred seniority levels."
         )
+        if search_context and distance >= 2:
+            result.concerns.append("Seniority mismatch for the search experience levels.")
     result.evidence_refs.append(
         EvidenceRef("preference", None, "seniority_levels", ", ".join(preferred))
     )
     return result
 
 
-def score_location_contract(candidate: CandidateSnapshot, job: JobSnapshot) -> DimensionResult:
+def score_location_contract(
+    candidate: CandidateSnapshot,
+    job: JobSnapshot,
+    search_context: dict | None = None,
+) -> DimensionResult:
     result = DimensionResult(score=None)
     parts: list[float] = []
     prefs = candidate.preferences
@@ -752,6 +778,28 @@ def score_location_contract(candidate: CandidateSnapshot, job: JobSnapshot) -> D
         )
     elif job_country or preferred_countries:
         result.unknowns.append("Country alignment is incomplete because one side is unknown.")
+
+    targets = preferred_countries
+    if search_context:
+        search_locations = [
+            canonical_country(str(item)) for item in (search_context.get("locations") or [])
+        ]
+        search_locations = [item for item in search_locations if item]
+        if search_locations:
+            targets = search_locations
+    if targets:
+        eligibility = classify_remote_eligibility(
+            job.location_text,
+            job.country,
+            job.work_arrangement,
+            target_country=targets[0],
+        )
+        if eligibility == "unspecified_remote":
+            result.unknowns.append(
+                "Remote work eligibility for the search location is not stated on the listing."
+            )
+        elif eligibility == "location_unknown":
+            result.unknowns.append("Job location and remote eligibility are unknown.")
 
     if job.location_text and candidate.location:
         if contains_term(job.location_text, candidate.location) or contains_term(
@@ -926,14 +974,29 @@ def score_salary(candidate: CandidateSnapshot, job: JobSnapshot) -> DimensionRes
     return result
 
 
-def _recommendation(overall: float | None, coverage: float) -> str:
+def _recommendation(
+    overall: float | None,
+    coverage: float,
+    *,
+    missing_required: list[str] | None = None,
+    technical_score: float | None = None,
+) -> str:
     if overall is None:
         return "insufficient_evidence"
+    required_gaps = missing_required or []
+    if required_gaps and technical_score is not None and technical_score <= 35:
+        return "low_priority"
+    if len(required_gaps) >= 2 and overall < 60:
+        return "low_priority"
     if coverage < 40:
         return "consider"
     if overall >= 75 and coverage >= 50:
+        if required_gaps and technical_score is not None and technical_score < 55:
+            return "consider"
         return "prioritize"
     if overall >= 50:
+        if required_gaps and technical_score is not None and technical_score < 45:
+            return "low_priority"
         return "consider"
     return "low_priority"
 
@@ -964,13 +1027,14 @@ def score_match(
     candidate: CandidateSnapshot,
     job: JobSnapshot,
     weights: dict[str, Any] | None = None,
+    search_context: dict | None = None,
 ) -> MatchResult:
     normalized_weights = normalize_weights(weights)
     dimensions = {
         "technical_skills": score_technical_skills(candidate, job),
         "experience_alignment": score_experience(candidate, job),
-        "seniority_alignment": score_seniority(candidate, job),
-        "location_contract": score_location_contract(candidate, job),
+        "seniority_alignment": score_seniority(candidate, job, search_context),
+        "location_contract": score_location_contract(candidate, job, search_context),
         "languages": score_languages(candidate, job),
         "salary": score_salary(candidate, job),
     }
@@ -1031,6 +1095,7 @@ def score_match(
     missing_required, missing_preferred = _missing_skills(
         list(dimensions["technical_skills"].requirement_matches)
     )
+    technical_score = dimensions["technical_skills"].score
 
     return MatchResult(
         overall_score=overall,
@@ -1041,7 +1106,12 @@ def score_match(
         unknowns=_unique(unknowns),
         concerns=_unique(concerns),
         evidence_refs=_unique_refs(refs),
-        recommendation=_recommendation(overall, coverage),
+        recommendation=_recommendation(
+            overall,
+            coverage,
+            missing_required=missing_required,
+            technical_score=technical_score,
+        ),
         scoring_version=SCORING_VERSION,
         weights=normalized_weights,
         missing_required_skills=missing_required,

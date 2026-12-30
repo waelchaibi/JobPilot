@@ -161,15 +161,21 @@ def test_location_matching_accepts_countries_cities_and_remote_europe() -> None:
         country=None,
         work_arrangement="remote",
     )
-    assert location_matches(
+    assert not location_matches(
         requested=["France", "Luxembourg"],
         location_text="Remote",
         country=None,
         work_arrangement="remote",
     )
-    assert location_matches(
+    assert not location_matches(
         requested=["France"],
         location_text="Canada, Europe, USA",
+        country=None,
+        work_arrangement="remote",
+    )
+    assert location_matches(
+        requested=["France"],
+        location_text="Europe",
         country=None,
         work_arrangement="remote",
     )

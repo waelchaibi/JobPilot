@@ -160,8 +160,9 @@ def test_sql_and_python_matches_python_skill_not_fastapi() -> None:
         ),
     )
     match = result.requirement_matches[0]
-    assert match["relationship"] == "equivalent"
-    assert match["candidate_skill"] == "Python"
+    assert match["relationship"] in {"partially_related", "strongly_related"}
+    assert match["full_skill_match"] is False
+    assert match["skill_status"] == "related_partial"
 
 
 def test_degree_requirement_not_verified_from_empty_education() -> None:
@@ -370,4 +371,4 @@ def test_senior_listing_recommendation_softened_on_junior_search() -> None:
         compatibility_status="scored",
         seniority_score=None,
     )
-    assert adjusted == "consider"
+    assert adjusted == "low_priority"

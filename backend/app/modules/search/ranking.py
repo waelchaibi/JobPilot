@@ -61,23 +61,33 @@ def adjust_recommendation(
     overall_score: float | None,
     compatibility_status: str,
     seniority_score: float | None,
+    missing_required_skills: list[str] | None = None,
+    technical_score: float | None = None,
 ) -> str:
-    """Keep scores unchanged; soften recommendations on junior searches for senior listings."""
+    """Apply seniority and missing-skill policy without changing compatibility scores."""
     if recommendation == "insufficient_evidence":
         return recommendation
+
+    adjusted = recommendation
+    required_gaps = list(missing_required_skills or [])
+    if required_gaps and technical_score is not None and technical_score <= 35:
+        adjusted = "low_priority"
+    elif len(required_gaps) >= 2 and (overall_score or 0) < 65:
+        adjusted = "low_priority"
+    elif required_gaps and technical_score is not None and technical_score < 45:
+        adjusted = "low_priority" if adjusted != "low_priority" else adjusted
+
     if not _junior_search(query):
-        return recommendation
-    if not is_senior_listing(job):
-        return recommendation
+        return adjusted
+    if is_senior_listing(job):
+        if seniority_score is None or seniority_score < 70:
+            return "low_priority"
+        return "low_priority"
     if seniority_score is not None and seniority_score < 60:
-        return "low_priority"
-    if (overall_score or 0) >= 75 and compatibility_status == "scored":
-        return "consider"
-    if recommendation == "prioritize":
-        return "consider"
-    if (overall_score or 0) < 50:
-        return "low_priority"
-    return recommendation
+        adjusted = "low_priority" if adjusted == "prioritize" else adjusted
+    if recommendation == "prioritize" and seniority_score is not None and seniority_score < 80:
+        adjusted = "consider"
+    return adjusted
 
 
 def sort_key(job: Job, score: float | None, query: dict) -> tuple:

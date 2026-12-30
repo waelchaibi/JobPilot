@@ -237,6 +237,58 @@ def _region_covers(region: str, country: str | None) -> bool:
     return bool(country and covered and country in covered)
 
 
+def classify_remote_eligibility(
+    location_text: str | None,
+    country: str | None,
+    work_arrangement: str | None,
+    *,
+    target_country: str | None = None,
+) -> str:
+    """Classify how a listing's remote policy relates to a target country (e.g. FR)."""
+    mentioned = mentioned_countries(location_text, country)
+    regions = mentioned_regions(location_text)
+    is_remote = (work_arrangement or "").lower() == "remote" or "remote" in regions
+    if not is_remote:
+        if not location_text and not country:
+            return "location_unknown"
+        return "on_site"
+    if target_country and target_country in mentioned:
+        return "explicit_country"
+    if regions & {"worldwide", "anywhere"}:
+        return "remote_worldwide"
+    if target_country and mentioned and target_country not in mentioned:
+        return "explicitly_unavailable"
+    if target_country and any(_region_covers(region, target_country) for region in regions):
+        return "remote_eu"
+    if regions & EXCLUSIVE_REGIONS:
+        return "explicitly_unavailable"
+    blob = normalize_text(location_text)
+    if not mentioned and (not regions or regions <= {"remote"} or blob in {"remote", ""}):
+        return "unspecified_remote"
+    if mentioned:
+        return "remote_country_list"
+    return "location_unknown"
+
+
+def _remote_matches_target_country(
+    target_country: str,
+    location_text: str | None,
+    country: str | None,
+    work_arrangement: str | None,
+) -> bool:
+    eligibility = classify_remote_eligibility(
+        location_text,
+        country,
+        work_arrangement,
+        target_country=target_country,
+    )
+    return eligibility in {
+        "explicit_country",
+        "remote_eu",
+        "remote_worldwide",
+    }
+
+
 def _expand_requested_locations(requested: list[str], radius_km: int | None) -> list[str]:
     if not radius_km or radius_km <= 0:
         return requested
@@ -269,10 +321,6 @@ def location_matches(
     blob = normalize_text(" ".join(part for part in [location_text or "", country or ""] if part))
     mentioned = mentioned_countries(location_text, country)
     regions = mentioned_regions(location_text)
-    exclusive = bool(mentioned) or bool(regions & EXCLUSIVE_REGIONS)
-    unrestricted_remote = (
-        (work_arrangement or "").lower() == "remote" or "remote" in regions
-    ) and not exclusive
     for item in requested:
         parsed = parse_location_token(item)
         target_country = parsed.get("country")
@@ -280,16 +328,22 @@ def location_matches(
         if parsed["kind"] == "city":
             if target_value and _alias_in(blob, target_value):
                 return True
-            if unrestricted_remote:
-                return True
             continue
         if target_country and target_country in mentioned:
             return True
         if target_value and _alias_in(blob, target_value):
             return True
-        if target_country and any(_region_covers(region, target_country) for region in regions):
+        if target_country and _remote_matches_target_country(
+            target_country, location_text, country, work_arrangement
+        ):
             return True
-        if unrestricted_remote:
+        if (
+            target_country
+            and (work_arrangement or "").lower() != "remote"
+            and "remote" not in regions
+            and not mentioned
+            and any(_region_covers(region, target_country) for region in regions)
+        ):
             return True
     return False
 

@@ -146,6 +146,35 @@ def cv_pdf_bytes(profile_key: str) -> bytes:
     return path.read_bytes()
 
 
+def cv_preview_png(profile_key: str) -> bytes:
+    """Render the first page of a synthetic CV for dashboard inspection."""
+    import shutil
+    import subprocess
+    import tempfile
+
+    pdf_bytes = cv_pdf_bytes(profile_key)
+    renderer = shutil.which("pdftoppm")
+    if renderer is None:
+        raise AppError(503, "EVAL_CV_PREVIEW_UNAVAILABLE", "PDF preview requires pdftoppm.")
+    with tempfile.TemporaryDirectory() as tmp:
+        pdf_path = Path(tmp) / f"{profile_key}.pdf"
+        prefix = Path(tmp) / profile_key
+        pdf_path.write_bytes(pdf_bytes)
+        subprocess.run(
+            [renderer, "-png", "-r", "120", "-f", "1", "-l", "1", str(pdf_path), str(prefix)],
+            check=True,
+            capture_output=True,
+        )
+        png_path = Path(f"{prefix}-1.png")
+        if not png_path.is_file():
+            raise AppError(
+                500,
+                "EVAL_CV_PREVIEW_FAILED",
+                "The synthetic CV preview could not be rendered.",
+            )
+        return png_path.read_bytes()
+
+
 def list_jobs() -> list[dict[str, Any]]:
     return [
         {

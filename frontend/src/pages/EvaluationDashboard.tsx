@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   compareEvaluationCandidates,
   compareEvaluationRankings,
+  evaluationCvPreviewUrl,
   evaluationCvUrl,
   exportEvaluation,
   getEvaluationJob,
@@ -66,6 +67,7 @@ export function EvaluationDashboard() {
   }, []);
 
   useEffect(() => {
+    setProfileDetail(null);
     getEvaluationProfile(profileKey)
       .then(setProfileDetail)
       .catch((err: unknown) => {
@@ -198,21 +200,36 @@ export function EvaluationDashboard() {
         </p>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2" data-testid="eval-profile-cv">
         <section className="rounded-2xl bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold">Structured profile and source CV</h2>
-          <pre className="mt-3 max-h-80 overflow-auto whitespace-pre-wrap text-xs">
-            {JSON.stringify(profileDetail?.ground_truth ?? profileDetail, null, 2)}
+          <h2 className="text-lg font-semibold">Ground-truth profile</h2>
+          <pre className="mt-3 max-h-[32rem] overflow-auto whitespace-pre-wrap text-xs">
+            {profileDetail
+              ? JSON.stringify(profileDetail.ground_truth ?? profileDetail, null, 2)
+              : "Loading profile…"}
           </pre>
-          <iframe title="Synthetic CV" className="mt-3 h-80 w-full rounded-lg border" src={evaluationCvUrl(profileKey)} />
         </section>
         <section className="rounded-2xl bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold">Job fixture</h2>
-          <pre className="mt-3 max-h-80 overflow-auto whitespace-pre-wrap text-xs">
-            {JSON.stringify(jobDetail, null, 2)}
-          </pre>
+          <h2 className="text-lg font-semibold">Generated synthetic CV</h2>
+          <img
+            alt={`Synthetic CV for ${profileKey}`}
+            className="mt-3 w-full rounded-lg border bg-white"
+            src={evaluationCvPreviewUrl(profileKey)}
+          />
+          <p className="mt-2 text-xs text-slate-500">
+            <a className="underline" href={evaluationCvUrl(profileKey)}>
+              Open the source PDF
+            </a>
+          </p>
         </section>
       </div>
+
+      <section className="rounded-2xl bg-white p-5 shadow-sm">
+        <h2 className="text-lg font-semibold">Job fixture</h2>
+        <pre className="mt-3 max-h-80 overflow-auto whitespace-pre-wrap text-xs">
+          {JSON.stringify(jobDetail, null, 2)}
+        </pre>
+      </section>
 
       <div className="flex flex-wrap gap-2">
         <button type="button" className="rounded-full bg-slate-100 px-4 py-2 text-sm" onClick={() => void handleInspectMatch()}>

@@ -83,6 +83,12 @@ def get_eval_cv(profile_key: str) -> Response:
     return Response(content=payload, media_type="application/pdf")
 
 
+@router.get("/evaluation/profiles/{profile_key}/cv.png")
+def get_eval_cv_preview(profile_key: str) -> Response:
+    payload = service.cv_preview_png(profile_key)
+    return Response(content=payload, media_type="image/png")
+
+
 @router.get("/evaluation/jobs")
 def list_eval_jobs() -> dict:
     return {"items": service.list_jobs()}

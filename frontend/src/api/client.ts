@@ -414,6 +414,10 @@ export function evaluationCvUrl(profileKey: string): string {
   return `${API_BASE_URL}/api/v1/evaluation/profiles/${profileKey}/cv.pdf`;
 }
 
+export function evaluationCvPreviewUrl(profileKey: string): string {
+  return `${API_BASE_URL}/api/v1/evaluation/profiles/${profileKey}/cv.png`;
+}
+
 export function getEvaluationOverview(): Promise<EvalOverview> {
   return request<EvalOverview>("/api/v1/evaluation/overview");
 }

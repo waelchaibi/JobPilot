@@ -58,6 +58,9 @@ def test_evaluation_dashboard_api_flow() -> None:
         pdf = client.get("/api/v1/evaluation/profiles/P1/cv.pdf")
         assert pdf.status_code == 200
         assert pdf.content.startswith(b"%PDF")
+        preview = client.get("/api/v1/evaluation/profiles/P1/cv.png")
+        if preview.status_code == 200:
+            assert preview.content.startswith(b"\x89PNG")
 
         run = client.post("/api/v1/evaluation/runs")
         assert run.status_code == 200

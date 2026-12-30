@@ -306,6 +306,10 @@ class PersistentBrowserManager:
             try:
                 page.goto(url, wait_until="domcontentloaded")
             except Exception as exc:
+                try:
+                    page.goto("about:blank")
+                except Exception:
+                    logger.info("Browser stayed off the refused destination")
                 self._fail_navigation(db, row, exc)
                 raise AdapterError(
                     "DESTINATION_NOT_ALLOWED",
@@ -393,20 +397,25 @@ class PersistentBrowserManager:
         page = self.page
         if page is None:
             return
-        current = public_url(page.url) if destination_allowed(page.url) else None
-        row.current_url = current
-        row.current_host = urlparse(page.url).hostname if current else None
-        challenge = detect_challenge(page)
-        if challenge is not None:
-            row.status = "blocked_challenge"
-        elif login_required(page):
-            row.status = "awaiting_login"
-            row.login_state = "awaiting_login"
-        elif signed_in(page):
-            row.status = "ready"
-            row.login_state = "signed_in"
-        elif row.status not in {"stopped", "failed", "locked"}:
-            row.status = "ready"
+        try:
+            current_page_url = page.url
+            allowed = destination_allowed(current_page_url)
+            current = public_url(current_page_url) if allowed else None
+            row.current_url = current
+            row.current_host = urlparse(current_page_url).hostname if current else None
+            challenge = detect_challenge(page)
+            if challenge is not None:
+                row.status = "blocked_challenge"
+            elif login_required(page):
+                row.status = "awaiting_login"
+                row.login_state = "awaiting_login"
+            elif signed_in(page):
+                row.status = "ready"
+                row.login_state = "signed_in"
+            elif row.status not in {"stopped", "failed", "locked"}:
+                row.status = "ready"
+        except Exception:
+            logger.info("Browser observation skipped while the page was changing")
         self._heartbeat(row)
         db.commit()
 

@@ -125,39 +125,54 @@ def fill_verified_fields(
 
 
 def detect_challenge(page: Any) -> Challenge | None:
-    if page.locator("[data-challenge='captcha']").count():
-        return Challenge(kind="captcha", message="A simulated CAPTCHA is present.")
-    if page.locator("[data-challenge='mfa']").count():
-        return Challenge(kind="mfa", message="A simulated MFA prompt is present.")
-    if page.locator("[data-challenge='anti_bot']").count():
-        return Challenge(kind="anti_bot", message="An anti-bot control is present.")
+    try:
+        if page.locator("[data-challenge='captcha']").count():
+            return Challenge(kind="captcha", message="A simulated CAPTCHA is present.")
+        if page.locator("[data-challenge='mfa']").count():
+            return Challenge(kind="mfa", message="A simulated MFA prompt is present.")
+        if page.locator("[data-challenge='anti_bot']").count():
+            return Challenge(kind="anti_bot", message="An anti-bot control is present.")
+    except Exception:
+        return None
     body = ""
     try:
         body = page.locator("body").inner_text(timeout=1000)
     except Exception:
         body = ""
-    if page.locator("iframe[src*='captcha'], iframe[src*='recaptcha']").count():
-        return Challenge(kind="captcha", message="A CAPTCHA widget is present.")
-    if CHALLENGE_TEXT.search(body or ""):
-        if page.locator("[data-challenge]").count() or "captcha" in (body or "").lower():
-            lowered = (body or "").lower()
-            kind = "mfa" if "mfa" in lowered or "one-time" in lowered else "captcha"
-            return Challenge(kind=kind, message="A CAPTCHA, MFA, or anti-bot challenge is present.")
+    try:
+        if page.locator("iframe[src*='captcha'], iframe[src*='recaptcha']").count():
+            return Challenge(kind="captcha", message="A CAPTCHA widget is present.")
+        if CHALLENGE_TEXT.search(body or ""):
+            if page.locator("[data-challenge]").count() or "captcha" in (body or "").lower():
+                lowered = (body or "").lower()
+                kind = "mfa" if "mfa" in lowered or "one-time" in lowered else "captcha"
+                return Challenge(
+                    kind=kind,
+                    message="A CAPTCHA, MFA, or anti-bot challenge is present.",
+                )
+    except Exception:
+        return None
     return None
 
 
 def login_required(page: Any) -> bool:
-    if page.locator("[data-signed-in='true']").count():
+    try:
+        if page.locator("[data-signed-in='true']").count():
+            return False
+        if page.locator("[data-login-form='true']").count():
+            return True
+        if page.locator("input[type='password']").count():
+            return True
+    except Exception:
         return False
-    if page.locator("[data-login-form='true']").count():
-        return True
-    if page.locator("input[type='password']").count():
-        return True
     return False
 
 
 def signed_in(page: Any) -> bool:
-    return page.locator("[data-signed-in='true']").count() > 0
+    try:
+        return page.locator("[data-signed-in='true']").count() > 0
+    except Exception:
+        return False
 
 
 def require_page(session: Any):
